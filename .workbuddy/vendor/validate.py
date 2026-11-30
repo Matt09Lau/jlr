@@ -1090,6 +1090,27 @@ def check_long_reform():
 
 
 
+def check_uat_fc_pages():
+    """UAT 三预测页复刻（源码级）：真实抽样数据 seed + UAT 表头列 + UAT 筛选，避免后续回归。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "真实数据seed": all(x in src for x in ["const fcUATLongSeed =", "const fcUATRegularSeed =", "const fcUATWhSeed ="]) and "2026-11-30" in src,
+        "长周期用真实seed": "fcUATLongSeed.forEach" in src,
+        "常规用真实seed": "fcUATRegularSeed.forEach" in src,
+        "仓库级用真实seed": "fcUATWhSeed.forEach" in src,
+        "全量条数标注": all(x in src for x in ["fcUATLongTotal", "fcUATRegularTotal", "fcUATWhTotal"]),
+        "长周期UAT列": all(x in src for x in ["title:'总预测量'", "title:'预期库存'", "title:'风险库存'"]),
+        "常规UAT列": "'第'+'+(i+1)+'月预测'" not in src and "fcNumCol('第'+(i+1)+'月预测'" in src,
+        "仓库UAT列": "fcNumCol('第'+(i+1)+'周预测'" in src,
+        "三页UAT筛选": all(x in src for x in ["const fcUATLongFilters", "const fcUATRegularFilters", "const fcUATWhFilters"]) and "{ key:'wh', label:'仓库编码', type:'input'" in src,
+        "真实样例行": all(x in src for x in ["28LR030234", "28LR076061", "28LR184642"]),
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "UAT三预测页复刻", "ok": ok, "msg": detail}
+
+
 def check_fc_hist_pages():
     """三个预测页面的历史归档页（源码级，不依赖渲染/登录态）：
     长周期预测报表 / 常规预测 / 仓库级常规预测 各新增「历史XXX」页，按数据日期归档往期预测结果，
@@ -2670,6 +2691,10 @@ def main():
         r = check_fc_hist_pages()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-hist-3pages {r['msg']}")
+    if only in (None, 'uat-fc', 'fc-long', 'fc-regular', 'fc-wh-regular'):
+        r = check_uat_fc_pages()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] uat-fc       {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]
