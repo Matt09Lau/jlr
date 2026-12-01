@@ -1193,6 +1193,27 @@ def check_fc_multimodel():
     return {"key": "6页多模型趋势", "ok": ok, "msg": detail}
 
 
+def check_fc_export_all_models():
+    """常规预测「导出全部模型数据」按钮（源码级，仅 fc-regular 页）：
+    区别普通导出，按长表导出一个配件 × 渠道 × 候选模型 = 一行，37 列（第N月命名）。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "按钮仅常规页": "v-if=\"activeMenu==='fc-regular'\" data-act=\"fc-export-all-models\" @click=\"fcExportAllModels\"" in src,
+        "按钮文案": ">导出全部模型数据</a-button>" in src,
+        "导出函数": "function fcExportAllModels(){" in src,
+        "长表粒度注释": "一个配件 × 渠道 × 候选模型 = 一行" in src,
+        "37列_历史第N月": "'历史第'+(i+1)+'月'" in src,
+        "37列_第N月预测": "'第'+(i+1)+'月预测'" in src,
+        "双渠道展开": "['Dealer', r.dlModels, r.dl_hist, r.dl_model]" in src and "['Trader', r.trModels, r.tr_hist, r.tr_model]" in src,
+        "最佳标记": "m.name===best?'是':'否'" in src,
+        "setup暴露": "genExportCsv, fcExportAllModels," in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "导出全部模型数据按钮", "ok": ok, "msg": detail}
+
+
 def check_fc_hist_pages():
     """三个预测页面的历史归档页（源码级，不依赖渲染/登录态）：
     长周期预测报表 / 常规预测 / 仓库级常规预测 各新增「历史XXX」页，按数据日期归档往期预测结果，
@@ -2828,6 +2849,10 @@ def main():
         r = check_fc_multimodel()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-multimodel {r['msg']}")
+    if only in (None, 'fc-export-all-models', 'fc-regular'):
+        r = check_fc_export_all_models()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] fc-export-all-models {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]
