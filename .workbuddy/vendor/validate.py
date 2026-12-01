@@ -998,8 +998,9 @@ def check_po_atb_buyout():
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
         "const FC_CUR_YEAR = 2026;",
-        "const FC_EOP_YEARS = [2020,2022,2024,2026,2030,2033,2036,2019,2028,2031,2035,2036];",
-        "eop_year:FC_EOP_YEARS[i % FC_EOP_YEARS.length],",
+        "const FC_EOP_YEARS_STOPPED = [2020,2021,2023,2025,2026];",
+        "function fcEopYear(partCode, stopped){",
+        "rec.eop_year = fcEopYear(rec.part_code, rec.stopped);",
         "const PO_ATB_START_Y = Number(fcLongFctYears[0]);",
         "const PO_ATB_END_Y = Number(fcLongFctYears[fcLongFctYears.length - 1]);",
         "function poAtbBuyoutToYear(eopYear){",
@@ -1343,7 +1344,7 @@ def check_preplan_page():
         "计划数量按MOQ取整": "fcPreCalc(raw, stock, moq)" in src and "Math.ceil(deducted_qty/(moq||1))*(moq||1)" in src,
         "样例数据": "function buildFcPrePlan" in src and "id:'PRE'+(i+1)" in src,
         "生成函数带十年预测": "const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(r[k])||0)));" in src,
-        "详情表展示推算过程": all(x in src for x in ["openPreDetail", "preDetailRows", "line('原始预测值', r.calcRaw)", "line('扣减库存后', r.calcStep)", "line('差异分摊', alloc)", "line('预计划 10 年预测值', r)"]),
+        "详情表展示推算过程": all(x in src for x in ["openPreDetail", "preDetailRows", "line('原始预测值', r.calcRaw)", "line('扣减库存后', r.calcStep)", "line('差异分摊', alloc)", "预计划 EOP 区间预测值", "预计划 10 年预测值"]),
         "详情公共参数": 'class="pre-detail-params"' in src and all(x in src for x in ['label="预期库存">{{ preDetailRow.expected_stock', 'label="供应商">{{ preDetailRow.supplier', 'label="MOQ">{{ preDetailRow.moq', 'label="供应商在途数量">{{ preDetailRow.asn_qty']),
         "详情无校验行": "校验（合计−Q）" not in src,
         "详情为居中弹窗": "<a-modal v-if=\"activeMenu==='po-preplan'\" v-model:open=\"preDetailOpen\"" in src and ":width=\"1180\"" in src,
@@ -1354,6 +1355,44 @@ def check_preplan_page():
     ok = not bad
     detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
     return {"key":"预计划页","ok":ok,"msg":detail}
+
+def check_pre_plan_mode():
+    """预计划页双采买模式（源码级）：10 年全周期（原口径）/ 按 EOP 年份（只采买到 停产年+10 的买断区间）。
+    EOP 模式下预测合计、库存扣减、MOQ 取整、差异分摊全部收敛到买断区间内；列表区间外年份置占位符；
+    详情弹窗计算表只列区间内年份，参数区补停产时间/买断区间/区间需求合计/计划数量。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "const prePlanMode = ref('10y');",
+        "function prePlanYearOut(r, key){",
+        "const prePlanRows = computed(()=>{",
+        "const prePlanCols = computed(()=>{",
+        "if(cfg.key !== 'po-preplan') return cfg;",
+        "const c = fcPreCalc(raw, r.expected_stock, r.moq, toIdx);",
+        "function fcPreCalc(raw, stock, moq, toIdx){",
+        "const Y = (toIdx === undefined || toIdx === null) ? fcLongKeys : fcLongKeys.slice(0, toIdx + 1);",
+        "title:'停产时间', key:'eop_year', dataIndex:'eop_year', width:100, sorter:(a,b)=>a.eop_year-b.eop_year },\n        { title:'买断区间', key:'buyout_interval', dataIndex:'buyout_interval', width:120 });",
+        "v-if=\"activeMenu==='po-preplan'\" v-model:value=\"prePlanMode\" button-style=\"solid\"",
+        "<a-radio-button value=\"10y\">10年全周期</a-radio-button>",
+        "<a-radio-button value=\"eop\">按EOP年份</a-radio-button>",
+        "column.render==='preyear'",
+        "prePlanYearOut(record, column.key) ? '—'",
+        "label=\"停产时间\">{{ preDetailRow.eop_year",
+        "label=\"买断区间\">{{ preDetailRow.buyout_interval",
+        "预计划 EOP 区间预测值",
+        "const preDetailCols = computed(()=>{",
+        "prePlanMode, prePlanRows, prePlanCols, prePlanYearOut,",
+    ]
+    stale = [
+        "const preDetailCols = [",
+        "line('预计划 10 年预测值', r)",
+        "eop_year:FC_EOP_YEARS[i % FC_EOP_YEARS.length],",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    detail = f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:40] for m in miss]}" if miss else "") + (f" 残留旧口径={bad}" if bad else "")
+    return {"key": "预计划-双采买模式", "ok": ok, "msg": detail}
+
 
 def check_fc_adjust_reason():
     """预测结果调整：每个可调整的结果页 / 弹窗均有「调整原因」列，且保存时按行校验必填。"""
@@ -2705,6 +2744,10 @@ def main():
         r = check_po_atb_buyout()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-atb-停产时间与买断区间 {r['msg']}")
+    if only in (None, 'pre-plan-mode', 'po-preplan', 'preplan', 'po-plan'):
+        r = check_pre_plan_mode()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] 预计划-双采买模式 {r['msg']}")
     if only in (None, 'qty-col-order', 'po-plan', 'po'):
         r = check_qty_col_order()
         all_ok = all_ok and r["ok"]
