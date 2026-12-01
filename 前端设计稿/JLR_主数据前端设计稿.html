@@ -1992,6 +1992,8 @@ mark {
                   <a-descriptions-item label="配件名称">{{ poPlanEditRow.part_name }}</a-descriptions-item>
                   <a-descriptions-item label="需求口径">{{ poPlanPage.title==='All Time Buy 计划' ? '全生命周期累计需求' : (poPlanPage.title==='Bridge Buy 计划' ? '区间预测需求' : '参考件预测需求量') }}</a-descriptions-item>
                   <a-descriptions-item label="需求数量">{{ poPlanPage.title==='All Time Buy 计划' ? poPlanEditRow.life_demand : (poPlanPage.title==='Bridge Buy 计划' ? poPlanEditRow.forecast_qty : poPlanEditRow.forecast_qty) }}</a-descriptions-item>
+                  <a-descriptions-item v-if="poPlanPage.title==='All Time Buy 计划'" label="停产时间">{{ poPlanEditRow.eop_year }}</a-descriptions-item>
+                  <a-descriptions-item v-if="poPlanPage.title==='All Time Buy 计划'" label="买断区间">{{ poPlanEditRow.buyout_interval }}</a-descriptions-item>
                   <a-descriptions-item label="预期库存">{{ poPlanEditRow.expected_stock }}</a-descriptions-item>
                   <a-descriptions-item label="净需求">{{ poPlanEditRow.net_demand }}</a-descriptions-item>
                   <a-descriptions-item label="MOQ / MPQ">{{ poPlanEditRow.moq + ' / ' + poPlanEditRow.mpq }}</a-descriptions-item>
@@ -3430,15 +3432,15 @@ mark {
             <a-modal v-model:open="fcAllTimeOpen" title="生成 All Time Buy 计划" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcAllTimeDone">
                 <a-alert type="info" :show-icon="true" style="margin-bottom:14px;">
-                  <template #message>已选择 <b>{{ fcBatchSelIds.length }}</b> 个配件（来自一次买断预测结果勾选行）。All Time Buy 为一次性买断剩余生命周期（{{ fcLongFctYears[0] }}~{{ fcLongFctYears[fcLongFctYears.length-1] }}）的全部预测需求。计划数量须为整数，生成前系统将校验「一次买断预测结果」全部配件（10 年）均已圆整，仍存在小数将不允许生成。</template>
+                  <template #message>已选择 <b>{{ fcBatchSelIds.length }}</b> 个配件（来自一次买断预测结果勾选行）。All Time Buy 为一次性买断各配件买断区间（计划首年 ~ 停产年后第 10 年）内的全部预测需求。计划数量须为整数，生成前系统将校验「一次买断预测结果」全部配件（10 年）均已圆整，仍存在小数将不允许生成。</template>
                 </a-alert>
                 <a-alert v-if="!fcAllTimeAllRounded" type="warning" :show-icon="true" style="margin-bottom:14px;">
                   <template #message>「一次买断预测结果」仍存在未圆整（含小数）的年份，请先对全部配件执行「圆整」后再生成 All Time Buy 计划。</template>
                 </a-alert>
-                <div class="bt-sec-t" style="margin:6px 0 10px;">所选配件明细<span class="bt-sec-sub">各年预测需求按配件维度按列展示，末列为全周期合计</span></div>
+                <div class="bt-sec-t" style="margin:6px 0 10px;">所选配件明细<span class="bt-sec-sub">各年预测需求按配件维度按列展示，末列为买断区间合计</span></div>
                 <a-table :columns="fcAllTimeCols" :data-source="fcAllTimeRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcAllTimeRowClass"
-                  :scroll="{ x: 1250 }" :locale="{emptyText:'请先在一次买断预测结果中勾选配件'}"/>
+                  :scroll="{ x: 1386 }" :locale="{emptyText:'请先在一次买断预测结果中勾选配件'}"/>
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcAllTimeOpen=false">取 消</a-button>
                   <a-button type="primary" :disabled="!fcBatchSelIds.length || !fcAllTimeAllRounded" @click="fcAllTimeGenerate">生成 All Time Buy 计划</a-button>
@@ -3446,7 +3448,7 @@ mark {
               </template>
               <template v-else>
                 <a-alert type="success" :show-icon="true" style="margin-bottom:14px;">
-                  <template #message>已生成 <b>{{ fcAllTimeData.length }}</b> 条 All Time Buy 计划（覆盖周期 {{ fcLongFctYears[0] }}~{{ fcLongFctYears[fcLongFctYears.length-1] }}，合计数量 <b>{{ fcAllTimeGenSum }}</b>）。</template>
+                  <template #message>已生成 <b>{{ fcAllTimeData.length }}</b> 条 All Time Buy 计划（合计数量 <b>{{ fcAllTimeGenSum }}</b>）。</template>
                 </a-alert>
                 <a-table :columns="fcAllTimeResultCols" :data-source="fcAllTimeData" row-key="id"
                   :pagination="{pageSize:8}" size="small" bordered/>
@@ -6094,6 +6096,9 @@ fcUATLongSeed.forEach(function(r,i){
 fcUATLongTotal = fcLongData.length ? 31337 : 0;
 
 // 一次买断预测结果（EOP 场景，未来 10 年年度净需求，1年预测~10年预测）
+const FC_CUR_YEAR = 2026;   // 当前年：停产时间不晚于本年视为已停产
+// 零件停产时间（精确到年）：含已停产年与预计停产年，供 All Time Buy 计划推导买断区间
+const FC_EOP_YEARS = [2020,2022,2024,2026,2030,2033,2036,2019,2028,2031,2035,2036];
 const fcBuyoutData = Vue.reactive([]);
 for(let i=0;i<26;i++){
   const m = matData[(i*3+5) % matData.length];
@@ -6102,6 +6107,7 @@ for(let i=0;i<26;i++){
   fcBuyoutData.push({ id:'FCB'+(i+1), data_date:'2026-09-30', part_code:m.material_code, part_name:m.material_name,
     base:fcb(m.material_code), planner:pick(fcPlanners), deliveryPlanner:pick(fcDelivPlanners),
     vehicle:pick(fcVehicles), stopped:rnd()<0.55?'是':'否', abc:pick(fcABCs),
+    eop_year:FC_EOP_YEARS[i % FC_EOP_YEARS.length],
     y1:bo[0], y2:bo[1], y3:bo[2], y4:bo[3], y5:bo[4], y6:bo[5], y7:bo[6], y8:bo[7], y9:bo[8], y10:bo[9] });
 }
 
@@ -7095,12 +7101,25 @@ const fcPrePlanData = Vue.reactive([]);
     }, c.final));
   }
 })();
-// All Time Buy 计划：以一次买断预测（十年累计）为需求口径，扣减全国预期库存
+// All Time Buy 计划：以一次买断预测为需求口径，扣减全国预期库存
+// 买断区间＝计划首年 ~ 停产年后第 10 年（停产后须保障 10 年配件供应），超出 10 年预测末年的按末年封顶
+const PO_ATB_START_Y = Number(fcLongFctYears[0]);
+const PO_ATB_END_Y = Number(fcLongFctYears[fcLongFctYears.length - 1]);
+function poAtbBuyoutToYear(eopYear){
+  return Math.min(PO_ATB_END_Y, Math.max(PO_ATB_START_Y, Number(eopYear) + 10));
+}
+function poAtbBuyoutToIdx(eopYear){ return poAtbBuyoutToYear(eopYear) - PO_ATB_START_Y; }
+function poAtbBuyoutInterval(eopYear){ return PO_ATB_START_Y + '~' + poAtbBuyoutToYear(eopYear); }
 const poAtbData = Vue.reactive([]);
 (function buildPoAtb(){
   for(let i=0;i<22;i++){
     const src = fcBuyoutData[i % fcBuyoutData.length];
-    const life = Math.round(fcLongKeys.reduce((a,k)=> a + (Number(src[k])||0), 0));
+    const eopYear = src.eop_year;
+    const toIdx = poAtbBuyoutToIdx(eopYear);
+    // 全生命周期累计需求＝买断区间内的预测需求合计（区间外年份不计入）
+    let life = 0;
+    for(let k=0;k<=toIdx;k++) life += Number(src['y'+(k+1)]) || 0;
+    life = Math.round(life);
     const stock = Math.round(rnd() * Math.max(1, life) * 0.55);
     const net = Math.max(0, life - stock);
     const mpq = [10,20,25,50,100][i % 5];
@@ -7111,11 +7130,12 @@ const poAtbData = Vue.reactive([]);
       part_code:src.part_code, part_name:src.part_name, base:src.base,
       expected_stock:stock, life_demand:life, net_demand:net, mpq, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
-      eop_flag:'是', bill_status:poRegStatuses[i % 4],
+      eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
+      eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
-      planner:src.planner, buy_period:'2027~2036',
+      planner:src.planner,
       update_time:'2026-10-25 09:' + String(10 + i % 45).padStart(2,'0'),
-    }, polTrend(src)));
+    }, polTrend(src, toIdx)));
   }
 })();
 // Bridge Buy 计划：每个配件一行，买断区间内（第 1 年 ~ 买断年）多年预测需求一次性出单，扣减预期库存
@@ -10111,7 +10131,9 @@ const app = createApp({
           { title:'推荐计划数量', key:'plan_qty', dataIndex:'plan_qty', width:118, sorter:(a,b)=>a.plan_qty-b.plan_qty },
           { title:'调整原因', key:'adjust_reason', dataIndex:'adjust_reason', width:150, ellipsis:true },
           { title:'全国预期库存', key:'expected_stock', dataIndex:'expected_stock', width:120, sorter:(a,b)=>a.expected_stock-b.expected_stock },
-          { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:152, sorter:(a,b)=>a.life_demand-b.life_demand },
+          { title:'停产时间', key:'eop_year', dataIndex:'eop_year', width:100, sorter:(a,b)=>a.eop_year-b.eop_year },
+          { title:'买断区间', key:'buyout_interval', dataIndex:'buyout_interval', width:120, sorter:(a,b)=>a.buyout_year-b.buyout_year },
+          { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:178, sorter:(a,b)=>a.life_demand-b.life_demand },
           { title:'净需求', key:'net_demand', dataIndex:'net_demand', width:96, sorter:(a,b)=>a.net_demand-b.net_demand },
           { title:'MOQ', key:'moq', dataIndex:'moq', width:80 },
           { title:'MPQ', key:'mpq', dataIndex:'mpq', width:80 },
@@ -12103,28 +12125,36 @@ const app = createApp({
       const cols = [
         { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
         { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true },
+        { title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },
+        { title:'买断区间', dataIndex:'buyout_interval', width:120 },
       ];
       fcLongFctYears.forEach(function(y){
-        cols.push({ title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:76, align:'right' });
+        cols.push({ title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:68, align:'right' });
       });
-      cols.push({ title:'合计', dataIndex:'total', width:100, align:'right' });
+      cols.push({ title:'合计', dataIndex:'total', width:96, align:'right', fixed:'right' });
       return cols;
     });
     const fcAllTimeSelRows = computed(()=> fcAllTimeSelRowsRaw.value.map(function(r){
-      const row = { id:r.id, part_code:r.part_code, part_name:r.part_name };
+      const toIdx = poAtbBuyoutToIdx(r.eop_year);
+      const row = { id:r.id, part_code:r.part_code, part_name:r.part_name,
+        eop_year:r.eop_year, buyout_interval:poAtbBuyoutInterval(r.eop_year) };
       let total = 0;
-      fcLongKeys.forEach(function(k){ const v = Number(r[k]) || 0; row[k] = v; total += v; });
+      fcLongKeys.forEach(function(k, ki){
+        // 买断区间外年份不出现在本次计划内，置占位符；合计＝区间内需求合计
+        if(ki > toIdx){ row[k] = '—'; return; }
+        const v = Number(r[k]) || 0; row[k] = v; total += v;
+      });
       row.total = Math.round(total * 100) / 100;
       return row;
     }));
     const fcAllTimeTotalRow = computed(()=>{
       const rows = fcAllTimeSelRowsRaw.value;
-      const t = { id:'__AT_TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件' };
+      const t = { id:'__AT_TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件', eop_year:'', buyout_interval:'' };
       let grand = 0;
       fcLongKeys.forEach(function(k){
-        let s = 0;
-        rows.forEach(function(r){ s += Number(r[k]) || 0; });
-        t[k] = Math.round(s * 100) / 100;
+        let s = 0, cnt = 0;
+        rows.forEach(function(r){ const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; } });
+        t[k] = cnt ? Math.round(s * 100) / 100 : '—';
         grand += s;
       });
       t.total = Math.round(grand * 100) / 100;
@@ -12138,7 +12168,8 @@ const app = createApp({
     const fcAllTimeAllRounded = computed(()=> fcGenRoundedBad(fcBuyoutData, fcLongKeys).length === 0);
     const fcAllTimeResultCols = [
       { title:'配件号', dataIndex:'part_code', width:180 },
-      { title:'配件名称', dataIndex:'part_name', width:380, ellipsis:true },
+      { title:'配件名称', dataIndex:'part_name', width:360, ellipsis:true },
+      { title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },
       { title:'覆盖周期', dataIndex:'period', width:170 },
       { title:'数量数据', dataIndex:'qty', width:140, align:'right' },
     ];
@@ -12151,7 +12182,6 @@ const app = createApp({
         antd.message.warning('一次买断预测结果仍存在未圆整（含小数）的年份，请先对全部配件执行「圆整」处理后再生成 All Time Buy 计划：' + bad.slice(0,5).join('、') + (bad.length > 5 ? ' 等' : ''));
         return;
       }
-      const period = fcLongFctYears[0] + '~' + fcLongFctYears[fcLongFctYears.length - 1];
       fcAllTimeData.length = 0;
       let n = 0, sum = 0;
       sel.forEach(function(r){
@@ -12159,7 +12189,7 @@ const app = createApp({
         sum += qty;
         fcAllTimeData.push({
           id:'AT' + Date.now() + '_' + n, part_code:r.part_code, part_name:r.part_name,
-          period:period, qty:qty,
+          eop_year:r.eop_year, period:r.buyout_interval, qty:qty,
         });
         n++;
       });

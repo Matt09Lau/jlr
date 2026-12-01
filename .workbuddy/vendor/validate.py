@@ -991,6 +991,46 @@ def check_fc_long_adjusted_flag():
     return {"key": "fc-long-是否调整", "ok": ok, "msg": f"缺失={miss if miss else '无'}"}
 
 
+def check_po_atb_buyout():
+    """All Time Buy 计划：新增「停产时间（精确到年）」与「买断区间」列。
+    买断区间＝计划首年 ~ 停产年后第 10 年（停产后须保障 10 年配件供应），超出 10 年预测末年按末年封顶；
+    全生命周期累计需求 = 买断区间内需求合计（区间外年份不计入），生成弹窗与结果覆盖周期按配件区间输出。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "const FC_CUR_YEAR = 2026;",
+        "const FC_EOP_YEARS = [2020,2022,2024,2026,2030,2033,2036,2019,2028,2031,2035,2036];",
+        "eop_year:FC_EOP_YEARS[i % FC_EOP_YEARS.length],",
+        "const PO_ATB_START_Y = Number(fcLongFctYears[0]);",
+        "const PO_ATB_END_Y = Number(fcLongFctYears[fcLongFctYears.length - 1]);",
+        "function poAtbBuyoutToYear(eopYear){",
+        "function poAtbBuyoutToIdx(eopYear){ return poAtbBuyoutToYear(eopYear) - PO_ATB_START_Y; }",
+        "function poAtbBuyoutInterval(eopYear){ return PO_ATB_START_Y + '~' + poAtbBuyoutToYear(eopYear); }",
+        "eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,",
+        "eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否'",
+        "title:'停产时间', key:'eop_year'",
+        "title:'买断区间', key:'buyout_interval'",
+        "label=\"停产时间\"",
+        "label=\"买断区间\"",
+        "const toIdx = poAtbBuyoutToIdx(r.eop_year);",
+        "row[k] = '—'",
+        "period:r.buyout_interval",
+        "各年预测需求按配件维度按列展示，末列为买断区间合计",
+        "All Time Buy 为一次性买断各配件买断区间（计划首年 ~ 停产年后第 10 年）内的全部预测需求",
+    ]
+    stale = [
+        "buy_period:'2027~2036'",
+        "const period = fcLongFctYears[0] + '~' + fcLongFctYears[fcLongFctYears.length - 1];",
+        "覆盖周期 {{ fcLongFctYears[0] }}~",
+        "末列为全周期合计",
+        "eop_flag:'是', bill_status",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    detail = f"缺失={miss if miss else '无'} 残留旧口径={bad if bad else '无'}"
+    return {"key": "po-atb-停产时间与买断区间", "ok": ok, "msg": detail}
+
+
 def check_po_atb_bridge_integer():
     """All Time Buy / Bridge Buy 计划生成弹窗：计划数量须为整数，生成前须校验来源预测结果（全部配件 10 年）均已圆整。
     源码级断言：两生成函数改为校验全量来源数据（fcBuyoutData / fcLongData），新增全圆整计算属性并用于弹窗警告横幅与生成按钮禁用，
@@ -2661,6 +2701,10 @@ def main():
         r = check_po_atb_bridge_integer()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-atb-bridge-整数校验 {r['msg']}")
+    if only in (None, 'po-atb-buyout', 'po-atb', 'po-plan', 'po'):
+        r = check_po_atb_buyout()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] po-atb-停产时间与买断区间 {r['msg']}")
     if only in (None, 'qty-col-order', 'po-plan', 'po'):
         r = check_qty_col_order()
         all_ok = all_ok and r["ok"]
