@@ -1111,6 +1111,47 @@ def check_uat_fc_pages():
     return {"key": "UAT三预测页复刻", "ok": ok, "msg": detail}
 
 
+def check_fc_multimodel():
+    """6 个预测页（长周期 / 常规 / 仓库级 + 三个历史页）多模型趋势图与「最佳模型」列（源码级）。
+
+    口径来源：需求预测模型库 Wiki HY7LwmcqPi1JiBkjQ5ecZLMAn5f
+    - 常规件 11 模型、长周期 7 模型；
+    - 常规 / 仓库级按 Dealer、Trader 分别训练择优（趋势图双图、最佳模型列两行）；
+    - 长周期不区分（趋势图单图、最佳模型列单值）。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "常规件模型库11": "const FC_REG_MODELS = ['WMA（加权移动平均）'" in src and "'TFT（时间融合 Transformer）'];" in src,
+        "长周期模型库7": ("const FC_LONG_MODELS = ['Weibull','Weibull（基于BASE维度）','衰减系数','Croston / SBA','LightGBM','XGBoost','趋势外推'];" in src),
+        "常规复用模型库": "const fcModelNames = FC_REG_MODELS;" in src,
+        "多模型补齐函数": "function fcFillModels(list, kind){" in src,
+        "6页均补齐多模型": all(x in src for x in [
+            "fcFillModels(fcLongData, 'long');",
+            "fcFillModels(fcWhRegularData, 'reg');",
+            "fcFillModels(fcLongHistData, 'long');",
+            "fcFillModels(fcRegularHistData, 'reg');",
+            "fcFillModels(fcWhHistData, 'reg');",
+        ]),
+        "长周期最佳模型列": "title:'最佳模型', key:'bestmodel', dataIndex:'best_model', width:190, render:'bestmodel'" in src,
+        "长周期最佳模型单值渲染": "<a-tag color=\"green\" style=\"margin:0;\">{{ record.best_model }}</a-tag>" in src,
+        "仓库级+两历史页最佳模型列": src.count("title:'最佳模型', key:'modelstrat', dataIndex:'dl_model', width:240, render:'modelstrat'") >= 3,
+        "常规页最佳模型列保留": "title:'最佳模型', key:'modelstrat', dataIndex:'dl_model', width:240, render:'modelstrat'" in src,
+        "趋势图视图切换": "trendModal.view = 'trend'" in src and "switchTrendView" in src and "'mdl'" in src,
+        "多模型判定_长周期不区分": "function trendIsLongRec(rec){ return !!(rec && rec.trendUnit === '年'); }" in src,
+        "多模型判定_有曲线才可切": "function trendHasModels(rec){ return !!(rec && (rec.longModels || rec.dlModels)); }" in src,
+        "长周期单图容器": "id=\"fcTrendMdlLong\"" in src,
+        "常规/仓库级双图容器": "id=\"fcTrendMdlDl\"" in src and "id=\"fcTrendMdlTr\"" in src,
+        "Dealer/Trader 分栏标题": "Dealer · 最佳模型" in src and "Trader · 最佳模型" in src,
+        "多模型option_最佳高亮": "const on = m.name === p.best;" in src and "'★ ' + m.name" in src,
+        "多模型图表销毁": "trendMdlCharts.forEach(function(c){ try{ c.dispose(); }catch(e){} });" in src,
+        "resize随窗口": "trendMdlCharts.forEach(function(c){ try{ c.resize(); }catch(e){} });" in src,
+        "setup暴露": "trendHasModels, trendIsLongRec, switchTrendView," in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "6页多模型趋势", "ok": ok, "msg": detail}
+
+
 def check_fc_hist_pages():
     """三个预测页面的历史归档页（源码级，不依赖渲染/登录态）：
     长周期预测报表 / 常规预测 / 仓库级常规预测 各新增「历史XXX」页，按数据日期归档往期预测结果，
@@ -2695,6 +2736,11 @@ def main():
         r = check_uat_fc_pages()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] uat-fc       {r['msg']}")
+    if only in (None, 'fc-multimodel', 'fc-long', 'fc-regular', 'fc-wh-regular',
+                'fc-long-history', 'fc-regular-history', 'fc-wh-regular-history'):
+        r = check_fc_multimodel()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] fc-multimodel {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]
