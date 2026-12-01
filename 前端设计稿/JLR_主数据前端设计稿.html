@@ -5830,9 +5830,6 @@ function partHasValidContract(code){
   let seq = 0;
   chains.forEach(chain=>{
     const segments = makeChainSegments(...chain);
-    const tail = chain[chain.length - 1];
-    /* 最新可采购件：只看末级配件是否有有效合同；无有效合同则为空，不再向上回溯匹配上一级 */
-    const purchasable = partHasValidContract(tail) ? tail : '';
     const ctime = '2026-10-' + pad2(rint(1,28)) + ' ' + pad2(rint(8,18)) + ':' + pad2(rint(0,59));
     const upd = '2026-11-' + pad2(rint(1,16)) + ' ' + pad2(rint(8,18)) + ':' + pad2(rint(0,59));
     const creator = pick(chainUsers);
@@ -5843,6 +5840,8 @@ function partHasValidContract(code){
       let k = ni;
       while(k < chain.length - 1 && segments[k].condition_type === 'ZSSA') k++;
       const latest = chain[k];
+      /* 最新可采购件：取激活链链尾（即本行最新配件号）判断有效合同；无有效合同则为空，不向上回溯 */
+      const purchasable = partHasValidContract(latest) ? latest : '';
       seq++;
       replaceData.push({
         id: 'R' + seq,
@@ -6025,7 +6024,7 @@ const replaceDef = {
     {key:'ctime', title:'创建时间', dataIndex:'create_time'},
     {key:'updater', title:'修改人', dataIndex:'updater_name'},
   ],
-  detailNote:'数据来源为数据平台（Hive）同步，页面只读；不提供新增、删除、导入、导出。人工调整请在「替代链扩展属性」页面维护。最新可采购件只看替代链末级配件是否有有效合同（Purchasing Document：Date of Document ≤ 当日，且 Valid to 为空或 ≥ 当日），末级无有效合同时该字段为空，不再向上回溯匹配上一级配件。',
+  detailNote:'数据来源为数据平台（Hive）同步，页面只读；不提供新增、删除、导入、导出。人工调整请在「替代链扩展属性」页面维护。最新可采购件只看「最新配件号」对应配件是否有有效合同（Purchasing Document：Date of Document ≤ 当日，且 Valid to 为空或 ≥ 当日），无有效合同时该字段为空，不再向上回溯匹配上一级配件。',
   data: replaceData,
 };
 const replaceExtDef = {
@@ -6044,7 +6043,7 @@ const replaceExtDef = {
     {key:'latest', label:'最新可采购件', type:'input', field:'latest_purchasable_material_code', placeholder:'最新可采购件'},
     {key:'manual', label:'人工调整可采购件', type:'input', field:'manual_purchasable_material_code', placeholder:'人工调整可采购件'},
   ],
-  detailNote:'人工调整可采购件为空表示未做人工覆盖，按最新可采购件口径使用；最新可采购件为空表示替代链末级配件无有效合同，系统不再向上级配件回溯匹配。本页仅人工调整可采购件可维护，支持逐条编辑与批量导入，更新后自动记录修改人与更新时间。',
+  detailNote:'人工调整可采购件为空表示未做人工覆盖，按最新可采购件口径使用；最新可采购件为空表示「最新配件号」对应配件无有效合同，系统不再向上级配件回溯匹配。本页仅人工调整可采购件可维护，支持逐条编辑与批量导入，更新后自动记录修改人与更新时间。',
   data: replaceExtData,
 };
 const dealerExtDef = {
