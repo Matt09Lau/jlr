@@ -1795,7 +1795,7 @@ mark {
               <div class="filter-row">
                 <div class="filter-items">
                   <div class="f-item"><span class="f-label">配件号</span>
-                    <a-input v-model:value="poExpFilters.material" placeholder="配件号" style="width:140px" allow-clear/></div>
+                    <a-button @click="openBatchModal({key:'material',label:'配件号',placeholder:'点击录入配件号'}, poExpFilters)" style="width:200px;text-align:left"><span style="color:#8c8c8c">{{ poExpFilters.material || '点击录入配件号' }}</span><span v-if="batchCount(poExpFilters,'material')" style="margin-left:auto;color:#1677ff">{{ batchCount(poExpFilters,'material') }} 个</span></a-button></div>
                   <div class="f-item"><span class="f-label">供应商代码</span>
                     <a-input v-model:value="poExpFilters.supplier_code" placeholder="供应商代码" style="width:130px" allow-clear/></div>
                   <div class="f-item"><span class="f-label">计划批次</span>
@@ -1912,6 +1912,11 @@ mark {
                     <span class="f-label">{{ f.label }}</span>
                     <a-select v-if="f.type==='select'" v-model:value="poPlanFiltersCur[f.key]" :placeholder="f.label"
                       :style="{width:(f.w||120)+'px'}" allow-clear :options="f.options.map(v=>({value:v,label:v}))"/>
+                    <a-button v-else-if="poPlanBatchKeys.includes(f.key)" @click="openBatchModal({key:f.key,label:f.label,placeholder:'点击录入'+f.label}, poPlanFiltersCur)"
+                      :style="{width:(f.w||140)+'px',textAlign:'left'}">
+                      <span style="color:#8c8c8c">{{ poPlanFiltersCur[f.key] || ('点击录入'+f.label) }}</span>
+                      <span v-if="batchCount(poPlanFiltersCur,f.key)" style="margin-left:auto;color:#1677ff">{{ batchCount(poPlanFiltersCur,f.key) }} 个</span>
+                    </a-button>
                     <a-input v-else v-model:value="poPlanFiltersCur[f.key]" :placeholder="f.label"
                       :style="{width:(f.w||140)+'px'}" allow-clear/>
                   </div>
@@ -5391,7 +5396,7 @@ function matchBatchQuery(recordValue, q){
   return tokens.some(t=>pool.some(v=>v.toUpperCase()===t.toUpperCase()));
 }
 /* 所有配件号 / 仓库编码类文本查询字段统一走弹窗式批量录入 */
-const BATCH_FILTER_FIELDS = ['part_code','material_code','warehouse_code','new_material_code','latest_purchasable_material_code','manual_purchasable_material_code','part_codes'];
+const BATCH_FILTER_FIELDS = ['part_code','material_code','warehouse_code','wh_code','new_material_code','latest_purchasable_material_code','manual_purchasable_material_code','part_codes'];
 
 const warehouses = window.CSPPWarehouseNetwork.warehouses;
 const vehicles = [
@@ -6460,8 +6465,7 @@ const fcRegularHistDef = {
 };
 const fcWhRegularHistDef = {
   detailTitle:'历史仓库级常规预测记录', idField:'id', scrollX:3080, isExtension:false,
-  filters: fcHistFiltersOf(fcWhHistDates, [ { key:'wh', label:'仓库', type:'select', field:'wh_code',
-    options: whData.map(function(w){ return { value:w.warehouse_code, label:w.warehouse_code + ' ' + w.warehouse_name }; }) } ]),
+  filters: fcHistFiltersOf(fcWhHistDates, [ { key:'wh', label:'仓库编码', type:'input', field:'wh_code', placeholder:'仓库编码' } ]),
   columns:[ ...fcHistBaseCols,
     { title:'仓库编码', key:'wh_code', dataIndex:'wh_code', width:130, sorter:(a,b)=>String(a.wh_code).localeCompare(String(b.wh_code)) },
     { title:'仓库名称', key:'wh_name', dataIndex:'wh_name', width:190, ellipsis:true },
@@ -10151,7 +10155,7 @@ const app = createApp({
         filters:[
           { key:'part_code', label:'配件号', type:'input', w:140 },
           { key:'part_name', label:'配件名称', type:'input', w:170 },
-          { key:'wh_code', label:'收货仓库', type:'select', w:130, options:warehouses.map(w=>w.code) },
+          { key:'wh_code', label:'收货仓库', type:'input', w:140 },
           { key:'bill_status', label:'单据状态', type:'select', w:120, options:poRegStatuses },
           { key:'planner', label:'计划员', type:'select', w:110, options:fcPlanners },
         ],
@@ -10251,6 +10255,8 @@ const app = createApp({
     const poPlanSelKeys = ref([]);
     const poPlanFav = ref(false);
     const poPlanScrollX = computed(()=> poPlanPage.value.columns.reduce((s,c)=> s + (c.width||100), 0));
+    /* 计划管理页面支持批量录入的查询字段（配件号 / 仓库编码类） */
+    const poPlanBatchKeys = ['part_code','wh_code','ref_part_code'];
     const poPlanFiltered = computed(()=>{
       const cfg = poPlanPage.value;
       const f = poPlanApplied[activeMenu.value] || {};
@@ -10260,6 +10266,7 @@ const app = createApp({
           if(v===undefined || v===null || v==='') return true;
           const rv = r[fl.key];
           if(rv===undefined || rv===null) return false;
+          if(poPlanBatchKeys.includes(fl.key)) return matchBatchQuery(rv, v);
           return fl.type==='select' ? String(rv)===String(v) : String(rv).toLowerCase().indexOf(String(v).toLowerCase())>=0;
         });
       });
@@ -13098,7 +13105,7 @@ const app = createApp({
       // 5. 调拨计划（STO）
       stoIsWeek, stoTitle, stoColumns, stoHiddenCols, stoVisibleColumns, stoScrollX, stoToggleCol,
       // 6. 采购计划扩展：All Time Buy 计划 / Bridge Buy 计划 / 参考零件采购计划
-      poPlanKeys, poPlanPage, poPlanFiltersCur, poPlanPageCur, poPlanSelKeys, poPlanFav, poPlanScrollX,
+      poPlanKeys, poPlanPage, poPlanFiltersCur, poPlanBatchKeys, poPlanPageCur, poPlanSelKeys, poPlanFav, poPlanScrollX,
       poPlanFiltered, poPlanRows, poPlanPaged, poPlanSelected, poPlanCanSubmit,
       poPlanCanApprove, poPlanCanReject, poPlanRowSelection, poPlanCustomRow, poPlanStatusColor, poPlanCanEdit,
       poPlanTabs, poPlanTab, poPlanTabCount,
