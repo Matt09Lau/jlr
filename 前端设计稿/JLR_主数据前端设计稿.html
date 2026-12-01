@@ -5838,12 +5838,16 @@ function partHasValidContract(code){
     const creator = pick(chainUsers);
     const updater = pick(chainUsers);
     const manual = rnd()<0.3 ? pick(matCodes) : '';
-    chain.forEach(node=>{
+    chain.forEach((node, ni)=>{
+      /* 最新配件号：从本配件沿已激活边逐级向下，直到无已激活后继；无后继则等于自身 */
+      let k = ni;
+      while(k < chain.length - 1 && segments[k].condition_type === 'ZSSA') k++;
+      const latest = chain[k];
       seq++;
       replaceData.push({
         id: 'R' + seq,
         material_code: node,
-        new_material_code: tail,
+        new_material_code: latest,
         material_chain_segments: segments,
         latest_purchasable_material_code: purchasable,
         manual_purchasable_material_code: manual,
