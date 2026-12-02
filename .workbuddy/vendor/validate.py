@@ -1230,7 +1230,7 @@ def check_fc_export_all_models():
         "37列_第N月预测": "'第'+(i+1)+'月预测'" in src,
         "双渠道展开": "['Dealer', r.dlModels, r.dl_hist, r.dl_model]" in src and "['Trader', r.trModels, r.tr_hist, r.tr_model]" in src,
         "最佳标记": "m.name===best?'是':'否'" in src,
-        "setup暴露": "genExportCsv, fcExportAllModels," in src,
+        "setup暴露": "genExportCsv, fcExportAllModels, fcExportWhModels," in src,
     }
     bad = [k for k, v in checks.items() if not v]
     ok = not bad
@@ -1252,12 +1252,33 @@ def check_fc_long_export_all_models():
         "跨年差异列": "'当前版重叠9年合计','上一版重叠9年合计','差异值','差异百分比'" in src,
         "取当前预测值": "r['y'+(k+1)]||0" in src,
         "最佳标记": "m.name===r.best_model?'是':'否'" in src,
-        "setup暴露": "fcExportAllModels, fcExportAllLongModels," in src,
+        "setup暴露": "fcExportAllModels, fcExportWhModels, fcExportAllLongModels," in src,
     }
     bad = [k for k, v in checks.items() if not v]
     ok = not bad
     detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
     return {"key": "长周期导出全部模型数据", "ok": ok, "msg": detail}
+
+
+def check_fc_wh_export_all_models():
+    """仓库级常规预测「导出全部模型数据」按钮（源码级，仅 fc-wh-regular 页）：
+    长表导出一个配件 × 仓库 × 渠道 × 候选模型 = 一行，历史/预测各 12 周，39 列。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "按钮仅仓库级页": "v-if=\"activeMenu==='fc-wh-regular'\" data-act=\"fc-wh-export-all-models\" @click=\"fcExportWhModels\"" in src,
+        "导出函数": "function fcExportWhModels(){" in src,
+        "长表粒度注释": "一个配件 × 仓库 × 渠道 × 候选模型 = 一行" in src,
+        "仓库列": "'仓库编码','仓库名称'" in src,
+        "历史12周": "'历史第'+(i+1)+'周'" in src,
+        "预测12周": "'第'+(i+1)+'周预测'" in src,
+        "双渠道展开": "['Dealer', r.dlModels, r.dl_hist, r.dl_model]" in src and "['Trader', r.trModels, r.tr_hist, r.tr_model]" in src,
+        "最佳标记": "m.name===best?'是':'否'" in src,
+        "setup暴露": "fcExportAllModels, fcExportWhModels, fcExportAllLongModels," in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "仓库级导出全部模型数据", "ok": ok, "msg": detail}
 
 
 def check_fc_hist_pages():
@@ -2995,6 +3016,10 @@ def main():
         r = check_fc_long_export_all_models()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-long-export-all-models {r['msg']}")
+    if only in (None, 'fc-wh-export-all-models', 'fc-wh-regular', 'fc'):
+        r = check_fc_wh_export_all_models()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] fc-wh-export-all-models {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]
