@@ -1467,7 +1467,10 @@ def check_atb_year_detail():
         "for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;",
         "toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,",
         "}, yearCells, polTrend(src, toIdx)));",
-        "...Array.from({length:10},(_,k)=> ({ title:fcLongFctYears[k], key:'y'+(k+1), dataIndex:'y'+(k+1), width:72, render:'preyear' })),",
+        # 列表年份列：第 X 年预测值（不是自然年份、也不是分摊后的计划值）
+        "...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:136, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),",
+        # 列表年份值：原始预测值，区间外同样有值（不置占位符）
+        "yearCells[k] = fv;",
         "<a-modal v-if=\"activeMenu==='po-atb'\" v-model:open=\"atbDetailOpen\"",
         "const atbDetailOpen = ref(false);",
         "const atbDetailCols = computed(()=>{",
@@ -1481,6 +1484,9 @@ def check_atb_year_detail():
     ]
     stale = [
         "title:fcLongFctYears[k]+'年预测'",
+        # ATB 列表曾用自然年份表头 + 区间外占位；现改为「第 X 年预测值」逐年有值
+        "width:72, render:'preyear' })),",
+        "yearCells[k] = '—';",
     ]
     miss = [k for k in need if k not in src]
     bad = [k for k in stale if k in src]

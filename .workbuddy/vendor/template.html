@@ -6399,14 +6399,15 @@ const poAtbData = Vue.reactive([]);
     fcLongKeys.forEach(function(k){ alloc[k] = 0; });
     let left = stock; const nonzero = [];
     fcLongKeys.forEach(function(k, ki){
-      const v = (ki <= toIdx) ? Math.max(0, Math.round(Number(src[k])||0)) : 0;
-      raw[k] = v;
-      if(ki > toIdx){ step[k] = 0; yearCells[k] = '—'; return; }
-      const cut = Math.min(v, Math.max(0, left));
+      // 列表「第 X 年预测值」＝一次买断预测原始值，逐年均有值（买断区间外的年份同样展示）
+      const fv = Math.max(0, Math.round(Number(src[k])||0));
+      yearCells[k] = fv;
+      if(ki > toIdx){ raw[k] = 0; step[k] = 0; return; }
+      raw[k] = fv;
+      const cut = Math.min(fv, Math.max(0, left));
       left = Math.max(0, left - cut);
-      step[k] = v - cut;
+      step[k] = fv - cut;
       if(step[k] > 0) nonzero.push(k);
-      yearCells[k] = v;
     });
     const diff = Math.max(0, plan - net);
     for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;
@@ -9390,7 +9391,7 @@ const app = createApp({
           { title:'全国预期库存', key:'expected_stock', dataIndex:'expected_stock', width:120, sorter:(a,b)=>a.expected_stock-b.expected_stock },
           { title:'停产时间', key:'eop_year', dataIndex:'eop_year', width:100, sorter:(a,b)=>a.eop_year-b.eop_year },
           { title:'买断区间', key:'buyout_interval', dataIndex:'buyout_interval', width:120, sorter:(a,b)=>a.buyout_year-b.buyout_year },
-          ...Array.from({length:10},(_,k)=> ({ title:fcLongFctYears[k], key:'y'+(k+1), dataIndex:'y'+(k+1), width:72, render:'preyear' })),
+          ...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:136, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),
           { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:178, sorter:(a,b)=>a.life_demand-b.life_demand },
           { title:'净需求', key:'net_demand', dataIndex:'net_demand', width:96, sorter:(a,b)=>a.net_demand-b.net_demand },
           { title:'MOQ', key:'moq', dataIndex:'moq', width:80 },
