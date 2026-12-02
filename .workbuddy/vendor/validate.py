@@ -1238,6 +1238,28 @@ def check_fc_export_all_models():
     return {"key": "导出全部模型数据按钮", "ok": ok, "msg": detail}
 
 
+def check_fc_long_export_all_models():
+    """长周期预测「导出全部模型数据」按钮（源码级，仅 fc-long 页）：
+    长表导出一个配件 × 候选模型 = 一行，历史/预测各 10 年，带每模型 MAPE、最佳标记与跨年差异。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "按钮仅长周期页": "v-if=\"activeMenu==='fc-long'\" data-act=\"fc-long-export-all-models\" @click=\"fcExportAllLongModels\"" in src,
+        "导出函数": "function fcExportAllLongModels(){" in src,
+        "长表粒度注释": "一个配件 × 候选模型 = 一行" in src,
+        "历史10年": "'历史第'+(i+1)+'年'" in src,
+        "预测10年": "'第'+(i+1)+'年预测'" in src,
+        "模型MAPE列": "'候选模型','是否最佳','模型MAPE'" in src,
+        "跨年差异列": "'当前版重叠9年合计','上一版重叠9年合计','差异值','差异百分比'" in src,
+        "取当前预测值": "r['y'+(k+1)]||0" in src,
+        "最佳标记": "m.name===r.best_model?'是':'否'" in src,
+        "setup暴露": "fcExportAllModels, fcExportAllLongModels," in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "长周期导出全部模型数据", "ok": ok, "msg": detail}
+
+
 def check_fc_hist_pages():
     """三个预测页面的历史归档页（源码级，不依赖渲染/登录态）：
     长周期预测报表 / 常规预测 / 仓库级常规预测 各新增「历史XXX」页，按数据日期归档往期预测结果，
@@ -2969,6 +2991,10 @@ def main():
         r = check_fc_export_all_models()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-export-all-models {r['msg']}")
+    if only in (None, 'fc-long-export-all-models', 'fc-long', 'fc'):
+        r = check_fc_long_export_all_models()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] fc-long-export-all-models {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]

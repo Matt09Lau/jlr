@@ -2994,6 +2994,7 @@ mark {
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='待审批'" @click="fcLongApproveAll=true;fcLongApproveOpen=true" title="无需勾选，直接对全部待审批零件审批">全量审批</a-button>
                 <a-button v-if="activeMenu==='fc-regular' || activeMenu==='fc-wh-regular'" @click="fcGenRegularPo">生成采购计划</a-button>
                 <a-button v-if="activeMenu==='fc-regular'" data-act="fc-export-all-models" @click="fcExportAllModels">导出全部模型数据</a-button>
+                <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeDef.isExtension && !activeDef.noImport" type="default" @click="genImportOpen=true">⬆ 导入</a-button>
                 <a-button v-if="activeMenu==='wh-master'" type="primary" :disabled="!whSel.length" @click="whBatchSet('启用')">批量启用（{{ whSel.length }}）</a-button>
                 <a-button v-if="activeMenu==='wh-master'" :disabled="!whSel.length" @click="whBatchSet('禁用')">批量禁用（{{ whSel.length }}）</a-button>
@@ -10327,6 +10328,33 @@ const app = createApp({
       antd.message.success('导出全部模型数据成功，共 '+(lines.length-1)+' 行（一个配件×渠道×模型=一行）');
     }
 
+    /* 长周期：导出全部模型数据（长表：一个配件 × 候选模型 = 一行，历史/预测各 10 年，含 MAPE 与跨年差异） */
+    function fcExportAllLongModels(){
+      const hist10 = Array.from({length:10},(_,i)=>'历史第'+(i+1)+'年');
+      const pred10 = Array.from({length:10},(_,i)=>'第'+(i+1)+'年预测');
+      const header = ['数据日期','配件号','配件名称','Base','计划员','车型代码','是否停产','ABC分类','候选模型','是否最佳','模型MAPE']
+        .concat(hist10).concat(pred10)
+        .concat(['当前版重叠9年合计','上一版重叠9年合计','差异值','差异百分比','调整原因']);
+      const src = genFiltered.value && genFiltered.value.length ? genFiltered.value : fcLongData;
+      const lines = [header.join(',')];
+      src.forEach(function(r){
+        const hist = r.hist || [];
+        (r.longModels || []).forEach(function(m, mi){
+          const cells = [r.data_date||'', r.part_code||'', r.part_name||'', r.base||'-', r.planner||'-', r.vehicle||'-',
+            r.stopped||'', r.abc||'', m.name, m.name===r.best_model?'是':'否', r['mape_'+mi]||'']
+            .concat(hist)
+            .concat(Array.from({length:10},(_,k)=> r['y'+(k+1)]||0))
+            .concat([r.cur_overlap_total||0, r.prev_overlap_total||0, r.diff_value||'', r.diff_pct||'', r.adj_reason||'']);
+          lines.push(cells.map(function(v){ v=''+(v==null?'':v); return v.indexOf(',')>-1?'"'+v+'"':v; }).join(','));
+        });
+      });
+      const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download='JLRS_长周期预测_全部模型数据_'+new Date().toISOString().slice(0,10)+'.csv';
+      a.click(); URL.revokeObjectURL(a.href);
+      antd.message.success('导出全部模型数据成功，共 '+(lines.length-1)+' 行（一个配件×模型=一行）');
+    }
+
     /* ---- 导出 ---- */
     function downloadCsv(rows, filename){
       const header = ['仓库编码','仓库名称','配件号','配件名称','备货标识','备注','数据同步时间'];
@@ -13614,7 +13642,7 @@ const app = createApp({
       fcPreGenCols, fcPreGenRows, fcPreGenRowClass,
       genEditOpen, genEditRow, genImportOpen, genTagColor,
       psSaveGenEdit,
-      genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels,
+      genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels, fcExportAllLongModels,
       planKeyword, planAllExpanded, planExpandedKeys, planSelectedKeys, planSel, planTreeData, planFlatNodes, onPlanNodeClick, onPlanToggle, planToggleExpand,
       planGroupOptions, planSelSupplierName, planGroupSuppliers, planPlannerSupplierCount, planUnlinkedSuppliers,
       planAddSupplierOpen, planAddSupplierGroup, planAddSupplierGroupName, planAddSupplierSelected, openPlanAddSupplier, planConfirmAddSupplier,
