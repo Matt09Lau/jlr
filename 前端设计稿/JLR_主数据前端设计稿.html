@@ -5147,6 +5147,26 @@ mark {
       </template>
     </a-modal>
 
+    <!-- All Time Buy：计算过程详情（居中弹窗，买断区间内逐年推算，各年计划值之和＝汇总计划数量） -->
+    <a-modal v-if="activeMenu==='po-atb'" v-model:open="atbDetailOpen" :title="'计算详情 · ' + (atbDetailRow ? atbDetailRow.part_code : '')" :width="1180" :footer="null" :mask-closable="false">
+      <template v-if="atbDetailRow">
+        <a-descriptions class="pre-detail-params" bordered size="small" :column="4">
+          <a-descriptions-item label="预期库存">{{ atbDetailRow.expected_stock }}</a-descriptions-item>
+          <a-descriptions-item label="MOQ">{{ atbDetailRow.moq }}</a-descriptions-item>
+          <a-descriptions-item label="MPQ">{{ atbDetailRow.mpq }}</a-descriptions-item>
+          <a-descriptions-item label="计划数量">{{ atbDetailRow.plan_qty }}</a-descriptions-item>
+          <a-descriptions-item label="停产时间">{{ atbDetailRow.eop_year }}</a-descriptions-item>
+          <a-descriptions-item label="买断区间">{{ atbDetailRow.buyout_interval }}</a-descriptions-item>
+          <a-descriptions-item label="区间需求合计">{{ atbDetailRow.life_demand }}</a-descriptions-item>
+          <a-descriptions-item label="取整差额">{{ atbDetailRow.plan_qty - atbDetailRow.net_demand }}</a-descriptions-item>
+        </a-descriptions>
+        <a-table :columns="atbDetailCols" :data-source="atbDetailRows" row-key="label" size="small" :pagination="false" bordered>
+          <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
+        </a-table>
+        <div class="jlrs-modal-footer"><a-button @click="atbDetailOpen=false">关 闭</a-button></div>
+      </template>
+    </a-modal>
+
     <a-modal v-if="modalDetailKeys.includes(activeMenu)" v-model:open="genDetailOpen"
       :width="920" :footer="null" :mask-closable="false"
       :title="'详情 · ' + activeDef.detailTitle">
@@ -6331,7 +6351,7 @@ const fcFcColsBase = [
   { title:'ABC分类', key:'abc', dataIndex:'abc', width:90, render:'tag', colorMap:fcAbcColorMap },
 ];
 const fcLongDef = {
-  detailTitle:'长周期预测记录', idField:'id', scrollX:3255, isExtension:false,
+  detailTitle:'长周期预测记录', idField:'id', scrollX:4167, isExtension:false,
   filters: fcLongFilters,
   columns:[ ...fcFcColsBase,
     ...Array.from({length:10},(_,k)=> Object.assign(fcNumCol((k+1)+'年预测','y'+(k+1)),{render:'editnum'})),
@@ -6343,7 +6363,16 @@ const fcLongDef = {
     { title:'是否取整', key:'rounded', dataIndex:'rounded', width:100, render:'tag', colorMap:{'是':'green','否':'orange'} },
     { title:'审批人', key:'app_by', dataIndex:'app_by', width:100 },
     { title:'审批时间', key:'app_time', dataIndex:'app_time', width:140 },
+    ...['Weibull','Weibull-BASE','衰减系数','Croston/SBA','LightGBM','XGBoost','趋势外推'].map(function(short, mi){
+      const key = 'mape_' + mi;
+      return { title:short+' MAPE', key:key, dataIndex:key, width:112,
+        sorter:(a,b)=>parseFloat(a[key]||0)-parseFloat(b[key]||0) };
+    }),
     { title:'最佳模型', key:'bestmodel', dataIndex:'best_model', width:190, render:'bestmodel' },
+    { title:'与上一版差异', key:'diff_value', dataIndex:'diff_value', width:118,
+      sorter:(a,b)=>parseFloat(a.diff_value||0)-parseFloat(b.diff_value||0) },
+    { title:'差异百分比', key:'diff_pct', dataIndex:'diff_pct', width:110,
+      sorter:(a,b)=>parseFloat(a.diff_pct||0)-parseFloat(b.diff_pct||0) },
     { title:'操作', key:'op', width:150, fixed:'right', render:'fclop' } ],
   data: fcLongData,
 };
@@ -6397,6 +6426,16 @@ fcRegularData.forEach(function(r, ri){
 fcSnapshot(fcRegularData, fcRegKeys);
 /* 多模型趋势图：为长周期 / 仓库级 / 三个历史页补齐候选模型曲线与最佳模型。
    基于各记录自身的预测序列 fct 做确定性扰动（不调用 rnd()），不影响既有模拟数据取值 */
+// 长周期模型 MAPE：以历史 10 年实际销量与各模型确定性拟合序列计算平均绝对百分比误差（不调用 rnd()）
+function fcModelMape(hist, ri, mi){
+  let s = 0, n = 0;
+  (hist||[]).forEach(function(v, ki){
+    const a = Math.max(1, Number(v)||0);
+    const fit = a * (0.88 + ((ri*5 + mi*8 + ki*7) % 29) / 100);
+    s += Math.abs(a - fit) / a; n++;
+  });
+  return n ? Math.round(s / n * 1000) / 10 : 0;
+}
 function fcFillModels(list, kind){
   list.forEach(function(rec, ri){
     const fct = rec.fct || [], hist = rec.hist || [];
@@ -6413,8 +6452,14 @@ function fcFillModels(list, kind){
       });
     }
     if(kind === 'long'){
-      rec.longModels = FC_LONG_MODELS.map(function(nm, mi){ return { name:nm, fct: curve(mi, 1) }; });
-      rec.best_model = FC_LONG_MODELS[(ri * 3 + 1) % FC_LONG_MODELS.length];
+      const scored = FC_LONG_MODELS.map(function(nm, mi){
+        return { name:nm, fct: curve(mi, 1), mape:fcModelMape(hist, ri, mi) };
+      });
+      rec.longModels = scored;
+      let best = scored[0];
+      scored.forEach(function(m){ if(m.mape < best.mape) best = m; });
+      rec.best_model = best.name;
+      scored.forEach(function(m, mi){ rec['mape_' + mi] = m.mape.toFixed(1) + '%'; });
     } else {
       rec.dlModels = FC_REG_MODELS.map(function(nm, mi){ return { name:nm, fct: curve(mi, 1.0) }; });
       rec.trModels = FC_REG_MODELS.map(function(nm, mi){ return { name:nm, fct: curve(mi, 0.72) }; });
@@ -6430,6 +6475,22 @@ fcFillModels(fcWhRegularData, 'reg');
 fcFillModels(fcLongHistData, 'long');
 fcFillModels(fcRegularHistData, 'reg');
 fcFillModels(fcWhHistData, 'reg');
+/* 长周期预测与上一版差异：当前版 2027~2036、上一版 2026~2035，跨年对比只取两版重叠的 9 年（2027~2035）。
+   差异值＝当前版 9 年合计 − 上一版 9 年合计；差异百分比＝差异值 ÷ 上一版 9 年合计 */
+function fcLongVersionDiff(){
+  fcLongData.forEach(function(rec, ri){
+    let cur = 0;
+    for(let i=0;i<9;i++) cur += Number(rec['y'+(i+1)]) || 0;
+    const prev = Math.round(cur * (0.86 + ((ri*11) % 29) / 100));
+    const diff = Math.round((cur - prev) * 100) / 100;
+    const pct = prev ? Math.round(diff / prev * 1000) / 10 : 0;
+    rec.cur_overlap_total = cur;
+    rec.prev_overlap_total = prev;
+    rec.diff_value = (diff > 0 ? '+' : '') + diff;
+    rec.diff_pct = (pct > 0 ? '+' : '') + pct + '%';
+  });
+}
+fcLongVersionDiff();
 /* 列表增加「模型策略」汇总列与「查看预测结果」操作列（草稿页为克隆前快照，不受影响） */
 fcRegularDef.columns.push(
   { title:'最佳模型', key:'modelstrat', dataIndex:'dl_model', width:240, render:'modelstrat' },
@@ -7159,17 +7220,35 @@ const poAtbData = Vue.reactive([]);
     const mpq = [10,20,25,50,100][i % 5];
     const moq = [50,100,200,300][i % 4];
     const plan = polPackQty(net, mpq, moq);
+    // 计算过程：买断区间内逐年扣库存 → 汇总按 MOQ/MPQ 取整 → 差额摊回各年，保证逐年计划值之和＝汇总计划数量
+    const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};
+    fcLongKeys.forEach(function(k){ alloc[k] = 0; });
+    let left = stock; const nonzero = [];
+    fcLongKeys.forEach(function(k, ki){
+      const v = (ki <= toIdx) ? Math.max(0, Math.round(Number(src[k])||0)) : 0;
+      raw[k] = v;
+      if(ki > toIdx){ step[k] = 0; yearCells[k] = '—'; return; }
+      const cut = Math.min(v, Math.max(0, left));
+      left = Math.max(0, left - cut);
+      step[k] = v - cut;
+      if(step[k] > 0) nonzero.push(k);
+      yearCells[k] = v;
+    });
+    const diff = Math.max(0, plan - net);
+    for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;
+    fcLongKeys.forEach(function(k){ final[k] = (step[k]||0) + (alloc[k]||0); });
     poAtbData.push(Object.assign({
       id:'ATB'+(i+1), data_date:'2026-10-25',
       part_code:src.part_code, part_name:src.part_name, base:src.base,
       expected_stock:stock, life_demand:life, net_demand:net, mpq, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
+      toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
       eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
       planner:src.planner,
       update_time:'2026-10-25 09:' + String(10 + i % 45).padStart(2,'0'),
-    }, polTrend(src, toIdx)));
+    }, yearCells, polTrend(src, toIdx)));
   }
 })();
 // Bridge Buy 计划：每个配件一行，买断区间内（第 1 年 ~ 买断年）多年预测需求一次性出单，扣减预期库存
@@ -8056,6 +8135,33 @@ const app = createApp({
       return rows;
     });
     function openPreDetail(r){ preDetailRow.value = r; preDetailOpen.value = true; }
+
+    /* ---- All Time Buy 计算详情：只按 EOP 年份口径，展示买断区间内逐年推算 ---- */
+    const atbDetailOpen = ref(false);
+    const atbDetailRow = ref(null);
+    const atbDetailCols = computed(()=>{
+      const r = atbDetailRow.value;
+      const n = r ? Math.min(10, Number(r.toIdx) + 1) : 10;
+      const cols = [{ title:'指标', dataIndex:'label', key:'label', width:200 }];
+      for(let k=0;k<n;k++) cols.push({ title:fcLongFctYears[k]+'年', key:'y'+(k+1), dataIndex:'y'+(k+1), width:78 });
+      cols.push({ title:'合计', key:'total', dataIndex:'total', width:90 });
+      return cols;
+    });
+    const atbDetailRows = computed(()=>{
+      const r = atbDetailRow.value; if(!r) return [];
+      const n = Math.min(10, Number(r.toIdx) + 1);
+      const line = function(label, obj){
+        const o = {label:label, total:0};
+        for(let i=0;i<n;i++){ const v = Number((obj||{})[fcLongKeys[i]])||0; o['y'+(i+1)] = v; o.total += v; }
+        return o;
+      };
+      return [
+        line('原始预测值', r.calcRaw),
+        line('扣减库存后', r.calcStep),
+        line('取整差额分摊', r.calcAlloc),
+        line('All Time Buy 各年计划值', r.calcFinal),
+      ];
+    });
 
     /* ---- 详情 / 编辑 / 删除 ---- */
     const detailOpen = ref(false);
@@ -10239,6 +10345,7 @@ const app = createApp({
           { title:'全国预期库存', key:'expected_stock', dataIndex:'expected_stock', width:120, sorter:(a,b)=>a.expected_stock-b.expected_stock },
           { title:'停产时间', key:'eop_year', dataIndex:'eop_year', width:100, sorter:(a,b)=>a.eop_year-b.eop_year },
           { title:'买断区间', key:'buyout_interval', dataIndex:'buyout_interval', width:120, sorter:(a,b)=>a.buyout_year-b.buyout_year },
+          ...Array.from({length:10},(_,k)=> ({ title:fcLongFctYears[k], key:'y'+(k+1), dataIndex:'y'+(k+1), width:72, render:'preyear' })),
           { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:178, sorter:(a,b)=>a.life_demand-b.life_demand },
           { title:'净需求', key:'net_demand', dataIndex:'net_demand', width:96, sorter:(a,b)=>a.net_demand-b.net_demand },
           { title:'MOQ', key:'moq', dataIndex:'moq', width:80 },
@@ -10483,6 +10590,7 @@ const app = createApp({
     const poPlanDetailOpen = ref(false); const poPlanDetailRow = ref(null);
     function poPlanOpenDetail(r){
       if(activeMenu.value==='po-preplan'){ openPreDetail(r); return; }
+      if(activeMenu.value==='po-atb'){ atbDetailRow.value = r; atbDetailOpen.value = true; return; }
       poPlanDetailRow.value = r; poPlanDetailOpen.value = true;
     }
     function poPlanExport(){
@@ -13251,6 +13359,7 @@ const app = createApp({
       poPlanApproveOpen, poPlanApproveRemark, poPlanApproveErr, poPlanApproveConfirm,
       poPlanRejectOpen, poPlanRejectRemark, poPlanRejectErr, poPlanRejectConfirm,
       poPlanEditOpen, poPlanEditRow, poPlanEditErr, poPlanOpenEdit, poPlanSaveEdit, poPlanDetailOpen, poPlanDetailRow, poPlanOpenDetail, poPlanExport,
+      atbDetailOpen, atbDetailRow, atbDetailCols, atbDetailRows,
       stoFilters, stoFilterExpanded, stoFav, stoPage, stoDoSearch, stoResetFilters, stoToggleFav,
       stoFiltered, stoPaged, stoCustomRow,
       stoDetailOpen, stoDetailRow, stoOpenDetail,

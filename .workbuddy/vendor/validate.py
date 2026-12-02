@@ -1426,6 +1426,69 @@ def check_pre_plan_mode():
     return {"key": "预计划-双采买模式", "ok": ok, "msg": detail}
 
 
+def check_fclong_mape_diff():
+    """长周期预测报表：每模型 MAPE 列 + 最佳模型（取 MAPE 最小，自洽）+ 与上一版差异值/百分比（跨年只比两版重叠的 9 年）。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "function fcModelMape(hist, ri, mi){",
+        "s += Math.abs(a - fit) / a; n++;",
+        "return n ? Math.round(s / n * 1000) / 10 : 0;",
+        "mape:fcModelMape(hist, ri, mi)",
+        "scored.forEach(function(m){ if(m.mape < best.mape) best = m; });",
+        "rec['mape_' + mi] = m.mape.toFixed(1) + '%';",
+        "fcLongVersionDiff();",
+        "for(let i=0;i<9;i++) cur += Number(rec['y'+(i+1)]) || 0;",
+        "const prev = Math.round(cur * (0.86 + ((ri*11) % 29) / 100));",
+        "rec.diff_value = (diff > 0 ? '+' : '') + diff;",
+        "rec.diff_pct = (pct > 0 ? '+' : '') + pct + '%';",
+        "...['Weibull','Weibull-BASE','衰减系数','Croston/SBA','LightGBM','XGBoost','趋势外推'].map(function(short, mi){",
+        "return { title:short+' MAPE', key:key, dataIndex:key, width:112,",
+        "{ title:'与上一版差异', key:'diff_value', dataIndex:'diff_value', width:118,",
+        "{ title:'差异百分比', key:'diff_pct', dataIndex:'diff_pct', width:110,",
+        "scrollX:4167",
+    ]
+    stale = [
+        "scrollX:3255",
+        "FC_LONG_MODELS[(ri * 3 + 1) % FC_LONG_MODELS.length]",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    detail = f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:40] for m in miss]}" if miss else "") + (f" 残留旧口径={bad}" if bad else "")
+    return {"key": "长周期-MAPE与版本差异", "ok": ok, "msg": detail}
+
+
+def check_atb_year_detail():
+    """All Time Buy：按 EOP 口径列表展示未来 10 年预测值，详情展示逐年推算（各年计划值之和＝汇总计划数量）。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};",
+        "const diff = Math.max(0, plan - net);",
+        "for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;",
+        "toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,",
+        "}, yearCells, polTrend(src, toIdx)));",
+        "...Array.from({length:10},(_,k)=> ({ title:fcLongFctYears[k], key:'y'+(k+1), dataIndex:'y'+(k+1), width:72, render:'preyear' })),",
+        "<a-modal v-if=\"activeMenu==='po-atb'\" v-model:open=\"atbDetailOpen\"",
+        "const atbDetailOpen = ref(false);",
+        "const atbDetailCols = computed(()=>{",
+        "const atbDetailRows = computed(()=>{",
+        "line('原始预测值', r.calcRaw)",
+        "line('扣减库存后', r.calcStep)",
+        "line('取整差额分摊', r.calcAlloc)",
+        "line('All Time Buy 各年计划值', r.calcFinal)",
+        "if(activeMenu.value==='po-atb'){ atbDetailRow.value = r; atbDetailOpen.value = true; return; }",
+        "atbDetailOpen, atbDetailRow, atbDetailCols, atbDetailRows,",
+    ]
+    stale = [
+        "title:fcLongFctYears[k]+'年预测'",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    detail = f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:40] for m in miss]}" if miss else "") + (f" 残留旧口径={bad}" if bad else "")
+    return {"key": "ATB-逐年预测与计算详情", "ok": ok, "msg": detail}
+
+
 def check_fc_adjust_reason():
     """预测结果调整：每个可调整的结果页 / 弹窗均有「调整原因」列，且保存时按行校验必填。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
@@ -2780,6 +2843,10 @@ def main():
         r = check_pre_plan_mode()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 预计划-双采买模式 {r['msg']}")
+    if only in (None, 'atb-year-detail', 'po-atb', 'po-plan', 'po'):
+        r = check_atb_year_detail()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] atb-year-detail {r['msg']}")
     if only in (None, 'qty-col-order', 'po-plan', 'po'):
         r = check_qty_col_order()
         all_ok = all_ok and r["ok"]
@@ -2860,6 +2927,10 @@ def main():
         r = check_fc_multimodel()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-multimodel {r['msg']}")
+    if only in (None, 'fclong-mape-diff', 'fc-long', 'fc'):
+        r = check_fclong_mape_diff()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] fclong-mape-diff {r['msg']}")
     if only in (None, 'fc-export-all-models', 'fc-regular'):
         r = check_fc_export_all_models()
         all_ok = all_ok and r["ok"]
