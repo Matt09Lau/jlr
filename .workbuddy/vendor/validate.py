@@ -251,7 +251,7 @@ def check_po_create_plan():
             "计划明细（可添加多条，每行一个配件）",
             "暂无计划明细",
             '<a-auto-complete v-model:value="record.remark"',
-            'placeholder="选择或输入活动名称"',
+            'placeholder="选择或输入备注"',
             ':options="poOrderActOptions"',
             ':filter-option="poOrderActFilter"',
             "const poOrderActOptions = computed(",
@@ -264,12 +264,36 @@ def check_po_create_plan():
     bad = [">创建订单</a-button>", "创建订单 · 采购计划",
            "订单明细（可添加多条，每行一个配件）", "暂无订单明细",
            'placeholder="备注（如：某某活动单独下单）"',
+           'placeholder="选择或输入活动名称"',
            "手工创建订单单独下单", "创建订单回写"]
     miss = [k for k in need if k not in src]
     stale = [k for k in bad if k in src]
     ok = (not miss) and (not stale)
     detail = f"缺失={miss if miss else '无'} 残留={stale if stale else '无'}"
     return {"key":"po-regular-创建计划/备注联想", "ok":ok, "msg":detail}
+
+def check_po_order_remark_preset():
+    """采购计划-创建计划备注固定选项「紧急订单」（迭代7）：
+    备注下拉在「活动登记表」活动名称之前固定给出「紧急订单」，用于标记该笔计划为紧急订单；
+    仍保留活动名称联想与手工输入。源码级断言：常量、拼装顺序（固定项先于活动名称）、去重、占位文案。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    a = src.find('const poOrderActOptions = computed(')
+    seg = src[max(0, a - 500):a + 800] if a >= 0 else ''
+    checks = {
+        "常量声明": "const PO_ORDER_REMARK_PRESETS = ['紧急订单'];" in src,
+        "固定项先于活动名称": (seg.find('PO_ORDER_REMARK_PRESETS.forEach') >= 0
+                              and seg.find('actRegData.forEach') >= 0
+                              and seg.find('PO_ORDER_REMARK_PRESETS.forEach') < seg.find('actRegData.forEach')),
+        "选项去重": "PO_ORDER_REMARK_PRESETS.forEach(function(n){ seen[n] = 1; out.push({ value:n }); });" in src,
+        "仍可联想活动名称": "actRegData.forEach(function(x){" in seg,
+        "占位文案含备注": 'placeholder="选择或输入备注"' in src,
+        "注释说明固定项": "「紧急订单」为固定选项" in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "po-备注固定选项紧急订单", "ok": ok, "msg": detail}
+
 
 def check_po_manual_order():
     """采购计划-手工下单拦截类型（2026-11-07）：
@@ -286,7 +310,7 @@ def check_po_manual_order():
             "poManualOrderNotes",
             "p.block_reason='手工下单'",
             "p.remark=(r.remark",
-            "选择或输入活动名称"]
+            "选择或输入备注"]
     bad = ["poNoIssueReasons = ['非计划日','库存充足','替代拦截','一次买断件','直供件','手工下单']",
            "无需审核（不推荐出单）"]
     miss = [k for k in need if k not in src]
@@ -2889,6 +2913,10 @@ def main():
         r = check_po_create_plan()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-创建计划/备注联想 {r['msg']}")
+    if only in (None, 'po-remark-preset', 'po-create-plan', 'create-plan', 'po-order', 'po-regular', 'po'):
+        r = check_po_order_remark_preset()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] po-备注紧急订单  {r['msg']}")
     if only in (None, 'po-manual-order', 'po-order', 'po-regular', 'po'):
         r = check_po_manual_order()
         all_ok = all_ok and r["ok"]

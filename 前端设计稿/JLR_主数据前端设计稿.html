@@ -1554,7 +1554,7 @@ mark {
             </a-modal>
 
             <!-- 创建计划弹窗：配件号从配件主数据联想选择；多供应商时供应商可下拉改选，其余字段自动带出；
-                 备注列可从「活动登记表」联想选择活动名称，也允许直接手工输入；提交后生成「待审批」计划行 -->
+                 备注列提供「紧急订单」固定选项，并可联想「活动登记表」活动名称，也允许直接手工输入；提交后生成「待审批」计划行 -->
             <a-modal v-model:open="poOrderOpen" title="创建计划 · 采购计划" :width="1240" :footer="null" :mask-closable="false">
               <a-alert v-if="poOrderErr" type="error" :message="poOrderErr" show-icon style="margin-bottom:12px;"/>
               <div class="bt-sec-t" style="margin:0 0 8px;">计划明细（可添加多条，每行一个配件）</div>
@@ -1584,7 +1584,7 @@ mark {
                   <template v-else-if="column.key==='remark'">
                     <a-auto-complete v-model:value="record.remark" size="small" style="width:100%" allow-clear
                       :options="poOrderActOptions" :filter-option="poOrderActFilter"
-                      placeholder="选择或输入活动名称"/>
+                      placeholder="选择或输入备注"/>
                   </template>
                   <template v-else-if="column.key==='_op'"><a @click="poOrderDelRow(record)" style="color:#ff4d4f;">删除</a></template>
                   <template v-else>{{ record[column.dataIndex] }}</template>
@@ -8590,10 +8590,12 @@ const app = createApp({
     const poOrderErr = ref('');
     const poOrderRows = ref([]);
     const poOrderPartOptions = computed(()=> matData.map(m=>({ value:m.material_code, label:m.material_code+'  '+m.material_name })));
-    // 备注联想：取「活动登记表」已登记的活动名称去重，供创建计划时直接选择；
+    // 备注联想：「紧急订单」为固定选项（标记该笔计划为紧急订单），其后为「活动登记表」已登记的活动名称；
     // 自动完成组件只做建议，不限制取值，因此仍可直接手工输入未登记的活动名称或任意备注。
+    const PO_ORDER_REMARK_PRESETS = ['紧急订单'];
     const poOrderActOptions = computed(()=>{
       const out = [], seen = {};
+      PO_ORDER_REMARK_PRESETS.forEach(function(n){ seen[n] = 1; out.push({ value:n }); });
       actRegData.forEach(function(x){
         const n = String(x.activity_name || '').trim();
         if(!n || seen[n]) return;
