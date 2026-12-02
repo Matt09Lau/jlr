@@ -3416,13 +3416,13 @@ mark {
             </a-modal>
 
             <!-- 长周期预测报表：生成预计划（仅同步供应商数据，不生成实际计划） -->
-            <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="900" :footer="null" :mask-closable="false">
+            <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcPreDone">
                 <a-alert type="info" show-icon style="margin-bottom:12px;"
-                  :message="fcPreDesc + '。预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
-                <a-table :columns="[{title:'配件号',dataIndex:'part_code',width:150},{title:'配件名称',dataIndex:'part_name',ellipsis:true},{title:'预测合计',dataIndex:'total',width:110}]"
-                  :data-source="fcPreTargets.map(r=>Object.assign({},r,{total:Math.round((r.y1+r.y2+r.y3+r.y4+r.y5+r.y6+r.y7+r.y8+r.y9+r.y10)||0)}))"
-                  row-key="id" :pagination="false" size="small" bordered
+                  :message="fcPreDesc + '。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
+                <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
+                  :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
+                  :scroll="{ x: 1386, y: 360 }"
                   :locale="{emptyText: fcLongPreAll?'暂无已审批通过的配件可生成预计划':'请先在长周期预测报表中勾选已审批通过的配件'}"/>
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcPreOpen=false;fcLongPreAll=false">取 消</a-button>
@@ -7809,6 +7809,45 @@ const app = createApp({
     const fcPreDesc = computed(()=> fcLongPreAll.value
       ? ('无需勾选，将对全部已审批的 '+fcPreTargets.value.length+' 个配件生成预计划')
       : ('已选择 '+fcPreTargets.value.length+' 个配件（须均已审批通过）'));
+    /* 生成预计划弹窗明细：配件 × 10 年预测值，末列合计、末行汇总，与 All Time Buy 计划生成弹窗口径一致 */
+    const fcPreGenCols = computed(()=>{
+      const cols = [
+        { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
+        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true, fixed:'left' },
+        { title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },
+        { title:'买断区间', dataIndex:'buyout_interval', width:120 },
+      ];
+      fcLongFctYears.forEach(function(y){
+        cols.push({ title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:68, align:'right' });
+      });
+      cols.push({ title:'合计', dataIndex:'total', width:96, align:'right', fixed:'right' });
+      return cols;
+    });
+    const fcPreGenSelRows = computed(()=> fcPreTargets.value.map(function(r){
+      const row = { id:r.id, part_code:r.part_code, part_name:r.part_name,
+        eop_year:r.eop_year || fcEopYear(r.part_code, r.stopped) };
+      row.buyout_interval = poAtbBuyoutInterval(row.eop_year);
+      let total = 0;
+      fcLongKeys.forEach(function(k){
+        const v = Math.max(0, Math.round(Number(r[k])||0));
+        row[k] = v; total += v;
+      });
+      row.total = total;
+      return row;
+    }));
+    const fcPreGenRows = computed(()=>{
+      const rows = fcPreGenSelRows.value;
+      if(!rows.length) return [];
+      const t = { id:'__PRE_TOTAL__', part_code:'合计', part_name:'共 '+rows.length+' 个配件', eop_year:'', buyout_interval:'' };
+      let grand = 0;
+      fcLongKeys.forEach(function(k){
+        let s = 0; rows.forEach(function(r){ s += Number(r[k])||0; });
+        t[k] = s; grand += s;
+      });
+      t.total = grand;
+      return rows.concat([t]);
+    });
+    function fcPreGenRowClass(rec){ return rec.id === '__PRE_TOTAL__' ? 'fc-bridge-total-row' : ''; }
     function fcPreGenerate(){
       const sel = fcPreTargets.value;
       if(!sel.length){ antd.message.warning(fcLongPreAll.value?'暂无已审批通过的配件可生成预计划':'请先勾选已审批通过的配件生成预计划'); return; }
@@ -12230,7 +12269,7 @@ const app = createApp({
     const fcAllTimeCols = computed(()=>{
       const cols = [
         { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
-        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true },
+        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true, fixed:'left' },
         { title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },
         { title:'买断区间', dataIndex:'buyout_interval', width:120 },
       ];
@@ -12320,7 +12359,7 @@ const app = createApp({
     const fcBridgeDetailCols = computed(()=>{
       const cols = [
         { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
-        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true },
+        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true, fixed:'left' },
       ];
       fcBridgeActiveYears.value.forEach(function(y){
         cols.push({
@@ -13250,6 +13289,7 @@ const app = createApp({
       fcLongSelRows, fcLongSelApproved, fcLongApproveTargets, fcLongApproveDesc, fcLongApproveConfirm,
       fcLongLogOpen, fcLongLogRows, fcLongLogTitle, fcLongOpenLog, fcLongLog,
       fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreDesc,
+      fcPreGenCols, fcPreGenRows, fcPreGenRowClass,
       genEditOpen, genEditRow, genImportOpen, genTagColor,
       psSaveGenEdit,
       genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels,

@@ -1402,11 +1402,22 @@ def check_pre_plan_mode():
         "预计划 EOP 区间预测值",
         "const preDetailCols = computed(()=>{",
         "prePlanMode, prePlanRows, prePlanCols, prePlanYearOut,",
+        # 生成预计划弹窗：配件 × 10 年明细宽表（对齐 All Time Buy 计划生成弹窗）
+        "const fcPreGenCols = computed(()=>{",
+        "const fcPreGenRows = computed(()=>{",
+        "{ title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },",
+        "cols.push({ title:'合计', dataIndex:'total', width:96, align:'right', fixed:'right' });",
+        "id:'__PRE_TOTAL__'",
+        ":columns=\"fcPreGenCols\" :data-source=\"fcPreGenRows\"",
+        ":scroll=\"{ x: 1386, y: 360 }\"",
+        "fcPreGenCols, fcPreGenRows, fcPreGenRowClass,",
     ]
     stale = [
         "const preDetailCols = [",
         "line('预计划 10 年预测值', r)",
         "eop_year:FC_EOP_YEARS[i % FC_EOP_YEARS.length],",
+        "{title:'预测合计',dataIndex:'total',width:110}",
+        "fcPreTargets.map(r=>Object.assign({},r,{total:Math.round(",
     ]
     miss = [k for k in need if k not in src]
     bad = [k for k in stale if k in src]
