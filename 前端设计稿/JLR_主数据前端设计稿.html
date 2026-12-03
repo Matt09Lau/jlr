@@ -819,6 +819,9 @@ mark {
                     <div class="f-item"><span class="f-label">备货标识</span>
                       <a-select v-model:value="filters.stock" placeholder="请选择" style="width:130px" allow-clear
                         :options="[{value:'允许',label:'允许'},{value:'禁止',label:'禁止'}]"/></div>
+                    <div class="f-item"><span class="f-label">是否危险品</span>
+                      <a-select v-model:value="filters.danger" placeholder="请选择" style="width:130px" allow-clear
+                        :options="[{value:'是',label:'是'},{value:'否',label:'否'}]"/></div>
 
                   </template>
                 </div>
@@ -903,7 +906,9 @@ mark {
                   <template v-if="column.key==='remark'">{{record.remark || '—'}}</template>
                   <template v-if="column.key==='stock'">
                     <a-tag :color="record.stock_flag==='允许'?'green':'red'" style="margin:0;">{{ record.stock_flag }}</a-tag>
+                    <span v-if="record.autoTag" class="mini-tag">自动</span>
                   </template>
+                  <template v-if="column.key==='danger'">{{ record.danger }}</template>
                   <template v-if="column.key==='wh'">
                     {{ record.whName }}<span class="mini-tag">{{ record.whCode }}</span>
                   </template>
@@ -5007,6 +5012,8 @@ mark {
           <a-descriptions-item label="备货标识">
             <a-tag :color="detailRow.stock_flag==='允许'?'green':'red'" style="margin:0;">{{ detailRow.stock_flag }}</a-tag>
           </a-descriptions-item>
+          <a-descriptions-item label="是否危险品">{{ detailRow.danger }}</a-descriptions-item>
+          <a-descriptions-item label="打标方式">{{ detailRow.autoTag ? '系统自动' : '人工' }}</a-descriptions-item>
           <a-descriptions-item label="数据同步时间">{{ detailRow.sync_data_time }}</a-descriptions-item>
         </a-descriptions>
         <a-descriptions title="分类信息" bordered size="small" :column="2" style="margin-top:18px;">
@@ -5543,6 +5550,7 @@ warehouses.forEach(wh => {
       whCode: wh.code, whName: wh.name, whType: wh.type,
       lineRatio: +(2 + rnd()*20).toFixed(1),
       orderLines: rint(30, 2600),
+      danger: ['LR011123','LR028470','LR089221','LR014376','LR098763','JX9A5K019AB'].includes(p[0]) ? '是' : '否',
       vehicle: v[0], vehicleName: v[1],
       volume: vol, volumeCls: volumeCls(vol),
       price: price, amountCls: amountCls(price),
@@ -5558,6 +5566,9 @@ warehouses.forEach(wh => {
       updateTime: '2026-09-' + String(rint(10,18)).padStart(2,'0') + ' 0' + rint(1,3) + ':' + String(rint(10,59)).padStart(2,'0'),
     });
   }
+  // 自动打标演示：近一年订单行 < 全局阈值（2次）时系统置禁止；2次为边界不触发
+  rows[0].orderLines = 1; rows[0].stock_flag = '禁止'; rows[0].autoTag = true;
+  rows[1].orderLines = 0; rows[1].stock_flag = '禁止'; rows[1].autoTag = true;
   // 各仓单独算 ABC：按订单行占比降序累计
   rows.sort((a,b)=>b.lineRatio-a.lineRatio);
   let cum = 0;
@@ -8063,8 +8074,8 @@ const app = createApp({
     }
 
     /* ---- 筛选 ---- */
-    const filters = reactive({ code:'', name:'', wh:undefined, abc:undefined, xyz:undefined, stock:undefined, whType:undefined, vehicle:undefined });
-    const applied = reactive({ code:'', name:'', wh:undefined, abc:undefined, xyz:undefined, stock:undefined, whType:undefined, vehicle:undefined });
+    const filters = reactive({ code:'', name:'', wh:undefined, abc:undefined, xyz:undefined, stock:undefined, danger:undefined, whType:undefined, vehicle:undefined });
+    const applied = reactive({ code:'', name:'', wh:undefined, abc:undefined, xyz:undefined, stock:undefined, danger:undefined, whType:undefined, vehicle:undefined });
     const filterExpanded = ref(false);
     const fav = ref(false);
     const whOptions = warehouses.map(w=>({ value:w.code, label:w.name+'（'+w.code+'）' }));
@@ -8105,6 +8116,7 @@ const app = createApp({
         t.block_status = blkEditRow.value.block_status;
         t.stock_flag = blkEditRow.value.stock_flag;
         t.remark = String(blkEditRow.value.remark||'').trim();
+        t.autoTag = false;
         t.updateTime = new Date().toLocaleString('sv-SE');
         persistWhRules();
       }
@@ -8133,7 +8145,7 @@ const app = createApp({
     function applyBlkBatch(){
       if(!blkBatchSetFlag.value&&!blkBatchSetReason.value)return;
       const n = blkBatchRows.value.length;
-      blkBatchRows.value.forEach(r=>{if(blkBatchSetFlag.value)r.stock_flag = blkBatchTarget.value;if(blkBatchSetReason.value)r.remark=String(blkBatchReason.value||'').trim();r.updateTime=new Date().toLocaleString('sv-SE');});
+      blkBatchRows.value.forEach(r=>{if(blkBatchSetFlag.value)r.stock_flag = blkBatchTarget.value;if(blkBatchSetReason.value)r.remark=String(blkBatchReason.value||'').trim();if(blkBatchSetFlag.value||blkBatchSetReason.value)r.autoTag=false;r.updateTime=new Date().toLocaleString('sv-SE');});
       persistWhRules();
       blkBatchOpen.value = false;
       clearSelection();
@@ -8147,6 +8159,7 @@ const app = createApp({
       if(applied.wh && !matchBatchQuery(r.whCode, applied.wh)) return false;
 
       if(applied.stock && r.stock_flag!==applied.stock) return false;
+      if(applied.danger && r.danger!==applied.danger) return false;
       if(applied.whName && !r.whName.includes(applied.whName)) return false;
       if(applied.vehicle && r.vehicle!==applied.vehicle) return false;
       return true;
@@ -8159,7 +8172,8 @@ const app = createApp({
       { title:'仓库名称', key:'whName', dataIndex:'whName', width:175, sorter:(a,b)=>a.whName.localeCompare(b.whName) },
       { title:'配件名称', key:'name', dataIndex:'name', width:200, ellipsis:true, sorter:(a,b)=>a.name.localeCompare(b.name) },
       { title:'配件号', key:'code', dataIndex:'code', width:150, sorter:(a,b)=>a.code.localeCompare(b.code) },
-      { title:'备货标识', key:'stock', dataIndex:'stock_flag', width:100, sorter:(a,b)=>a.stock_flag.localeCompare(b.stock_flag) },
+      { title:'备货标识', key:'stock', dataIndex:'stock_flag', width:130, sorter:(a,b)=>a.stock_flag.localeCompare(b.stock_flag) },
+      { title:'是否危险品', key:'danger', dataIndex:'danger', width:110, sorter:(a,b)=>String(a.danger).localeCompare(String(b.danger)) },
       { title:'备注', key:'remark', dataIndex:'remark', width:280, ellipsis:true },
       { title:'数据同步时间', key:'sync', dataIndex:'sync_data_time', width:165, sorter:(a,b)=>a.sync_data_time.localeCompare(b.sync_data_time) },
       { title:'操作', key:'action', width:110, fixed:'right' },
@@ -10384,9 +10398,9 @@ const app = createApp({
 
     /* ---- 导出 ---- */
     function downloadCsv(rows, filename){
-      const header = ['仓库编码','仓库名称','配件号','配件名称','备货标识','备注','数据同步时间'];
+      const header = ['仓库编码','仓库名称','配件号','配件名称','备货标识','是否危险品','备注','数据同步时间'];
       const lines = [header.join(',')].concat(rows.map(r=>[
-        r.whCode,'"'+r.whName+'"',r.code,'"'+r.name+'"',r.stock_flag,'"'+String(r.remark||'').replace(/"/g,'""')+'"',
+        r.whCode,'"'+r.whName+'"',r.code,'"'+r.name+'"',r.stock_flag,r.danger,'"'+String(r.remark||'').replace(/"/g,'""')+'"',
         r.sync_data_time
       ].join(',')));
       const blob = new Blob(['\uFEFF'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
@@ -13510,6 +13524,7 @@ const app = createApp({
     const gpView = ref('list');
     const gpQ = reactive({ kw:'', buildType:'' });
     const gpLegacy = [
+      { code:'STOCK_RULE_LOW_FREQ_ORDER_LINES', desc:'备货规则低频订单行阈值（次/年）', def:'2', remark:'近一年订单行数低于该值时，备货标识自动打标为禁止', editor:'系统初始化', time:'2026-12-03 09:00' },
       { code:'WAREHOUSE_WARNING_COEFFICIENT', desc:'配件仓库预警系数', def:'3', remark:'用于配件分析报表数据计算算子中配件仓库预警系数', editor:'张明', time:'2026-09-24 19:32' },
       { code:'MATERIAL_WARNING_COEFFICIENT', desc:'配件预警系数', def:'3', remark:'用于配件分析报表数据计算配件预警系数', editor:'张明', time:'2026-09-24 19:30' },
       { code:'NATIONAL_OVERSTOCK_COEFFICIENT', desc:'配件全国超量数量阈值', def:'0', remark:'用于控制配件全国超量预警的触发阈值', editor:'李强', time:'2026-09-24 19:28' },

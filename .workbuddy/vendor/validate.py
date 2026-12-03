@@ -1339,6 +1339,24 @@ def check_fc_hist_pages():
     return {"key": "历史预测页", "ok": ok, "msg": detail}
 
 
+def check_stock_auto_rule():
+    """备货规则自动打标（源码级）：低频阈值全局参数、危险品字段筛选/列表/详情、自动打标标识。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "危险品筛选条件": "v-model:value=\"filters.danger\"" in src,
+        "危险品列": "{ title:'是否危险品', key:'danger', dataIndex:'danger'" in src,
+        "危险品过滤逻辑": "if(applied.danger && r.danger!==applied.danger) return false;" in src,
+        "危险品详情字段": 'label="是否危险品">{{ detailRow.danger }}' in src,
+        "自动打标标识": 'v-if="record.autoTag"' in src and "'系统自动' : '人工'" in src,
+        "低频阈值参数": "code:'STOCK_RULE_LOW_FREQ_ORDER_LINES', desc:'备货规则低频订单行阈值（次/年）', def:'2'" in src,
+        "导出含危险品": "'备货标识','是否危险品','备注','数据同步时间'" in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    ok = not bad
+    detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
+    return {"key": "备货规则自动打标", "ok": ok, "msg": detail}
+
+
 def check_dms_dealer_mail():
     """DMS经销商主数据页（源码级）：去数据来源提示条与同步按钮；邮件发送仅二次确认，模板在专门页面指定。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
@@ -3020,6 +3038,10 @@ def main():
         r = check_fc_wh_export_all_models()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-wh-export-all-models {r['msg']}")
+    if only in (None, 'stock-auto-rule', 'wh-abc'):
+        r = check_stock_auto_rule()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] stock-auto-rule {r['msg']}")
     if only in (None, 'dms-dealer-mail', 'dms-dealer'):
         r = check_dms_dealer_mail()
         all_ok = all_ok and r["ok"]
