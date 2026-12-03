@@ -5668,7 +5668,7 @@ function fcLongVersionDiff(){
     let cur = 0;
     for(let i=0;i<9;i++) cur += Number(rec['y'+(i+1)]) || 0;
     const prev = Math.round(cur * (0.86 + ((ri*11) % 29) / 100));
-    const diff = Math.round((cur - prev) * 100) / 100;
+    const diff = Math.round(cur - prev);
     const pct = prev ? Math.round(diff / prev * 1000) / 10 : 0;
     rec.cur_overlap_total = cur;
     rec.prev_overlap_total = prev;
