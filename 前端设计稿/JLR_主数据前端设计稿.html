@@ -472,6 +472,25 @@ mark {
 
   /* ---- 服务水平 Dashboard ---- */
   .svc-page-title{font-weight:600;font-size:15px;color:#1f1f1f;}
+  /* ===== 报表 · All time buy 分组配色（按字段类型区分） ===== */
+  .ant-table-thead th.atb-gh{font-weight:600;letter-spacing:.5px;}
+  .ant-table-thead th.atb-gh-base{background:#e8f1ff !important;color:#0958d9 !important;}
+  .ant-table-thead th.atb-gh-plan{background:#f3ebff !important;color:#531dab !important;}
+  .ant-table-thead th.atb-gh-orig{background:#f0f0f0 !important;color:#595959 !important;}
+  .ant-table-thead th.atb-gh-nw{background:#e0f7f5 !important;color:#08979c !important;}
+  .ant-table-thead th.atb-gh-exec{background:#e8f7e0 !important;color:#389e0d !important;}
+  .ant-table-thead th.atb-gh-risk{background:#ffe7e5 !important;color:#cf1322 !important;}
+  .ant-table-tbody>tr>td.atb-g-base{background:#f5f9ff !important;}
+  .ant-table-tbody>tr>td.atb-g-plan{background:#faf7ff !important;}
+  .ant-table-tbody>tr>td.atb-g-orig{background:#fafafa !important;}
+  .ant-table-tbody>tr>td.atb-g-nw{background:#f2fbfa !important;}
+  .ant-table-tbody>tr>td.atb-g-exec{background:#f6fbf2 !important;}
+  .ant-table-tbody>tr>td.atb-g-risk{background:#fff6f5 !important;}
+  .ant-table-tbody>tr:hover>td.atb-g-base{background:#eaf3ff !important;}
+  .ant-table-tbody>tr:hover>td.atb-g-plan{background:#f4ecff !important;}
+  .ant-table-tbody>tr:hover>td.atb-g-nw{background:#e6f7f5 !important;}
+  .ant-table-tbody>tr:hover>td.atb-g-exec{background:#eef8e6 !important;}
+  .ant-table-tbody>tr:hover>td.atb-g-risk{background:#ffefed !important;}
   .svc-grid{display:grid;gap:12px;margin-bottom:12px;}
   .svc-grid-3{grid-template-columns:1fr 1fr 1fr;}
   .svc-grid-final{grid-template-columns:2fr 1fr;}
@@ -11648,38 +11667,59 @@ const app = createApp({
       });
     })();
     const atbScrollX = 5800;
+    const ATB_G = {
+      base:{ t:'基础信息', c:'#0958d9', hb:'#e8f1ff', b:'#f5f9ff' },
+      plan:{ t:'一次买断计划', c:'#531dab', hb:'#f3ebff', b:'#faf7ff' },
+      orig:{ t:'原预测 Orig', c:'#595959', hb:'#f0f0f0', b:'#fafafa' },
+      nw:{ t:'调整后预测 new', c:'#08979c', hb:'#e0f7f5', b:'#f2fbfa' },
+      exec:{ t:'执行与库存', c:'#389e0d', hb:'#e8f7e0', b:'#f6fbf2' },
+      risk:{ t:'风险与处理', c:'#cf1322', hb:'#ffe7e5', b:'#fff6f5' },
+    };
+    const ac = (g,c)=>Object.assign({ className:'atb-g-'+g, customHeaderCell:()=>({ class:'atb-g-'+g }) }, c);
     const atbColumns = [
-      { title:'配件号', key:'part_code', dataIndex:'part_code', width:130, fixed:'left' },
-      { title:'配件名称', key:'part_name', dataIndex:'part_name', width:150, ellipsis:true },
-      { title:'最新替代件号', key:'latest', dataIndex:'latest', width:120 },
-      { title:'Supply route', key:'route', dataIndex:'route', width:100 },
-      { title:'供应商', key:'supplier', dataIndex:'supplier', width:170, ellipsis:true },
-      { title:'国产车专用件', key:'local_text', dataIndex:'local_text', width:120 },
-      { title:'新替代件国产化状态', key:'new_local_text', dataIndex:'new_local_text', width:140 },
-      { title:'一次买断计划日期', key:'plan_date', dataIndex:'plan_date', width:120 },
-      { title:'一次买断计划数量', key:'plan_qty', dataIndex:'plan_qty', width:130 },
-      ...Array.from({length:10},(_,k)=>({ title:'Orig_'+(k+1)+'y_forecast_qty', key:'orig_'+(k+1)+'y', dataIndex:'orig_'+(k+1)+'y', width:130 })),
-      { title:'Orig_total_forecast_qty', key:'orig_total', dataIndex:'orig_total', width:150 },
-      { title:'YTD', key:'ytd', dataIndex:'ytd', width:90 },
-      ...Array.from({length:10},(_,k)=>({ title:'new_'+(k+1)+'y_forecast_qty', key:'new_'+(k+1)+'y', dataIndex:'new_'+(k+1)+'y', width:130 })),
-      { title:'new_total_forecast_qty', key:'new_total', dataIndex:'new_total', width:150 },
-      { title:'Delivered', key:'delivered', dataIndex:'delivered', width:100 },
-      { title:'Stockpiling progress', key:'progress', dataIndex:'progress', width:140 },
-      { title:'Stock on hand', key:'stock', dataIndex:'stock', width:110 },
-      { title:'All Open PO', key:'open_po', dataIndex:'open_po', width:110 },
-      { title:'中外运 Stock (Blocked)', key:'blocked', dataIndex:'blocked', width:150 },
-      { title:'12MAD', key:'mad', dataIndex:'mad', width:90 },
-      { title:'Depth', key:'depth', dataIndex:'depth', width:80 },
-      { title:'Runout (stock+PO)', key:'runout_po', dataIndex:'runout_po', width:140 },
-      { title:'Runout (stock)', key:'runout_stock', dataIndex:'runout_stock', width:130 },
-      { title:'Runout Qualification Process', key:'qual', dataIndex:'qual', width:170 },
-      { title:'Residual Risk Assessment', key:'risk', dataIndex:'risk', width:140 },
-      { title:'Insufficient stock <10y', key:'short', dataIndex:'short', width:150 },
-      { title:'Action & follow-ups', key:'action', dataIndex:'action', width:170, ellipsis:true },
-      { title:'Root cause', key:'root_cause', dataIndex:'root_cause', width:150, ellipsis:true },
-      { title:'转进口', key:'to_import', dataIndex:'to_import', width:90 },
-      { title:'国产补单数量(未考虑MOQ)', key:'refill', dataIndex:'refill', width:170 },
-      { title:'补单备注', key:'refill_remark', dataIndex:'refill_remark', width:150, ellipsis:true },
+      { title:ATB_G.base.t, key:'g-base', customHeaderCell:()=>({ class:'atb-gh atb-gh-base' }), children:[
+        ac('base',{ title:'配件号', key:'part_code', dataIndex:'part_code', width:130, fixed:'left' }),
+        ac('base',{ title:'配件名称', key:'part_name', dataIndex:'part_name', width:150, ellipsis:true }),
+        ac('base',{ title:'最新替代件号', key:'latest', dataIndex:'latest', width:120 }),
+        ac('base',{ title:'Supply route', key:'route', dataIndex:'route', width:100 }),
+        ac('base',{ title:'供应商', key:'supplier', dataIndex:'supplier', width:170, ellipsis:true }),
+        ac('base',{ title:'国产车专用件', key:'local_text', dataIndex:'local_text', width:120 }),
+        ac('base',{ title:'新替代件国产化状态', key:'new_local_text', dataIndex:'new_local_text', width:140 }),
+      ]},
+      { title:ATB_G.plan.t, key:'g-plan', customHeaderCell:()=>({ class:'atb-gh atb-gh-plan' }), children:[
+        ac('plan',{ title:'一次买断计划日期', key:'plan_date', dataIndex:'plan_date', width:120 }),
+        ac('plan',{ title:'一次买断计划数量', key:'plan_qty', dataIndex:'plan_qty', width:130 }),
+      ]},
+      { title:ATB_G.orig.t, key:'g-orig', customHeaderCell:()=>({ class:'atb-gh atb-gh-orig' }), children:[
+        ...Array.from({length:10},(_,k)=>ac('orig',{ title:'Orig_'+(k+1)+'y_forecast_qty', key:'orig_'+(k+1)+'y', dataIndex:'orig_'+(k+1)+'y', width:130 })),
+        ac('orig',{ title:'Orig_total_forecast_qty', key:'orig_total', dataIndex:'orig_total', width:150 }),
+      ]},
+      { title:ATB_G.nw.t, key:'g-nw', customHeaderCell:()=>({ class:'atb-gh atb-gh-nw' }), children:[
+        ...Array.from({length:10},(_,k)=>ac('nw',{ title:'new_'+(k+1)+'y_forecast_qty', key:'new_'+(k+1)+'y', dataIndex:'new_'+(k+1)+'y', width:130 })),
+        ac('nw',{ title:'new_total_forecast_qty', key:'new_total', dataIndex:'new_total', width:150 }),
+      ]},
+      { title:ATB_G.exec.t, key:'g-exec', customHeaderCell:()=>({ class:'atb-gh atb-gh-exec' }), children:[
+        ac('exec',{ title:'YTD', key:'ytd', dataIndex:'ytd', width:90 }),
+        ac('exec',{ title:'Delivered', key:'delivered', dataIndex:'delivered', width:100 }),
+        ac('exec',{ title:'Stockpiling progress', key:'progress', dataIndex:'progress', width:140 }),
+        ac('exec',{ title:'Stock on hand', key:'stock', dataIndex:'stock', width:110 }),
+        ac('exec',{ title:'All Open PO', key:'open_po', dataIndex:'open_po', width:110 }),
+        ac('exec',{ title:'中外运 Stock (Blocked)', key:'blocked', dataIndex:'blocked', width:150 }),
+        ac('exec',{ title:'12MAD', key:'mad', dataIndex:'mad', width:90 }),
+        ac('exec',{ title:'Depth', key:'depth', dataIndex:'depth', width:80 }),
+        ac('exec',{ title:'Runout (stock+PO)', key:'runout_po', dataIndex:'runout_po', width:140 }),
+        ac('exec',{ title:'Runout (stock)', key:'runout_stock', dataIndex:'runout_stock', width:130 }),
+      ]},
+      { title:ATB_G.risk.t, key:'g-risk', customHeaderCell:()=>({ class:'atb-gh atb-gh-risk' }), children:[
+        ac('risk',{ title:'Runout Qualification Process', key:'qual', dataIndex:'qual', width:170 }),
+        ac('risk',{ title:'Residual Risk Assessment', key:'risk', dataIndex:'risk', width:140 }),
+        ac('risk',{ title:'Insufficient stock <10y', key:'short', dataIndex:'short', width:150 }),
+        ac('risk',{ title:'Action & follow-ups', key:'action', dataIndex:'action', width:170, ellipsis:true }),
+        ac('risk',{ title:'Root cause', key:'root_cause', dataIndex:'root_cause', width:150, ellipsis:true }),
+        ac('risk',{ title:'转进口', key:'to_import', dataIndex:'to_import', width:90 }),
+        ac('risk',{ title:'国产补单数量(未考虑MOQ)', key:'refill', dataIndex:'refill', width:170 }),
+        ac('risk',{ title:'补单备注', key:'refill_remark', dataIndex:'refill_remark', width:150, ellipsis:true }),
+      ]},
     ];
     const atbFilters = Vue.reactive({ kw:'', route:undefined, local:undefined, risk:undefined, short:undefined, imp:undefined });
     const atbRouteOptions = purchaseCatOptions.map(v=>({value:/国产|自制|直供/.test(v)?'CJLR':'JLR',label:/国产|自制|直供/.test(v)?'CJLR':'JLR'}))
