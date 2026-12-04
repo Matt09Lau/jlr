@@ -2747,17 +2747,21 @@
                   <span><i class="ln fct"></i>各候选模型预测曲线（★ 为最佳模型）</span>
                   <span><i class="ln split"></i>{{ trendModal.row ? trendModal.row.trendSplit : '' }} 为历史 / 预测分界</span>
                 </div>
-                <div v-if="trendModal.row && trendIsLongRec(trendModal.row)" id="fcTrendMdlLong" style="width:100%;height:390px;"></div>
-                <div v-else style="display:flex;gap:16px;">
-                  <div style="flex:1;min-width:0;">
+                <a-tabs v-if="trendModal.row && !trendIsLongRec(trendModal.row)" v-model:activeKey="trendModal.mdlTab" size="small" type="card" @change="switchMdlTab" style="margin-bottom:8px;">
+                  <a-tab-pane key="dl" tab="Dealer"/>
+                  <a-tab-pane key="tr" tab="Trader"/>
+                </a-tabs>
+                <div v-if="trendModal.row && trendIsLongRec(trendModal.row)" id="fcTrendMdlLong" style="width:100%;height:430px;"></div>
+                <template v-else>
+                  <div v-show="trendModal.mdlTab==='dl'">
                     <div class="fc-mdl-hd" style="color:#1677ff;">Dealer · 最佳模型 {{ trendModal.row ? trendModal.row.dl_model : '' }}</div>
-                    <div id="fcTrendMdlDl" style="width:100%;height:340px;"></div>
+                    <div id="fcTrendMdlDl" style="width:100%;height:430px;"></div>
                   </div>
-                  <div style="flex:1;min-width:0;">
+                  <div v-show="trendModal.mdlTab==='tr'">
                     <div class="fc-mdl-hd" style="color:#fa8c16;">Trader · 最佳模型 {{ trendModal.row ? trendModal.row.tr_model : '' }}</div>
-                    <div id="fcTrendMdlTr" style="width:100%;height:340px;"></div>
+                    <div id="fcTrendMdlTr" style="width:100%;height:430px;"></div>
                   </div>
-                </div>
+                </template>
               </div>
             </a-modal>
 
@@ -10974,7 +10978,7 @@ const app = createApp({
 
     /* 预测趋势图：点击列表「配件号」直接打开弹窗（历史实际 + 系统预测 + 人工调整预测结果） */
     const fcTrendSplit = fcRegularMonths[11];
-    const trendModal = reactive({ open:false, row:null, view:'trend' });
+    const trendModal = reactive({ open:false, row:null, view:'trend', mdlTab:'dl' });
     let trendChart = null;
     /* 该行是否含趋势数据（决定配件号是否可点击打开趋势图） */
     function hasTrend(rec){ return !!(rec && rec.hist && rec.hist.length && rec.fct && rec.fct.length); }
@@ -11100,7 +11104,7 @@ const app = createApp({
       msg('已驳回 '+poIssueSelected.value.length+' 张采购订单','success'); poIssueRejectOpen.value=false; poIssueRejectRemark.value=''; poIssueRejectErr.value=''; poIssueSel.value=[];
     }
     function openTrendModal(rec){
-      trendModal.row = rec; trendModal.view = 'trend'; trendModal.open = true;
+      trendModal.row = rec; trendModal.view = 'trend'; trendModal.mdlTab = 'dl'; trendModal.open = true;
       setTimeout(initTrendChart, 60);
     }
     /* 记录是否具备多模型曲线（长周期 longModels；常规 / 仓库级 dlModels + trModels） */
@@ -11253,7 +11257,7 @@ const app = createApp({
       if(!trendHasModels(rec)) return;
       trendMdlCharts.forEach(function(c){ try{ c.dispose(); }catch(e){} });
       trendMdlCharts = [];
-      const jobs = trendIsLongRec(rec) ? [['long','fcTrendMdlLong']] : [['dl','fcTrendMdlDl'],['tr','fcTrendMdlTr']];
+      const jobs = trendIsLongRec(rec) ? [['long','fcTrendMdlLong']] : (trendModal.mdlTab === 'tr' ? [['tr','fcTrendMdlTr']] : [['dl','fcTrendMdlDl']]);
       jobs.forEach(function(j){
         let tries = 0;
         const once = function(){
@@ -11273,6 +11277,7 @@ const app = createApp({
       if(trendModal.view === 'mdl') setTimeout(initMdlTrendCharts, 70);
       else setTimeout(initTrendChart, 70);
     }
+    function switchMdlTab(){ setTimeout(initMdlTrendCharts, 70); }
     /* 常规预测：多模型预测结果（Dealer / Trader 各 11 模型）选择弹窗 */
     const fcRegMdl = reactive({ open:false, rec:null, dlModel:'', trModel:'', reason:'', validType:'once', validUntil:'' });
     let regMdlChartDl = null, regMdlChartTr = null;
@@ -12488,7 +12493,7 @@ const app = createApp({
       preDetailOpen, preDetailRow, preDetailCols, preDetailRows, openPreDetail,
       prePlanMode, prePlanRows, prePlanCols, prePlanYearOut,
       fcTrendSplit, trendModal, openTrendModal, closeTrendModal, hasTrend, fcReasonErr,
-      trendHasModels, trendIsLongRec, switchTrendView,
+      trendHasModels, trendIsLongRec, switchTrendView, switchMdlTab,
       trendUnit, trendHistLabel, trendFctLabel, trendAdjusted, trendAdjDesc,
       fcRegMdl, fcOpenRegMdl, closeRegMdl, refreshRegMdlCharts, fcApplyRegMdl,
       canEditFc, fcEditMode, isFcLongBuyout, fcRowEditable, fcSaveForecast,

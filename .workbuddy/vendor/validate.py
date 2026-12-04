@@ -1209,12 +1209,40 @@ def check_fc_multimodel():
         "多模型option_最佳高亮": "const on = m.name === p.best;" in src and "'★ ' + m.name" in src,
         "多模型图表销毁": "trendMdlCharts.forEach(function(c){ try{ c.dispose(); }catch(e){} });" in src,
         "resize随窗口": "trendMdlCharts.forEach(function(c){ try{ c.resize(); }catch(e){} });" in src,
-        "setup暴露": "trendHasModels, trendIsLongRec, switchTrendView," in src,
+        "setup暴露": "trendHasModels, trendIsLongRec, switchTrendView, switchMdlTab," in src,
     }
     bad = [k for k, v in checks.items() if not v]
     ok = not bad
     detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
     return {"key": "6页多模型趋势", "ok": ok, "msg": detail}
+
+
+def check_trend_tabs():
+    """多模型趋势弹窗：Dealer / Trader 由并排双图改为两个页签，各占全宽。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "状态含mdlTab": "const trendModal = reactive({ open:false, row:null, view:'trend', mdlTab:'dl' });" in src,
+        "打开重置Dealer": "trendModal.mdlTab = 'dl'; trendModal.open = true;" in src,
+        "页签容器": 'v-model:activeKey="trendModal.mdlTab" size="small" type="card" @change="switchMdlTab"' in src,
+        "页签Dealer": '<a-tab-pane key="dl" tab="Dealer"/>' in src,
+        "页签Trader": '<a-tab-pane key="tr" tab="Trader"/>' in src,
+        "按页签显隐": 'v-show="trendModal.mdlTab===\'dl\'"' in src and 'v-show="trendModal.mdlTab===\'tr\'"' in src,
+        "长周期不显示页签": 'v-if="trendModal.row && !trendIsLongRec(trendModal.row)"' in src,
+        "图高430": src.count("height:430px") >= 3,
+        "只画当前页签": "trendModal.mdlTab === 'tr' ? [['tr','fcTrendMdlTr']] : [['dl','fcTrendMdlDl']]" in src,
+        "切换重绘": "function switchMdlTab(){ setTimeout(initMdlTrendCharts, 70); }" in src,
+        "setup暴露": "switchTrendView, switchMdlTab," in src,
+    }
+    stale = [
+        '<div v-else style="display:flex;gap:16px;">',
+        "id=\"fcTrendMdlDl\" style=\"width:100%;height:340px;\"",
+        ": [['dl','fcTrendMdlDl'],['tr','fcTrendMdlTr']];",
+    ]
+    miss = [k for k, v in checks.items() if not v]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    detail = f"通过={len(checks)-len(miss)}/{len(checks)}" + (f" 缺失={miss}" if miss else "") + (f" 残留={bad}" if bad else "")
+    return {"key": "趋势图Dealer/Trader页签", "ok": ok, "msg": detail}
 
 
 def check_fc_export_all_models():
@@ -3022,6 +3050,11 @@ def main():
         r = check_fc_multimodel()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] fc-multimodel {r['msg']}")
+    if only in (None, 'trend-tabs', 'fc-multimodel', 'fc-long', 'fc-regular', 'fc-wh-regular',
+                'fc-long-history', 'fc-regular-history', 'fc-wh-regular-history'):
+        r = check_trend_tabs()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] trend-tabs    {r['msg']}")
     if only in (None, 'fclong-mape-diff', 'fc-long', 'fc'):
         r = check_fclong_mape_diff()
         all_ok = all_ok and r["ok"]
