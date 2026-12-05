@@ -4140,8 +4140,14 @@ mark {
                         <a-select v-model:value="atbFilters.batch" placeholder="全部" style="width:170px" allow-clear :options="atbBatchOptions"/>
                       </div>
                       <div class="f-item">
-                        <span class="f-label">配件号 / 名称</span>
-                        <a-input v-model:value="atbFilters.kw" placeholder="模糊查询" style="width:160px" allow-clear/>
+                        <span class="f-label">配件号</span>
+                        <a-button @click="openBatchModal({ key:'ipos', label:'配件号' }, atbFilters)">
+                          批量录入<span v-if="batchCount(atbFilters,'ipos')">（{{ batchCount(atbFilters,'ipos') }}）</span>
+                        </a-button>
+                      </div>
+                      <div class="f-item">
+                        <span class="f-label">零件名称</span>
+                        <a-input v-model:value="atbFilters.name" placeholder="模糊查询" style="width:150px" allow-clear/>
                       </div>
                       <div class="f-item">
                         <span class="f-label">Supply route</span>
@@ -4156,8 +4162,12 @@ mark {
                         <a-select v-model:value="atbFilters.valid" placeholder="请选择" style="width:100px" allow-clear :options="atbYesNoOptions"/>
                       </div>
                       <div class="f-item">
+                        <span class="f-label">上一个版本有效ATB</span>
+                        <a-select v-model:value="atbFilters.prevValid" placeholder="请选择" style="width:120px" allow-clear :options="atbPrevValidOptions"/>
+                      </div>
+                      <div class="f-item">
                         <span class="f-label">Risk Assessment</span>
-                        <a-select v-model:value="atbFilters.risk" placeholder="请选择" style="width:130px" allow-clear :options="atbRiskOptions"/>
+                        <a-select v-model:value="atbFilters.risk" placeholder="请选择" style="width:220px" allow-clear :options="atbRiskOptions"/>
                       </div>
                     </div>
                     <div class="filter-actions">
@@ -4175,7 +4185,7 @@ mark {
                         <span>{{ record.progress_pct }}%</span>
                       </template>
                       <template v-else-if="column.key==='risk'">
-                        <a-tag :color="record.risk==='high'?'red':(record.risk==='medium'?'orange':(record.risk==='low'?'green':'cyan'))">{{ record.risk }}</a-tag>
+                        <a-tag :color="atbRiskMeta[record.risk].color">{{ atbRiskMeta[record.risk].label }}</a-tag>
                       </template>
                       <template v-else-if="column.key==='route'">
                         <a-tag :color="record.route==='CJLR'?'green':'blue'">{{ record.route }}</a-tag>
@@ -11748,7 +11758,7 @@ const app = createApp({
       ac('exec',{ title:'中外运 Stock (Blocked)', key:'blocked', dataIndex:'blocked', width:160 }),
       ac('risk',{ title:'Runout simulation (stock)', key:'runout_stock', dataIndex:'runout_stock', width:180 }),
       ac('risk',{ title:'Runout Qualification', key:'qual', dataIndex:'qual', width:220, ellipsis:true }),
-      ac('risk',{ title:'Risk Assessment', key:'risk', dataIndex:'risk', width:140 }),
+      ac('risk',{ title:'Risk Assessment', key:'risk', dataIndex:'risk', width:200 }),
       ac('risk',{ title:'Action', key:'action', dataIndex:'action', width:180, ellipsis:true }),
       ac('risk',{ title:'Follow-ups', key:'followups', dataIndex:'followups', width:180, ellipsis:true }),
       ac('risk',{ title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:170, ellipsis:true }),
@@ -11759,25 +11769,37 @@ const app = createApp({
       ac('risk',{ title:'5 调价', key:'price_adjust', dataIndex:'price_adjust', width:140, ellipsis:true }),
     ];
     const atbTab = ref('detail');
-    const atbFilters = Vue.reactive({ batch:undefined, kw:'', route:undefined, local:undefined, valid:undefined, risk:undefined });
+    const atbRiskMeta = {
+      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan' },
+      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue' },
+      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue' },
+      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple' },
+      'high':{ label:'high', color:'red' },
+      'medium':{ label:'medium', color:'orange' },
+      'low':{ label:'low', color:'green' },
+    };
+    const atbFilters = Vue.reactive({ batch:undefined, ipos:'', name:'', route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
     const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
     const atbRouteOptions = [{value:'CJLR',label:'CJLR'},{value:'JLR',label:'JLR'}];
     const atbYesNoOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
-    const atbRiskOptions = atbRiskList.map(v=>({ value:v, label:v }));
+    const atbPrevValidOptions = [{value:'是',label:'是'},{value:'否',label:'否'},{value:'无',label:'无'}];
+    const atbRiskOptions = atbRiskList.map(v=>({ value:v, label:atbRiskMeta[v].label }));
     const atbFiltered = computed(()=>{
       const f = atbFilters;
       return atbReportRows.filter(r=>{
         if(f.batch && r.batch!==f.batch) return false;
-        if(f.kw && !(r.ipos_no.toLowerCase().indexOf(f.kw.toLowerCase())>=0 || String(r.part_name).indexOf(f.kw)>=0)) return false;
+        if(f.ipos && !matchBatchQuery(r.ipos_no, f.ipos)) return false;
+        if(f.name && String(r.part_name).toLowerCase().indexOf(f.name.toLowerCase())<0) return false;
         if(f.route && r.route!==f.route) return false;
         if(f.local && r.cjlr_unique!==f.local) return false;
         if(f.valid && r.valid_atb!==f.valid) return false;
+        if(f.prevValid && r.prev_valid_atb!==f.prevValid) return false;
         if(f.risk && r.risk!==f.risk) return false;
         return true;
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
-    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.kw=''; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.risk=undefined; }
+    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
     /* 汇总表 1：按批次汇总 */
@@ -13817,7 +13839,7 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows,
+      atbTab, atbBatchOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
