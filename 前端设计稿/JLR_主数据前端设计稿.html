@@ -4125,6 +4125,10 @@ mark {
             <div class="toolbar-row">
               <span class="svc-page-title">All time buy 跟踪报表</span>
               <a-tag color="blue" style="margin-left:8px">数据截止 {{ atbDataDate }}（每 2 周周五生成）</a-tag>
+              <div style="margin-left:16px;display:flex;align-items:center;gap:6px">
+                <span style="font-size:12px;color:rgba(0,0,0,.45)">批次版本</span>
+                <a-select v-model:value="atbFilters.batch" style="width:300px" :options="atbBatchVersionOptions" allow-clear placeholder="全部批次"/>
+              </div>
               <div style="margin-left:auto">
                 <a-button type="primary" @click="atbExport">⬇ 导出</a-button>
               </div>
@@ -4135,10 +4139,6 @@ mark {
                 <div class="card" style="margin-bottom:12px">
                   <div class="filter-row">
                     <div class="filter-items">
-                      <div class="f-item">
-                        <span class="f-label">一次性买断批次</span>
-                        <a-select v-model:value="atbFilters.batch" placeholder="全部" style="width:170px" allow-clear :options="atbBatchOptions"/>
-                      </div>
                       <div class="f-item">
                         <span class="f-label">配件号</span>
                         <a-button @click="openBatchModal({ key:'ipos', label:'配件号' }, atbFilters)">
@@ -4185,15 +4185,16 @@ mark {
                         <span>{{ record.progress_pct }}%</span>
                       </template>
                       <template v-else-if="column.key==='risk'">
-                        <a-tag :color="atbRiskMeta[record.risk].color">{{ atbRiskMeta[record.risk].label }}</a-tag>
+                        <span :title="atbRiskMeta[record.risk].desc" style="cursor:help">
+                          <a-tag :color="atbRiskMeta[record.risk].color">{{ atbRiskMeta[record.risk].label }}</a-tag>
+                        </span>
                       </template>
                       <template v-else-if="column.key==='route'">
                         <a-tag :color="record.route==='CJLR'?'green':'blue'">{{ record.route }}</a-tag>
                       </template>
-                      <template v-else-if="column.key==='valid_atb' || column.key==='prev_valid_atb'">
-                        <a-tag v-if="record[column.key]==='是'" color="green">是</a-tag>
-                        <a-tag v-else-if="record[column.key]==='否'" color="default">否</a-tag>
-                        <span v-else>无</span>
+                      <template v-else-if="column.key==='valid_atb'">
+                        <span :style="{color:record.valid_atb_color,fontWeight:600}">{{ record.valid_atb_arrow }} {{ record.valid_atb }}</span>
+                        <span style="color:rgba(0,0,0,.35);font-size:12px">（上版 {{ record.prev_valid_atb }}）</span>
                       </template>
                       <template v-else-if="column.key==='cjlr_unique'">
                         <a-tag v-if="record.cjlr_unique==='是'" color="purple">是</a-tag>
@@ -4225,9 +4226,14 @@ mark {
                 <section class="card">
                   <div style="display:flex;align-items:center;margin-bottom:10px">
                     <span style="font-weight:600">过去 10 个版本 + 当前版本的风险等级变化</span>
-                    <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 10 个版本按实际展示；超过只展示最近 10 个</span>
+                    <span style="margin-left:12px;font-size:12px;color:rgba(0,0,0,.45)">不足 10 个版本按实际展示；超过只展示最近 10 个</span>
+                    <a-radio-group v-model:value="atbTrendMode" size="small" style="margin-left:auto">
+                      <a-radio-button value="chart">图表</a-radio-button>
+                      <a-radio-button value="table">数据视图</a-radio-button>
+                    </a-radio-group>
                   </div>
-                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
+                  <div v-show="atbTrendMode==='chart'" ref="atbTrendChartEl" style="height:320px"></div>
+                  <a-table v-if="atbTrendMode==='table'" size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
                 </section>
               </a-tab-pane>
             </a-tabs>
@@ -11699,13 +11705,17 @@ const app = createApp({
         else { stock=Math.round(f1*7); asn=Math.round(f1*0.1); openPo=0; }
         const blocked = rnd()<0.55 ? 0 : rint(5,80);
         const ro = atbRunout(stock, fcstTodayDec, fctNew);
+        const prevV = ['是','否','无'][i%3];
+        const curV = i%9===7 ? '否' : '是';
+        const arrow = curV==='是' && prevV!=='是' ? '↑' : (curV==='是' && prevV==='是' ? '→' : (curV==='否' && prevV==='是' ? '↓' : '—'));
+        const arrowColor = arrow==='↑' ? '#389e0d' : (arrow==='↓' ? '#cf1322' : (arrow==='→' ? '#1677ff' : '#bfbfbf'));
         const yearCols = {};
         fctNew.forEach((v,k)=>{ yearCols['fcst_y'+(k+1)] = v; });
         atbReportRows.push(Object.assign({
           id:'ATBR'+(i+1),
           after_sales_no: p.part_code.replace(/^[A-Za-z]{2}/,''), batch: atbBatchList[i%3],
-          ipos_no: p.part_code, valid_atb: i%9===7 ? '否' : '是',
-          prev_valid_atb: ['是','否','无'][i%3],
+          ipos_no: p.part_code, valid_atb: curV, valid_atb_arrow: arrow, valid_atb_color: arrowColor,
+          prev_valid_atb: prevV,
           route, supplier: sup ? (sup.supplier_name + '（' + sup.supplier_code + '）') : '—',
           cjlr_unique: localCode>=20 ? '是' : '否', part_name: p.part_name, latest,
           new_local_text: newLocalCode==null ? '' : atbLocText[newLocalCode],
@@ -11733,8 +11743,7 @@ const app = createApp({
       ac('base',{ title:'售后件号', key:'after_sales_no', dataIndex:'after_sales_no', width:130, fixed:'left' }),
       ac('base',{ title:'一次性买断批次', key:'batch', dataIndex:'batch', width:150 }),
       ac('base',{ title:'IPOS件号', key:'ipos_no', dataIndex:'ipos_no', width:130 }),
-      ac('base',{ title:'有效ATB', key:'valid_atb', dataIndex:'valid_atb', width:100 }),
-      ac('base',{ title:'上一个版本有效ATB', key:'prev_valid_atb', dataIndex:'prev_valid_atb', width:150 }),
+      ac('base',{ title:'有效ATB（较上一版）', key:'valid_atb', dataIndex:'valid_atb', width:190 }),
       ac('base',{ title:'Supply route', key:'route', dataIndex:'route', width:110 }),
       ac('base',{ title:'供应商', key:'supplier', dataIndex:'supplier', width:170, ellipsis:true }),
       ac('base',{ title:'国产车专用件', key:'cjlr_unique', dataIndex:'cjlr_unique', width:120 }),
@@ -11770,16 +11779,19 @@ const app = createApp({
     ];
     const atbTab = ref('detail');
     const atbRiskMeta = {
-      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan' },
-      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue' },
-      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue' },
-      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple' },
-      'high':{ label:'high', color:'red' },
-      'medium':{ label:'medium', color:'orange' },
-      'low':{ label:'low', color:'green' },
+      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan', desc:'Stock on hand + ASN > Latest 分年预测汇总' },
+      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue', desc:'存在已激活的替代链，当前配件被替代或取消' },
+      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue', desc:'配件主数据.Runout Qualification 不为空' },
+      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple', desc:'Stock on hand + All Open PO > Latest 分年预测汇总' },
+      'high':{ label:'high', color:'red', desc:'Runout simulation 距当月 < 1 年' },
+      'medium':{ label:'medium', color:'orange', desc:'Runout 所在年份 ≤ 停产时间 + 2' },
+      'low':{ label:'low', color:'green', desc:'Runout 所在年份在 停产时间 + 3 ~ +10 之间' },
     };
     const atbFilters = Vue.reactive({ batch:undefined, ipos:'', name:'', route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
-    const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
+    const atbBatchVersionOptions = computed(()=> atbBatchList.map(b=>{
+      const r = atbReportRows.find(x=>x.batch===b);
+      return { value:b, label: b + ' · 数据计算日 ' + (r ? r.atb_time : '—') };
+    }));
     const atbRouteOptions = [{value:'CJLR',label:'CJLR'},{value:'JLR',label:'JLR'}];
     const atbYesNoOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
     const atbPrevValidOptions = [{value:'是',label:'是'},{value:'否',label:'否'},{value:'无',label:'无'}];
@@ -11841,6 +11853,37 @@ const app = createApp({
       return rows;
     });
 
+    /* 风险趋势折线图（ECharts），保留表格作为数据视图 */
+    const atbTrendMode = ref('chart');
+    const atbTrendChartEl = ref(null);
+    let atbTrendChart = null;
+    function renderAtbTrendChart(){
+      Vue.nextTick(()=>{
+        if(atbTrendMode.value!=='chart' || !atbTrendChartEl.value) return;
+        if(!atbTrendChart) atbTrendChart = echarts.init(atbTrendChartEl.value);
+        const rows = atbTrendRows.value;
+        const val = (lv,i)=> { const r = rows.find(x=>x.level===lv); return r ? r['v'+i] : 0; };
+        const series = [
+          { name:'high', color:'#cf1322' },
+          { name:'medium', color:'#d48806' },
+          { name:'low', color:'#389e0d' },
+        ].map(s=>({
+          name:s.name, type:'line', smooth:true, symbolSize:6,
+          itemStyle:{ color:s.color }, lineStyle:{ width:2, color:s.color },
+          data: atbTrendVersions.map((_,i)=>val(s.name,i)),
+        }));
+        atbTrendChart.setOption({
+          tooltip:{ trigger:'axis' },
+          legend:{ data:['high','medium','low'], top:0, right:0 },
+          grid:{ left:44, right:24, top:40, bottom:32 },
+          xAxis:{ type:'category', boundaryGap:false, data: atbTrendVersions, axisLabel:{ fontSize:11 } },
+          yAxis:{ type:'value', minInterval:1, splitLine:{ lineStyle:{ type:'dashed' } } },
+          series,
+        }, true);
+        atbTrendChart.resize();
+      });
+    }
+    watch([atbTab, atbTrendMode], renderAtbTrendChart);
 
     /* ---- 报表 · 服务水平Dashboard（演示数据，仅UI展示） ---- */
     const svcOverallDay = '96.8';   // 当日整体服务水平
@@ -13839,7 +13882,8 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbTab, atbBatchVersionOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbTrendMode, atbTrendChartEl,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
