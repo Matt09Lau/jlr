@@ -2951,14 +2951,6 @@ mark {
               message="本页面仅支持维护仓库的「启用 / 禁用」状态：列表中可直接点击开关切换单条，也可勾选多行后批量启用/禁用。仓库编码、仓库名称、仓库类型、国家均由 IPOS 同步，不可修改。"/>
 
             <!-- 金额分类分位边界说明（按销售组织分组计算） -->
-            <a-alert v-if="['mat-master','mat-ext'].includes(activeMenu)" type="info" show-icon style="margin-bottom:12px;">
-              <template #message>金额分类：按 <b>销售组织</b> 分组，对销售价计算 P25 / P50 / P75 分位作为分档边界（左开右闭，四档各约 25%）</template>
-              <template #description>
-                <div v-for="(c,org) in priceClassCuts" :key="org">
-                  {{ org }}：P25 = {{ c.p25 }} 元 ｜ P50 = {{ c.p50 }} 元 ｜ P75 = {{ c.p75 }} 元（样本 {{ c.n }} 个）
-                </div>
-              </template>
-            </a-alert>
 
             <!-- 长周期预测报表：待审批 / 已审批 双页签；审批在待审批，生成预计划 / Bridge buy 在已审批，调整两页签均可操作 -->
             <a-tabs v-if="activeMenu==='fc-long'" v-model:activeKey="fcLongTab" type="card" style="margin-bottom:12px;">
@@ -4152,6 +4144,16 @@ mark {
                       <div class="f-item">
                         <span class="f-label">零件名称</span>
                         <a-input v-model:value="atbFilters.name" placeholder="模糊查询" style="width:150px" allow-clear/>
+                      </div>
+                      <div class="f-item">
+                        <span class="f-label">新替代件</span>
+                        <a-button @click="openBatchModal({ key:'latest', label:'新替代件' }, atbFilters)">
+                          批量录入<span v-if="batchCount(atbFilters,'latest')">（{{ batchCount(atbFilters,'latest') }}）</span>
+                        </a-button>
+                      </div>
+                      <div class="f-item">
+                        <span class="f-label">新替代件国产化状态</span>
+                        <a-select v-model:value="atbFilters.newLocal" placeholder="请选择" style="width:180px" allow-clear :options="atbNewLocalOptions"/>
                       </div>
                       <div class="f-item">
                         <span class="f-label">Supply route</span>
@@ -11790,8 +11792,9 @@ const app = createApp({
       'medium':{ label:'medium', color:'orange' },
       'low':{ label:'low', color:'green' },
     };
-    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
+    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', latest:'', newLocal:undefined, route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
     const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
+    const atbNewLocalOptions = Object.keys(atbLocText).map(k=>({ value:atbLocText[k], label:atbLocText[k] }));
     const atbDataDateOptions = computed(()=>{
       const set = [];
       atbReportRows.forEach(r=>{ if(r.atb_time && set.indexOf(r.atb_time)<0) set.push(r.atb_time); });
@@ -11808,6 +11811,8 @@ const app = createApp({
         if(f.dataDate && r.atb_time!==f.dataDate) return false;
         if(f.ipos && !matchBatchQuery(r.ipos_no, f.ipos)) return false;
         if(f.name && String(r.part_name).toLowerCase().indexOf(f.name.toLowerCase())<0) return false;
+        if(f.latest){ if(!r.latest) return false; if(!matchBatchQuery(r.latest, f.latest)) return false; }
+        if(f.newLocal && r.new_local_text!==f.newLocal) return false;
         if(f.route && r.route!==f.route) return false;
         if(f.local && r.cjlr_unique!==f.local) return false;
         if(f.valid && r.valid_atb!==f.valid) return false;
@@ -11817,7 +11822,7 @@ const app = createApp({
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
-    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
+    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
     /* 汇总表 1：按批次汇总 */
@@ -13888,7 +13893,7 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchOptions, atbDataDateOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
       atbTrendMode, atbTrendChartEl,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
