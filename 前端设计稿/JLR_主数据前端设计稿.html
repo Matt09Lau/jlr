@@ -4231,14 +4231,9 @@ mark {
                 <section class="card">
                   <div style="display:flex;align-items:center;margin-bottom:10px">
                     <span style="font-weight:600">过去 10 个版本 + 当前版本的风险等级变化</span>
-                    <span style="margin-left:12px;font-size:12px;color:rgba(0,0,0,.45)">不足 10 个版本按实际展示；超过只展示最近 10 个</span>
-                    <a-radio-group v-model:value="atbTrendMode" size="small" style="margin-left:auto">
-                      <a-radio-button value="chart">图表</a-radio-button>
-                      <a-radio-button value="table">数据视图</a-radio-button>
-                    </a-radio-group>
+                    <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 10 个版本按实际展示；超过只展示最近 10 个</span>
                   </div>
-                  <div v-show="atbTrendMode==='chart'" ref="atbTrendChartEl" style="height:320px"></div>
-                  <a-table v-if="atbTrendMode==='table'" size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
+                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
                 </section>
               </a-tab-pane>
             </a-tabs>
@@ -11864,38 +11859,6 @@ const app = createApp({
       return rows;
     });
 
-    /* 风险趋势折线图（ECharts），保留表格作为数据视图 */
-    const atbTrendMode = ref('chart');
-    const atbTrendChartEl = ref(null);
-    let atbTrendChart = null;
-    function renderAtbTrendChart(){
-      Vue.nextTick(()=>{
-        if(atbTrendMode.value!=='chart' || !atbTrendChartEl.value) return;
-        if(!atbTrendChart) atbTrendChart = echarts.init(atbTrendChartEl.value);
-        const rows = atbTrendRows.value;
-        const val = (lv,i)=> { const r = rows.find(x=>x.level===lv); return r ? r['v'+i] : 0; };
-        const series = [
-          { name:'high', color:'#cf1322' },
-          { name:'medium', color:'#d48806' },
-          { name:'low', color:'#389e0d' },
-        ].map(s=>({
-          name:s.name, type:'line', smooth:true, symbolSize:6,
-          itemStyle:{ color:s.color }, lineStyle:{ width:2, color:s.color },
-          data: atbTrendVersions.map((_,i)=>val(s.name,i)),
-        }));
-        atbTrendChart.setOption({
-          tooltip:{ trigger:'axis' },
-          legend:{ data:['high','medium','low'], top:0, right:0 },
-          grid:{ left:44, right:24, top:40, bottom:32 },
-          xAxis:{ type:'category', boundaryGap:false, data: atbTrendVersions, axisLabel:{ fontSize:11 } },
-          yAxis:{ type:'value', minInterval:1, splitLine:{ lineStyle:{ type:'dashed' } } },
-          series,
-        }, true);
-        atbTrendChart.resize();
-      });
-    }
-    watch([atbTab, atbTrendMode], renderAtbTrendChart);
-
     /* ---- 报表 · 服务水平Dashboard（演示数据，仅UI展示） ---- */
     const svcOverallDay = '96.8';   // 当日整体服务水平
     const svcOverallMonth = '98.0'; // 当月整体服务水平
@@ -13894,7 +13857,6 @@ const app = createApp({
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
       atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
-      atbTrendMode, atbTrendChartEl,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
