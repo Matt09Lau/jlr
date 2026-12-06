@@ -4125,10 +4125,6 @@ mark {
             <div class="toolbar-row">
               <span class="svc-page-title">All time buy 跟踪报表</span>
               <a-tag color="blue" style="margin-left:8px">数据截止 {{ atbDataDate }}（每 2 周周五生成）</a-tag>
-              <div style="margin-left:16px;display:flex;align-items:center;gap:6px">
-                <span style="font-size:12px;color:rgba(0,0,0,.45)">批次版本</span>
-                <a-select v-model:value="atbFilters.batch" style="width:300px" :options="atbBatchVersionOptions" allow-clear placeholder="全部批次"/>
-              </div>
               <div style="margin-left:auto">
                 <a-button type="primary" @click="atbExport">⬇ 导出</a-button>
               </div>
@@ -4139,6 +4135,14 @@ mark {
                 <div class="card" style="margin-bottom:12px">
                   <div class="filter-row">
                     <div class="filter-items">
+                      <div class="f-item">
+                        <span class="f-label">一次性买断批次</span>
+                        <a-select v-model:value="atbFilters.batch" placeholder="全部" style="width:170px" allow-clear :options="atbBatchOptions"/>
+                      </div>
+                      <div class="f-item">
+                        <span class="f-label">数据计算日期</span>
+                        <a-select v-model:value="atbFilters.dataDate" placeholder="全部" style="width:150px" allow-clear :options="atbDataDateOptions"/>
+                      </div>
                       <div class="f-item">
                         <span class="f-label">配件号</span>
                         <a-button @click="openBatchModal({ key:'ipos', label:'配件号' }, atbFilters)">
@@ -4185,16 +4189,15 @@ mark {
                         <span>{{ record.progress_pct }}%</span>
                       </template>
                       <template v-else-if="column.key==='risk'">
-                        <span :title="atbRiskMeta[record.risk].desc" style="cursor:help">
-                          <a-tag :color="atbRiskMeta[record.risk].color">{{ atbRiskMeta[record.risk].label }}</a-tag>
-                        </span>
+                        <a-tag :color="atbRiskMeta[record.risk].color">{{ atbRiskMeta[record.risk].label }}</a-tag>
                       </template>
                       <template v-else-if="column.key==='route'">
                         <a-tag :color="record.route==='CJLR'?'green':'blue'">{{ record.route }}</a-tag>
                       </template>
-                      <template v-else-if="column.key==='valid_atb'">
-                        <span :style="{color:record.valid_atb_color,fontWeight:600}">{{ record.valid_atb_arrow }} {{ record.valid_atb }}</span>
-                        <span style="color:rgba(0,0,0,.35);font-size:12px">（上版 {{ record.prev_valid_atb }}）</span>
+                      <template v-else-if="column.key==='valid_atb' || column.key==='prev_valid_atb'">
+                        <a-tag v-if="record[column.key]==='是'" color="green">是</a-tag>
+                        <a-tag v-else-if="record[column.key]==='否'" color="default">否</a-tag>
+                        <span v-else style="color:rgba(0,0,0,.45)">无</span>
                       </template>
                       <template v-else-if="column.key==='cjlr_unique'">
                         <a-tag v-if="record.cjlr_unique==='是'" color="purple">是</a-tag>
@@ -11707,21 +11710,20 @@ const app = createApp({
         const ro = atbRunout(stock, fcstTodayDec, fctNew);
         const prevV = ['是','否','无'][i%3];
         const curV = i%9===7 ? '否' : '是';
-        const arrow = curV==='是' && prevV!=='是' ? '↑' : (curV==='是' && prevV==='是' ? '→' : (curV==='否' && prevV==='是' ? '↓' : '—'));
-        const arrowColor = arrow==='↑' ? '#389e0d' : (arrow==='↓' ? '#cf1322' : (arrow==='→' ? '#1677ff' : '#bfbfbf'));
+        const atbDate = ['2026-11-01','2026-10-18','2026-10-04'][Math.floor(i/3)%3];
         const yearCols = {};
         fctNew.forEach((v,k)=>{ yearCols['fcst_y'+(k+1)] = v; });
         atbReportRows.push(Object.assign({
           id:'ATBR'+(i+1),
           after_sales_no: p.part_code.replace(/^[A-Za-z]{2}/,''), batch: atbBatchList[i%3],
-          ipos_no: p.part_code, valid_atb: curV, valid_atb_arrow: arrow, valid_atb_color: arrowColor,
+          ipos_no: p.part_code, valid_atb: curV,
           prev_valid_atb: prevV,
           route, supplier: sup ? (sup.supplier_name + '（' + sup.supplier_code + '）') : '—',
           cjlr_unique: localCode>=20 ? '是' : '否', part_name: p.part_name, latest,
           new_local_text: newLocalCode==null ? '' : atbLocText[newLocalCode],
           ytd, fcst_today_dec: fcstTodayDec, fcst_rest: fcstRest,
           latest_total: latestTotal, latest_10y_fcst: atbQty, orig_10y_fcst: origTotal,
-          atb_qty: atbQty, atb_time: p.data_date,
+          atb_qty: atbQty, atb_time: atbDate,
           delivered, progress_pct: progressPct,
           stock, open_po: openPo, asn, blocked,
           runout_stock: ro.label, qual, risk,
@@ -11743,7 +11745,8 @@ const app = createApp({
       ac('base',{ title:'售后件号', key:'after_sales_no', dataIndex:'after_sales_no', width:130, fixed:'left' }),
       ac('base',{ title:'一次性买断批次', key:'batch', dataIndex:'batch', width:150 }),
       ac('base',{ title:'IPOS件号', key:'ipos_no', dataIndex:'ipos_no', width:130 }),
-      ac('base',{ title:'有效ATB（较上一版）', key:'valid_atb', dataIndex:'valid_atb', width:190 }),
+      ac('base',{ title:'有效ATB', key:'valid_atb', dataIndex:'valid_atb', width:100 }),
+      ac('base',{ title:'上一个版本有效ATB', key:'prev_valid_atb', dataIndex:'prev_valid_atb', width:150 }),
       ac('base',{ title:'Supply route', key:'route', dataIndex:'route', width:110 }),
       ac('base',{ title:'供应商', key:'supplier', dataIndex:'supplier', width:170, ellipsis:true }),
       ac('base',{ title:'国产车专用件', key:'cjlr_unique', dataIndex:'cjlr_unique', width:120 }),
@@ -11779,19 +11782,21 @@ const app = createApp({
     ];
     const atbTab = ref('detail');
     const atbRiskMeta = {
-      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan', desc:'Stock on hand + ASN > Latest 分年预测汇总' },
-      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue', desc:'存在已激活的替代链，当前配件被替代或取消' },
-      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue', desc:'配件主数据.Runout Qualification 不为空' },
-      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple', desc:'Stock on hand + All Open PO > Latest 分年预测汇总' },
-      'high':{ label:'high', color:'red', desc:'Runout simulation 距当月 < 1 年' },
-      'medium':{ label:'medium', color:'orange', desc:'Runout 所在年份 ≤ 停产时间 + 2' },
-      'low':{ label:'low', color:'green', desc:'Runout 所在年份在 停产时间 + 3 ~ +10 之间' },
+      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan' },
+      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue' },
+      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue' },
+      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple' },
+      'high':{ label:'high', color:'red' },
+      'medium':{ label:'medium', color:'orange' },
+      'low':{ label:'low', color:'green' },
     };
-    const atbFilters = Vue.reactive({ batch:undefined, ipos:'', name:'', route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
-    const atbBatchVersionOptions = computed(()=> atbBatchList.map(b=>{
-      const r = atbReportRows.find(x=>x.batch===b);
-      return { value:b, label: b + ' · 数据计算日 ' + (r ? r.atb_time : '—') };
-    }));
+    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
+    const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
+    const atbDataDateOptions = computed(()=>{
+      const set = [];
+      atbReportRows.forEach(r=>{ if(r.atb_time && set.indexOf(r.atb_time)<0) set.push(r.atb_time); });
+      return set.sort((a,b)=> a<b?1:-1).map(v=>({ value:v, label:v }));
+    });
     const atbRouteOptions = [{value:'CJLR',label:'CJLR'},{value:'JLR',label:'JLR'}];
     const atbYesNoOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
     const atbPrevValidOptions = [{value:'是',label:'是'},{value:'否',label:'否'},{value:'无',label:'无'}];
@@ -11800,6 +11805,7 @@ const app = createApp({
       const f = atbFilters;
       return atbReportRows.filter(r=>{
         if(f.batch && r.batch!==f.batch) return false;
+        if(f.dataDate && r.atb_time!==f.dataDate) return false;
         if(f.ipos && !matchBatchQuery(r.ipos_no, f.ipos)) return false;
         if(f.name && String(r.part_name).toLowerCase().indexOf(f.name.toLowerCase())<0) return false;
         if(f.route && r.route!==f.route) return false;
@@ -11811,7 +11817,7 @@ const app = createApp({
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
-    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
+    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
     /* 汇总表 1：按批次汇总 */
@@ -13882,7 +13888,7 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchVersionOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbTab, atbBatchOptions, atbDataDateOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
       atbTrendMode, atbTrendChartEl,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
