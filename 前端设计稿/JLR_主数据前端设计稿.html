@@ -4360,7 +4360,6 @@ mark {
               <div class="filter-row">
                 <div class="filter-items">
                   <div class="f-item"><span class="f-label">统计月度</span><a-select v-model:value="accMonthFilters.stat" style="width:130px" :options="accMonthStatOptions"/></div>
-                  <div class="f-item"><span class="f-label">预测版本</span><a-select v-model:value="accMonthFilters.version" style="width:240px" :options="accMonthVersionOptions"/></div>
                   <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accMonthFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
                   <div class="f-item">
                     <span class="f-label">配件号</span>
@@ -4402,7 +4401,7 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">月度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 统计月度（不分仓）· 共 {{ accMonthViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 实际值 vs {{ accMonthFilters.version }} 预测版本</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 实际值 vs {{ accMonthPrev() }} 的 4 个预测版本均值</span>
               </div>
               <a-table size="small" bordered :columns="accMonthColumns" :data-source="accMonthViewRows" :pagination="false" row-key="rk" :scroll="{x:1680}">
                 <template #bodyCell="{column,record}">
@@ -4441,7 +4440,6 @@ mark {
               <div class="filter-row">
                 <div class="filter-items">
                   <div class="f-item"><span class="f-label">统计周度</span><a-select v-model:value="accWeekFilters.week" style="width:130px" :options="accWeekStatOptions"/></div>
-                  <div class="f-item"><span class="f-label">预测版本</span><a-select v-model:value="accWeekFilters.version" style="width:240px" :options="accWeekVersionOptions"/></div>
                   <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accWeekFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
                   <div class="f-item">
                     <span class="f-label">仓库编码</span>
@@ -4489,7 +4487,7 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">周度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 仓库 · 共 {{ accWeekViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 实际值 vs {{ accWeekFilters.version }} 预测版本</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 实际值 vs {{ accWeekPrev() }} 的 4 个预测版本均值</span>
               </div>
               <a-table size="small" bordered :columns="accWeekColumns" :data-source="accWeekViewRows" :pagination="false" row-key="rk" :scroll="{x:1800}">
                 <template #bodyCell="{column,record}">
@@ -12385,23 +12383,18 @@ const app = createApp({
       { code:'LR098763', name:'雨刮片总成', org:'CJLR', fcst:610, act:540 },
     ];
     const ACC_DIM = { Dealer:{ qty:1, err:0 }, Trader:{ qty:1.65, err:5 } };
-    /* 预测版本：统计月度 2026-10 对应 9 月的 4 个预测版本（其余月份同理取上一月 4 个版本） */
-    const ACC_MONTH_VERSIONS = [];
-    [['2026-10','09',[1.06,1.03,0.99,0.97]], ['2026-09','08',[1.05,1.01,0.98,0.96]], ['2026-08','07',[1.07,1.04,1.00,0.95]]].forEach(function(cfg){
-      const month = cfg[0], mm = cfg[1], factors = cfg[2];
-      ['07','14','21','28'].forEach(function(dd, i){
-        const v = month.slice(0,4) + '-' + mm + '-' + dd;
-        ACC_MONTH_VERSIONS.push({ month, value:month + '@' + v, version:v, label:v + '（' + Number(mm) + ' 月第 ' + (i+1) + ' 版）', factor:factors[i] });
-      });
-    });
-    /* 周度：同一统计周按预测版本回溯，版本范围同样取上一月内的 4 个版本 */
-    const ACC_WEEK_VERSIONS = [];
-    [['2026-11-30',['2026-11-02','2026-11-09','2026-11-16','2026-11-23']],
-     ['2026-11-23',['2026-10-26','2026-11-02','2026-11-09','2026-11-16']]].forEach(function(cfg){
-      cfg[1].forEach(function(v,i){
-        ACC_WEEK_VERSIONS.push({ week:cfg[0], value:cfg[0] + '@' + v, version:v, label:v + '（第 ' + (i+1) + ' 版）', factor:[1.06,1.03,0.99,0.96][i] });
-      });
-    });
+    /* 统计周期：预测值 = 上一月内多个预测版本的均值（当前 12 月初统计 11 月，取 10 月 4 个版本均值） */
+    const ACC_MONTH_STATS = [
+      { month:'2026-11', prev:'2026-10', versions:['2026-10-03','2026-10-10','2026-10-17','2026-10-24'], factors:[1.05,1.02,0.99,0.97] },
+      { month:'2026-10', prev:'2026-09', versions:['2026-09-05','2026-09-12','2026-09-19','2026-09-26'], factors:[1.06,1.03,0.99,0.97] },
+      { month:'2026-09', prev:'2026-08', versions:['2026-08-01','2026-08-08','2026-08-15','2026-08-22'], factors:[1.04,1.01,0.98,0.96] },
+    ];
+    const ACC_WEEK_STATS = [
+      { week:'2026-12-07', prev:'2026-11', versions:['2026-11-02','2026-11-09','2026-11-16','2026-11-23'], factors:[1.05,1.02,0.99,0.97] },
+      { week:'2026-11-30', prev:'2026-11', versions:['2026-10-26','2026-11-02','2026-11-09','2026-11-16'], factors:[1.06,1.03,0.99,0.97] },
+      { week:'2026-11-23', prev:'2026-10', versions:['2026-10-19','2026-10-26','2026-11-02','2026-11-09'], factors:[1.04,1.01,0.98,0.96] },
+    ];
+    function accMean(list){ return list.reduce((s,n)=>s + n, 0) / (list.length || 1); }
 
     /* 准确率基准：读取全局参数 FORECAST_ACCURACY_BASE（默认 30%） */
     function accBenchmark(){
@@ -12437,18 +12430,17 @@ const app = createApp({
     }
 
     /* ---------- 月度 ---------- */
-    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-10', version:'2026-09-07', org:undefined, parts:'' });
-    const accMonthStatOptions = [...new Set(ACC_MONTH_VERSIONS.map(v=>v.month))].map(m=>({ value:m, label:m }));
-    const accMonthVersionOptions = computed(()=> ACC_MONTH_VERSIONS.filter(v=>v.month === accMonthFilters.stat).map(v=>({ value:v.version, label:v.label })));
-    const accMonthVersion = computed(()=> ACC_MONTH_VERSIONS.find(v=>v.month === accMonthFilters.stat && v.version === accMonthFilters.version) || ACC_MONTH_VERSIONS[0]);
-    function accMonthFrom(){ return accMonthFilters.version; }
+    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-11', org:undefined, parts:'' });
+    const accMonthStatOptions = ACC_MONTH_STATS.map(v=>({ value:v.month, label:v.month }));
+    const accMonthStat = computed(()=> ACC_MONTH_STATS.find(v=>v.month === accMonthFilters.stat) || ACC_MONTH_STATS[0]);
+    function accMonthPrev(){ return accMonthStat.value.prev; }
     const accMonthColumns = [
       { title:'统计月度', dataIndex:'month', width:100 },
-      { title:'预测版本', dataIndex:'version', width:150 },
+      { title:'预测版本数', dataIndex:'verCount', width:100, align:'center' },
       { title:'配件号', dataIndex:'code', width:140 },
       { title:'配件名称', dataIndex:'name', width:180 },
       { title:'销售组织', dataIndex:'org', width:100 },
-      { title:'预测值', dataIndex:'fcst', width:100, align:'right' },
+      { title:'预测值（版本均值）', dataIndex:'fcst', width:140, align:'right' },
       { title:'实际值', dataIndex:'act', width:100, align:'right' },
       { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
       { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
@@ -12457,36 +12449,34 @@ const app = createApp({
       { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
     ];
     const accMonthViewRows = computed(()=>{
-      const v = accMonthVersion.value;
+      const s = accMonthStat.value;
       const dim = ACC_DIM[accMonthFilters.dim] || ACC_DIM.Dealer;
-      const f = v.factor;
+      const f = accMean(s.factors);
       const rows = ACC_PARTS.map(p=>{
         const act = Math.round(p.act * dim.qty);
         const fcst = Math.round(p.fcst * dim.qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:v.value + '|' + p.code, month:v.month, version:v.version, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
+        return accBuildRow(p, { rk:s.month + '|' + p.code, month:s.month, verCount:s.versions.length, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
       });
       return rows.filter(r=> (!accMonthFilters.org || r.org === accMonthFilters.org) && (!accMonthFilters.parts || matchBatchQuery(r.code, accMonthFilters.parts)));
     });
     const accMonthSummary = computed(()=> accSummary(accMonthViewRows.value));
-    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-10', version:'2026-09-07', org:undefined, parts:'' }); }
-    Vue.watch(()=> accMonthFilters.stat, m=>{ const first = ACC_MONTH_VERSIONS.find(v=>v.month === m); if(first) accMonthFilters.version = first.version; });
+    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-11', org:undefined, parts:'' }); }
 
     /* ---------- 周度 ---------- */
     const ACC_WAREHOUSES = ['CJV2','CJV3','CJDC','CN01'];
-    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-11-30', version:'2026-11-02', org:undefined, whs:'', parts:'' });
-    const accWeekStatOptions = [...new Set(ACC_WEEK_VERSIONS.map(v=>v.week))].map(w=>({ value:w, label:w }));
-    const accWeekVersionOptions = computed(()=> ACC_WEEK_VERSIONS.filter(v=>v.week === accWeekFilters.week).map(v=>({ value:v.version, label:v.label })));
-    const accWeekVersion = computed(()=> ACC_WEEK_VERSIONS.find(v=>v.week === accWeekFilters.week && v.version === accWeekFilters.version) || ACC_WEEK_VERSIONS[0]);
-    function accWeekFrom(){ return accWeekFilters.version; }
+    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'' });
+    const accWeekStatOptions = ACC_WEEK_STATS.map(v=>({ value:v.week, label:v.week }));
+    const accWeekStat = computed(()=> ACC_WEEK_STATS.find(v=>v.week === accWeekFilters.week) || ACC_WEEK_STATS[0]);
+    function accWeekPrev(){ return accWeekStat.value.prev; }
     const accWeekColumns = [
       { title:'统计周度', dataIndex:'week', width:110 },
-      { title:'预测版本', dataIndex:'version', width:150 },
+      { title:'预测版本数', dataIndex:'verCount', width:100, align:'center' },
       { title:'配件号', dataIndex:'code', width:140 },
       { title:'配件名称', dataIndex:'name', width:170 },
       { title:'销售组织', dataIndex:'org', width:100 },
       { title:'仓库', dataIndex:'wh', width:90 },
       { title:'分仓ABC', dataIndex:'abc', width:90 },
-      { title:'预测值', dataIndex:'fcst', width:100, align:'right' },
+      { title:'预测值（版本均值）', dataIndex:'fcst', width:140, align:'right' },
       { title:'实际值', dataIndex:'act', width:100, align:'right' },
       { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
       { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
@@ -12495,23 +12485,22 @@ const app = createApp({
       { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
     ];
     const accWeekViewRows = computed(()=>{
-      const v = accWeekVersion.value;
+      const s = accWeekStat.value;
       const dim = ACC_DIM[accWeekFilters.dim] || ACC_DIM.Dealer;
-      const f = v.factor;
+      const f = accMean(s.factors);
       const rows = ACC_PARTS.map((p,i)=>{
         const wh = ACC_WAREHOUSES[i % ACC_WAREHOUSES.length];
         const qty = i < 6 ? 0.28 : 0.12;
         const act = Math.round(p.act * dim.qty * qty);
         const fcst = Math.round(p.fcst * dim.qty * qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:v.value + '|' + p.code, week:v.week, version:v.version, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
+        return accBuildRow(p, { rk:s.week + '|' + p.code, week:s.week, verCount:s.versions.length, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
       });
       return rows.filter(r=> (!accWeekFilters.org || r.org === accWeekFilters.org)
         && (!accWeekFilters.whs || matchBatchQuery(r.wh, accWeekFilters.whs))
         && (!accWeekFilters.parts || matchBatchQuery(r.code, accWeekFilters.parts)));
     });
     const accWeekSummary = computed(()=> accSummary(accWeekViewRows.value));
-    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-11-30', version:'2026-11-02', org:undefined, whs:'', parts:'' }); }
-    Vue.watch(()=> accWeekFilters.week, w=>{ const first = ACC_WEEK_VERSIONS.find(v=>v.week === w); if(first) accWeekFilters.version = first.version; });
+    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'' }); }
 
     function rptAccColor(v){ const n = parseFloat(v); return n >= 80 ? '#389e0d' : (n >= 75 ? '#d48806' : '#cf1322'); }
     function accExport(name){ msg('已导出「' + name + '」明细（设计稿示意）', 'success'); }
@@ -14442,8 +14431,8 @@ const app = createApp({
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
       dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
-      accMonthFilters, accMonthStatOptions, accMonthVersionOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthFrom,
-      accWeekFilters, accWeekStatOptions, accWeekVersionOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekFrom,
+      accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev,
+      accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev,
       accBenchmark, accPassLine,
       rptAccColor, accExport,
       svcDir, svcBrandTab, svcFlip, svcSelectBrand,
