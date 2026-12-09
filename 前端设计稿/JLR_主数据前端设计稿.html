@@ -604,6 +604,9 @@ mark {
   .jlrs-form-grid .ant-select,.jlrs-form-grid .ant-input-number,.jlrs-form-grid .ant-picker{width:100%;}
   .jlrs-form-grid-3{grid-template-columns:repeat(3,minmax(0,1fr));}
   .jlrs-req{color:#ff4d4f;margin-right:2px;}
+  .ext-simple .ant-form-item{margin-bottom:12px;}
+  .ext-simple .ant-form-item .ant-form-item-label{padding-bottom:4px;}
+  .ext-simple .ant-form-item .ant-form-item-label>label{color:#45536a;font-size:13px;}
   .jlrs-act-reg{border:1px solid #e8e8e8;border-radius:6px;padding:12px 14px;background:#fafafa;}
   .jlrs-act-reg-title{font-weight:600;margin-bottom:10px;color:#1f2d3d;font-size:13px;}
   .jlrs-act-qty{color:#c0392b;font-weight:700;font-size:14px;}
@@ -653,6 +656,40 @@ mark {
   .chain-arrow{display:inline-flex;align-items:center;flex:0 0 auto;margin:0 3px;}
   .chain-empty{color:#bfbfbf;font-size:12px;}
 .mail-tpl-focus td { background:#e6f4ff !important; }
+
+  /* ---- 报表：国产供应件 / 预测准确率（设计稿演示） ---- */
+  .rpt-note{display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.8;color:#595959;background:#f6faff;border:1px solid #d6e8ff;border-radius:6px;padding:8px 12px;margin-bottom:12px;}
+  .rpt-note b{color:#0958d9;font-weight:600;}
+  .rpt-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .rpt-kpi{flex:1 1 150px;min-width:150px;background:#fff;border:1px solid #f0f0f0;border-radius:8px;padding:12px 14px;}
+  .rpt-kpi-t{font-size:12px;color:#8c8c8c;}
+  .rpt-kpi-v{font-size:24px;font-weight:700;color:#1f1f1f;line-height:1.3;margin-top:2px;}
+  .rpt-kpi-v .u{font-size:12px;font-weight:400;color:#8c8c8c;margin-left:3px;}
+  .rpt-kpi-v.warn{color:#cf1322;}
+  .rpt-kpi-v.ok{color:#389e0d;}
+  .rpt-kpi-d{font-size:11px;color:#8c8c8c;margin-top:4px;line-height:1.6;}
+  .rpt-grid-2{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;}
+  .rpt-grid-2b{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:12px;}
+  .rpt-chart{width:100%;height:300px;}
+  .rpt-bar-row{display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:12px;}
+  .rpt-bar-lab{width:88px;flex:none;color:#595959;}
+  .rpt-bar-track{flex:1;height:14px;background:#f5f5f5;border-radius:7px;overflow:hidden;}
+  .rpt-bar-in{height:100%;border-radius:7px;}
+  .rpt-bar-val{width:92px;flex:none;text-align:right;font-weight:600;color:#1f1f1f;}
+  .rpt-bar-val i{font-style:normal;font-weight:400;color:#8c8c8c;font-size:11px;margin-left:4px;}
+  .rpt-heat{width:100%;border-collapse:separate;border-spacing:4px;font-size:12px;}
+  .rpt-heat th{font-weight:500;color:#8c8c8c;padding:2px 4px;text-align:center;white-space:nowrap;}
+  .rpt-heat th.rowh{text-align:left;color:#595959;font-weight:500;padding-left:4px;}
+  .rpt-heat td{text-align:center;padding:7px 4px;border-radius:4px;font-weight:600;color:#fff;min-width:56px;}
+  .rpt-heat td.h1{background:#ff7875;color:#fff;}
+  .rpt-heat td.h2{background:#ffc069;color:#7c3a00;}
+  .rpt-heat td.h3{background:#d9f7be;color:#237804;}
+  .rpt-heat td.h4{background:#5cdbd3;color:#00474f;}
+  .rpt-heat td.h5{background:#2f54eb;color:#fff;}
+  .rpt-legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:11px;color:#8c8c8c;margin-top:8px;}
+  .rpt-legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle;}
+  .rpt-mini{font-size:11px;color:#8c8c8c;font-weight:400;margin-left:6px;}
+  .rpt-row-critical > td{background:#fff1f0 !important;}
 </style>
 <link rel="stylesheet" href="inventory-strategy.css?v=20261119-ui2">
 </head>
@@ -3008,6 +3045,7 @@ mark {
                 <a-button v-if="activeMenu==='fc-regular'" data-act="fc-export-all-models" @click="fcExportAllModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" data-act="fc-wh-export-all-models" @click="fcExportWhModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
+                <a-button v-if="activeMenu==='mat-ext'" type="primary" @click="matExtOpenAdd">＋ 新增</a-button>
                 <a-button v-if="activeDef.isExtension && !activeDef.noImport" type="default" @click="genImportOpen=true">⬆ 导入</a-button>
                 <a-button v-if="activeMenu==='wh-master'" type="primary" :disabled="!whSel.length" @click="whBatchSet('启用')">批量启用（{{ whSel.length }}）</a-button>
                 <a-button v-if="activeMenu==='wh-master'" :disabled="!whSel.length" @click="whBatchSet('禁用')">批量禁用（{{ whSel.length }}）</a-button>
@@ -4173,7 +4211,11 @@ mark {
                       </div>
                       <div class="f-item">
                         <span class="f-label">Risk Assessment</span>
-                        <a-select v-model:value="atbFilters.risk" placeholder="请选择" style="width:220px" allow-clear :options="atbRiskOptions"/>
+                        <a-select v-model:value="atbFilters.risk" placeholder="请选择" style="width:260px" allow-clear :options="atbRiskOptions"/>
+                      </div>
+                      <div class="f-item">
+                        <span class="f-label">是否超过EOP年</span>
+                        <a-select v-model:value="atbFilters.over10" placeholder="请选择" style="width:110px" allow-clear :options="atbYesNoOptions"/>
                       </div>
                     </div>
                     <div class="filter-actions">
@@ -4212,6 +4254,14 @@ mark {
                       <template v-else-if="column.key==='runout_stock'">
                         <span :style="{color:record.risk==='high'?'#cf1322':'inherit'}">{{ record.runout_stock }}</span>
                       </template>
+                      <template v-else-if="column.key==='runout_over10'">
+                        <a-tag v-if="record.runout_over10==='是'" color="gold">是（&gt;EOP）</a-tag>
+                        <span v-else style="color:rgba(0,0,0,.45)">否</span>
+                      </template>
+                      <template v-else-if="column.key==='potential_slow'">
+                        <span v-if="record.potential_slow!==''" style="color:#d48806">{{ record.potential_slow }}</span>
+                        <span v-else style="color:rgba(0,0,0,.25)">—</span>
+                      </template>
                     </template>
                   </a-table>
                 </section>
@@ -4230,13 +4280,227 @@ mark {
               <a-tab-pane key="trend" tab="风险趋势">
                 <section class="card">
                   <div style="display:flex;align-items:center;margin-bottom:10px">
-                    <span style="font-weight:600">过去 10 个版本 + 当前版本的风险等级变化</span>
-                    <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 10 个版本按实际展示；超过只展示最近 10 个</span>
+                    <span style="font-weight:600">过去 26 个版本 + 当前版本的风险等级变化</span>
+                    <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 26 个版本按实际展示；超过只展示最近 26 个</span>
                   </div>
                   <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
                 </section>
               </a-tab-pane>
             </a-tabs>
+          </template>
+
+          <!-- ============ 报表 · 国产供应件报表 ============ -->
+          <template v-else-if="activeMenu==='domestic-supply-report'">
+            <div class="toolbar-row">
+              <span class="svc-page-title">国产供应件报表</span>
+              <span class="rpt-mini" style="margin-left:8px">数据截止 {{ dsrDataDate }}（每日 06:00 刷新）</span>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="dsrExport">⬇ 导出</a-button>
+              </div>
+            </div>
+
+            <section class="card">
+              <div class="filter-row">
+                <div class="filter-items">
+                  <div class="f-item"><span class="f-label">数据日期</span><a-select default-value="2026-12-04" style="width:150px" :options="dsrDateOptions"/></div>
+                  <div class="f-item"><span class="f-label">销售组织</span><a-select placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
+                  <div class="f-item"><span class="f-label">供应商</span><a-input placeholder="代码 / 名称" style="width:170px" allow-clear/></div>
+                  <div class="f-item"><span class="f-label">配件号</span><a-textarea placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:210px"/></div>
+                  <div class="f-item"><span class="f-label">SPLEC_STATUS</span><a-select placeholder="请选择" style="width:130px" allow-clear :options="dsrStatusOptions"/></div>
+                  <div class="f-item"><span class="f-label">关键缺货</span><a-select placeholder="请选择" style="width:110px" allow-clear :options="dsrYesNoOptions"/></div>
+                  <div class="f-item"><span class="f-label">仓库编码</span><a-textarea placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:180px"/></div>
+                </div>
+                <div class="filter-actions">
+                  <a-button @click="dsrReset">重置</a-button>
+                  <span class="act" title="全屏" @click="toggleFull">⛶</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div style="display:flex;align-items:center;margin-bottom:10px">
+                <span style="font-weight:600">国产供应件明细</span>
+                <span class="rpt-mini" style="margin-left:8px">37 个字段 · 关键缺货行数 = MAX(3G / R / Region / CRC Meeting / CRC 400) · 示例 10 行 / 全量 1,286 行</span>
+                <span class="rpt-mini" style="margin-left:auto">排序：关键缺货行数 ↓ → 最大 BO Age ↓ → 延期 open po ↓ → 可用库存 ↑</span>
+              </div>
+              <a-table size="small" bordered :columns="dsrColumns" :data-source="dsrRows" :pagination="false"
+                :scroll="{x:4240}" row-key="code" :row-class-name="dsrRowClass" :locale="{emptyText:'暂无供应件数据'}">
+                <template #bodyCell="{column,record}">
+                  <template v-if="column.key==='key'">
+                    <b v-if="record.keyLines>0" style="color:#cf1322">{{ record.keyLines }}</b>
+                    <span v-else style="color:rgba(0,0,0,.35)">0</span>
+                  </template>
+                </template>
+              </a-table>
+            </section>
+          </template>
+
+          <!-- ============ 报表 · 月度预测准确率 ============ -->
+          <template v-else-if="activeMenu==='acc-monthly'">
+            <div class="toolbar-row">
+              <span class="svc-page-title">月度预测准确率</span>
+              <a-radio-group v-model:value="accMonthFilters.dim" size="small" style="margin-left:12px">
+                <a-radio-button value="Dealer">Dealer</a-radio-button>
+                <a-radio-button value="Trade">Trade</a-radio-button>
+              </a-radio-group>
+              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="accExport('月度预测准确率')">⬇ 导出</a-button>
+              </div>
+            </div>
+
+            <section class="card">
+              <div class="filter-row">
+                <div class="filter-items">
+                  <div class="f-item"><span class="f-label">统计月度</span><a-select v-model:value="accMonthFilters.stat" style="width:130px" :options="accMonthStatOptions"/></div>
+                  <div class="f-item"><span class="f-label">计算日期（版本）</span><a-select v-model:value="accMonthFilters.calc" style="width:360px" :options="accMonthCalcOptions"/></div>
+                  <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accMonthFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
+                  <div class="f-item">
+                    <span class="f-label">配件号</span>
+                    <a-button @click="openBatchModal({ key:'parts', label:'配件号' }, accMonthFilters)">
+                      批量录入<span v-if="batchCount(accMonthFilters,'parts')">（{{ batchCount(accMonthFilters,'parts') }}）</span>
+                    </a-button>
+                  </div>
+                </div>
+                <div class="filter-actions">
+                  <a-button @click="accMonthReset">重置</a-button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" style="display:flex;gap:16px">
+              <div style="flex:1">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">统计零件数</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4">{{ accMonthSummary.n }}</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">{{ accMonthFilters.dim }} · {{ accMonthFilters.stat }}</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率在基准范围内</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4;color:#389e0d">{{ accMonthSummary.pass }} <span style="font-size:14px">{{ accMonthSummary.passPct.toFixed(2) }}%</span></div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine().toFixed(2) }}%</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率超出基准范围</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4;color:#cf1322">{{ accMonthSummary.fail }} <span style="font-size:14px">{{ accMonthSummary.failPct.toFixed(2) }}%</span></div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine().toFixed(2) }}%</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">整体准确率（平均）</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4" :style="{color:rptAccColor(accMonthSummary.avg)}">{{ accMonthSummary.avg.toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">Bias / MAPE / 准确率均保留 2 位小数</div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div style="display:flex;align-items:center;margin-bottom:10px">
+                <span style="font-weight:600">月度准确率计算明细</span>
+                <span class="rpt-mini" style="margin-left:8px">配件 × 统计月度（不分仓）· 共 {{ accMonthViewRows.length }} 条</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 预测值取 {{ accMonthFrom() }} 版本对 {{ accMonthFilters.stat }} 的预测</span>
+              </div>
+              <a-table size="small" bordered :columns="accMonthColumns" :data-source="accMonthViewRows" :pagination="false" row-key="rk" :scroll="{x:1680}">
+                <template #bodyCell="{column,record}">
+                  <template v-if="column.key==='acc'">
+                    <b :style="{color:rptAccColor(record.accNum)}">{{ record.acc }}</b>
+                  </template>
+                  <template v-else-if="column.key==='bias'">
+                    <span :style="{color:record.bias.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.bias }}</span>
+                  </template>
+                  <template v-else-if="column.key==='diff'">
+                    <span :style="{color:record.diff.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.diff }}</span>
+                  </template>
+                  <template v-else-if="column.key==='judge'">
+                    <a-tag :color="record.accNum >= accPassLine() ? 'green' : 'red'">{{ record.accNum >= accPassLine() ? '范围内' : '范围外' }}</a-tag>
+                  </template>
+                </template>
+              </a-table>
+            </section>
+          </template>
+
+          <!-- ============ 报表 · 周度预测准确率 ============ -->
+          <template v-else-if="activeMenu==='acc-weekly'">
+            <div class="toolbar-row">
+              <span class="svc-page-title">周度预测准确率</span>
+              <a-radio-group v-model:value="accWeekFilters.dim" size="small" style="margin-left:12px">
+                <a-radio-button value="Dealer">Dealer</a-radio-button>
+                <a-radio-button value="Trade">Trade</a-radio-button>
+              </a-radio-group>
+              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="accExport('周度预测准确率')">⬇ 导出</a-button>
+              </div>
+            </div>
+
+            <section class="card">
+              <div class="filter-row">
+                <div class="filter-items">
+                  <div class="f-item"><span class="f-label">统计周度</span><a-select v-model:value="accWeekFilters.week" style="width:130px" :options="accWeekStatOptions"/></div>
+                  <div class="f-item"><span class="f-label">计算日期（版本）</span><a-select v-model:value="accWeekFilters.calc" style="width:300px" :options="accWeekCalcOptions"/></div>
+                  <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accWeekFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
+                  <div class="f-item">
+                    <span class="f-label">仓库编码</span>
+                    <a-button @click="openBatchModal({ key:'whs', label:'仓库编码' }, accWeekFilters)">
+                      批量录入<span v-if="batchCount(accWeekFilters,'whs')">（{{ batchCount(accWeekFilters,'whs') }}）</span>
+                    </a-button>
+                  </div>
+                  <div class="f-item">
+                    <span class="f-label">配件号</span>
+                    <a-button @click="openBatchModal({ key:'parts', label:'配件号' }, accWeekFilters)">
+                      批量录入<span v-if="batchCount(accWeekFilters,'parts')">（{{ batchCount(accWeekFilters,'parts') }}）</span>
+                    </a-button>
+                  </div>
+                </div>
+                <div class="filter-actions">
+                  <a-button @click="accWeekReset">重置</a-button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" style="display:flex;gap:16px">
+              <div style="flex:1">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">统计零件数</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4">{{ accWeekSummary.n }}</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">{{ accWeekFilters.dim }} · {{ accWeekFilters.week }}</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率在基准范围内</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4;color:#389e0d">{{ accWeekSummary.pass }} <span style="font-size:14px">{{ accWeekSummary.passPct.toFixed(2) }}%</span></div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine().toFixed(2) }}%</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率超出基准范围</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4;color:#cf1322">{{ accWeekSummary.fail }} <span style="font-size:14px">{{ accWeekSummary.failPct.toFixed(2) }}%</span></div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine().toFixed(2) }}%</div>
+              </div>
+              <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
+                <div style="font-size:12px;color:rgba(0,0,0,.45)">整体准确率（平均）</div>
+                <div style="font-size:24px;font-weight:600;line-height:1.4" :style="{color:rptAccColor(accWeekSummary.avg)}">{{ accWeekSummary.avg.toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">每周一统计上周；偏差 = 预测值 − 实际值</div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div style="display:flex;align-items:center;margin-bottom:10px">
+                <span style="font-weight:600">周度准确率计算明细</span>
+                <span class="rpt-mini" style="margin-left:8px">配件 × 仓库 · 共 {{ accWeekViewRows.length }} 条</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 预测值取 {{ accWeekFrom() }} 版本对 {{ accWeekFilters.week }} 的预测</span>
+              </div>
+              <a-table size="small" bordered :columns="accWeekColumns" :data-source="accWeekViewRows" :pagination="false" row-key="rk" :scroll="{x:1800}">
+                <template #bodyCell="{column,record}">
+                  <template v-if="column.key==='acc'">
+                    <b :style="{color:rptAccColor(record.accNum)}">{{ record.acc }}</b>
+                  </template>
+                  <template v-else-if="column.key==='bias'">
+                    <span :style="{color:record.bias.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.bias }}</span>
+                  </template>
+                  <template v-else-if="column.key==='diff'">
+                    <span :style="{color:record.diff.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.diff }}</span>
+                  </template>
+                  <template v-else-if="column.key==='judge'">
+                    <a-tag :color="record.accNum >= accPassLine() ? 'green' : 'red'">{{ record.accNum >= accPassLine() ? '范围内' : '范围外' }}</a-tag>
+                  </template>
+                </template>
+              </a-table>
+            </section>
           </template>
 
 
@@ -5386,7 +5650,7 @@ mark {
 
     <!-- ===== 通用主数据编辑弹窗 =====
          配件与供应商关系限域：展示该行全部字段，仅「是否默认供应商」可编辑（是 / 否）；其余页面维持通用表单。 -->
-    <a-modal v-model:open="genEditOpen" :title="'编辑' + activeDef.detailTitle + ' · ' + (genEditRow ? genEditRow[activeDef.idField] : '')" @ok="activeMenu==='part-supplier' ? psSaveGenEdit() : saveGenEdit()" :width="activeMenu==='part-supplier' ? '920px' : '680px'" :footer="activeMenu==='part-supplier' ? null : undefined" :ok-text="activeMenu==='replace-ext' ? '更新' : '确定'" :cancel-text="activeMenu==='replace-ext' ? '返回' : '取消'">
+    <a-modal v-model:open="genEditOpen" :title="((activeMenu==='mat-ext' && !genEditTarget) ? '新增' : '编辑') + activeDef.detailTitle + (genEditRow && genEditRow[activeDef.idField] ? ' · ' + genEditRow[activeDef.idField] : '')" @ok="activeMenu==='part-supplier' ? psSaveGenEdit() : saveGenEdit()" :width="activeMenu==='part-supplier' ? '920px' : (activeMenu==='mat-ext' ? '880px' : '680px')" :style="activeMenu==='mat-ext' ? {top:'24px'} : {}" :body-style="activeMenu==='mat-ext' ? {maxHeight:'calc(100vh - 200px)',overflowY:'auto'} : undefined" :footer="activeMenu==='part-supplier' || activeMenu==='mat-ext' ? null : undefined" :ok-text="activeMenu==='replace-ext' ? '更新' : '确定'" :cancel-text="activeMenu==='replace-ext' ? '返回' : '取消'">
       <template v-if="activeMenu==='part-supplier' && genEditRow">
         <div class="jlrs-form-grid">
           <label v-for="c in activeDef.columns.filter(x=>x.key!=='action' && x.key!=='is_default_supplier')" :key="c.key">
@@ -5405,6 +5669,31 @@ mark {
         <div class="jlrs-modal-footer">
           <a-button @click="genEditOpen=false">取消</a-button>
           <a-button type="primary" @click="psSaveGenEdit">保存</a-button>
+        </div>
+      </template>
+      <template v-else-if="activeMenu==='mat-ext' && genEditRow">
+        <a-form class="ext-simple" layout="vertical">
+          <a-row :gutter="16">
+            <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="一次性买断批次"><a-input v-model:value="genEditRow.atb_batch" :maxlength="50" placeholder="如 JA EOP / LR EOP / SHMC / P4 EOP" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="有效ATB"><a-select v-model:value="genEditRow.valid_atb" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="24"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="Action"><a-textarea v-model:value="genEditRow.action_text" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="当前采取的处理动作"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="Follow-ups"><a-textarea v-model:value="genEditRow.followups" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="后续跟进事项"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="1 国产补单记录"><a-textarea v-model:value="genEditRow.refill_record" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="国产补单相关记录"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="2 订单管控"><a-textarea v-model:value="genEditRow.order_control" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="订单管控措施记录"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="Root cause"><a-textarea v-model:value="genEditRow.root_cause" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="问题根因"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="3 转进口"><a-select v-model:value="genEditRow.to_import" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="4 替代方案"><a-textarea v-model:value="genEditRow.alternative" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="替代件 / 替代方案说明"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="5 调价"><a-textarea v-model:value="genEditRow.price_adjust" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="调价相关说明"/></a-form-item></a-col>
+            <a-col :span="12" v-for="k in 10" :key="'ext'+k"><a-form-item :label="'备用字段' + k"><a-textarea v-model:value="genEditRow['ext_'+k]" :maxlength="200" :auto-size="{minRows:1,maxRows:2}" placeholder="预留字段，供后续扩展"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="数据同步时间"><a-input :value="genEditRow.sync_data_time" disabled/></a-form-item></a-col>
+          </a-row>
+        </a-form>
+        <div class="jlrs-modal-footer">
+          <a-button @click="genEditOpen=false">取消</a-button>
+          <a-button type="primary" @click="saveGenEdit">保存</a-button>
         </div>
       </template>
       <a-form v-else layout="vertical">
@@ -5429,8 +5718,8 @@ mark {
         message="导入范围：人工调整可采购件"
         :description="'模板字段：配件号、人工调整可采购件。配件号须已存在于替代链；人工调整可采购件须存在于配件主数据，留空表示清除人工覆盖。不存在于配件主数据的行按失败返回，不写入。'"/>
       <a-alert v-if="activeMenu==='mat-ext'" style="margin-bottom:12px;" type="info" show-icon
-        message="导入范围：MPQ（最小包装量），手工录入字段"
-        :description="'模板字段：配件号、MPQ。MPQ 为正整数（留空按默认 1 处理，非法值整行按失败返回）。导入后覆盖该配件现有 MPQ，不从 IPOS 同步。'"/>
+        message="导入范围：配件扩展属性（按配件号唯一）"
+        :description="'模板字段：配件号 + 11 个人工维护字段 + 10 个备用字段。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
       <a-upload-dragger :before-upload="()=>false" multiple>
         <p class="ant-upload-drag-icon" style="font-size:40px;margin:10px 0;">⇪</p>
         <p class="ant-upload-text">将文件拖到此处，或点击选择 Excel / CSV 文件</p>
@@ -5746,6 +6035,21 @@ const productHierarchies = ['A1 发动机系统','A2 制动系统','A3 悬挂系
 /* 采购类别：IPOS 同步值为 Y / IH / D，展示时映射为中文枚举；同时支持手工录入 */
 const purchaseCatMap = { Y:'CJLR国产', IH:'CJLR自制', D:'CJLR直供' };
 const purchaseCatOptions = ['CJLR国产','CJLR自制','CJLR直供','JLRC国产','JLR进口'];
+/* 配件扩展属性：ATB 相关人工维护字段（维护后同步展示在配件主数据中） */
+const matManualColumns = [
+  {title:'一次性买断批次', key:'atb_batch', dataIndex:'atb_batch', width:150, editable:true, placeholder:'如 JA EOP / LR EOP / SHMC / P4 EOP'},
+  {title:'有效ATB', key:'valid_atb', dataIndex:'valid_atb', width:100, render:'tag', colorMap:{'是':'green','否':'default'}, options:['是','否'], editable:true},
+  {title:'Runout Qualification', key:'runout_qualification', dataIndex:'runout_qualification', width:220, ellipsis:true, editable:true},
+  {title:'Action', key:'action_text', dataIndex:'action_text', width:180, ellipsis:true, editable:true},
+  {title:'Follow-ups', key:'followups', dataIndex:'followups', width:180, ellipsis:true, editable:true},
+  {title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:170, ellipsis:true, editable:true},
+  {title:'2 订单管控', key:'order_control', dataIndex:'order_control', width:170, ellipsis:true, editable:true},
+  {title:'Root cause', key:'root_cause', dataIndex:'root_cause', width:170, ellipsis:true, editable:true},
+  {title:'3 转进口', key:'to_import', dataIndex:'to_import', width:110, render:'tag', colorMap:{'是':'volcano','否':'default'}, options:['是','否'], editable:true},
+  {title:'4 替代方案', key:'alternative', dataIndex:'alternative', width:170, ellipsis:true, editable:true},
+  {title:'5 调价', key:'price_adjust', dataIndex:'price_adjust', width:140, ellipsis:true, editable:true},
+];
+const matManualKeys = new Set(matManualColumns.map(c=>c.key));
 const matData = Vue.reactive([]);
 /* 先为每个配件分配 manufacturer_part_no：50% 概率与前一个配件共享（模拟同一工程件号对应多个配件号） */
 const mfrPool = [];
@@ -5803,6 +6107,17 @@ partPool.forEach((p, idx)=>{
     gross_weight: +(0.05 + rnd()*12).toFixed(2),
     planner: pick(planners),
     purchase_category: purchaseCatMap[pick(['Y','IH','D'])],
+    atb_batch: pick(['','JA EOP','LR EOP','SHMC','P4 EOP']),
+    valid_atb: pick(['','是','否']),
+    runout_qualification: pick(['','','2 年内切换国产','停产前清库']),
+    action_text: pick(['','监控库存','催料','无需动作']),
+    followups: pick(['','月度复盘','已发供应商']),
+    refill_record: pick(['','已补单 200','']),
+    order_control: pick(['','已锁单','']),
+    root_cause: pick(['','供应商产能','需求波动']),
+    to_import: pick(['','是','否']),
+    alternative: pick(['','无替代','']),
+    price_adjust: pick(['','已调价','']),
     sales_price: salesPrice,
     sales_org: salesOrg,
     price_class: '',
@@ -6033,7 +6348,7 @@ function partHasValidContract(code){
 
 /* ================= 通用页面定义（pageDefs，数据驱动） ================= */
 const matMasterDef = {
-  isExtension:false, editable:true, detailTitle:'配件', idField:'material_code', scrollX:2230,
+  isExtension:false, editable:true, detailTitle:'配件', idField:'material_code', scrollX:4000,
   columns:[
     {title:'配件号', key:'material_code', dataIndex:'material_code', width:145, fixed:'left', render:'link', sorter:(a,b)=>a.material_code.localeCompare(b.material_code)},
     {title:'配件名称', key:'material_name', dataIndex:'material_name', width:165, ellipsis:true, sorter:(a,b)=>a.material_name.localeCompare(b.material_name)},
@@ -6052,6 +6367,7 @@ const matMasterDef = {
     {title:'销售价(元)', key:'sales_price', dataIndex:'sales_price', width:110, sorter:(a,b)=>a.sales_price-b.sales_price},
     {title:'金额分类', key:'price_class', dataIndex:'price_class', width:100, render:'tag', colorMap:{'25':'default','50':'blue','75':'geekblue','100':'purple'}, sorter:(a,b)=>String(a.price_class).localeCompare(String(b.price_class))},
     {title:'计划员', key:'planner', dataIndex:'planner', width:90, sorter:(a,b)=>a.planner.localeCompare(b.planner)},
+    ...matManualColumns.map(c=>({...c, editable:false, readonly:true})),
     {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165, sorter:(a,b)=>a.sync_data_time.localeCompare(b.sync_data_time)},
     {title:'操作', key:'action', width:80, fixed:'right'},
   ],
@@ -6072,17 +6388,18 @@ const matMasterDef = {
   ],
   data: matData,
 };
-/* 配件扩展属性：在配件主数据列基础上增加「采购类别」（IPOS 同步 Y/IH/D 映射展示，支持手工录入） */
+/* 配件扩展属性：独立维护页面（按配件号），11 个人工字段 + 10 个预留字段 */
 const matExtColumns = [
-  ...matMasterDef.columns.slice(0,4),
-  {title:'采购类别', key:'purchase_category', dataIndex:'purchase_category', width:130, render:'tag',
-    colorMap:{'CJLR国产':'green','CJLR自制':'blue','CJLR直供':'gold','JLRC国产':'cyan','JLR进口':'purple'},
-    options: purchaseCatOptions, freeInput:true, sorter:(a,b)=>a.purchase_category.localeCompare(b.purchase_category)},
-  ...matMasterDef.columns.slice(4),
+  {title:'配件号', key:'material_code', dataIndex:'material_code', width:130, fixed:'left'},
+  ...matManualColumns.map(c=>({...c})),
+  ...Array.from({length:10},(_,k)=>({title:'备用字段'+(k+1), key:'ext_'+(k+1), dataIndex:'ext_'+(k+1), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
+  {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165},
+  {title:'操作', key:'action', width:90, fixed:'right'},
 ];
 const matExtFilters = [
-  ...matMasterDef.filters,
-  {key:'pcat', label:'采购类别', type:'select', field:'purchase_category', options: purchaseCatOptions.map(v=>({value:v,label:v}))},
+  {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
+  {key:'batch', label:'一次性买断批次', type:'select', field:'atb_batch', options:['JA EOP','LR EOP','SHMC','P4 EOP'].map(v=>({value:v,label:v}))},
+  {key:'validatb', label:'有效ATB', type:'select', field:'valid_atb', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
 ];
 const whMasterDef = {
   isExtension:false, editable:false, detailTitle:'仓库', idField:'warehouse_code', scrollX:1060,
@@ -7700,7 +8017,7 @@ const partGroupDef = {
 
 const pageDefs = {
   'mat-master': matMasterDef,
-  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, columns: matExtColumns, filters: matExtFilters, scrollX:2120 }),
+  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, detailTitle:'配件扩展属性', columns: matExtColumns, filters: matExtFilters, scrollX:3700 }),
   'wh-master': whMasterDef,
   'dealer-ext': dealerExtDef,
   'supplier': supplierDef,
@@ -7750,8 +8067,8 @@ const app = createApp({
     /* ---- 菜单 ---- */
     const collapsed = ref(false);
     const menuKeyword = ref('');
-    const openGroups = reactive({ base:true, history:true, strategy:true, report:false });
-    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report',
+    const openGroups = reactive({ base:true, history:true, strategy:true, report:true });
+    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly',
       'fc-new','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best','fc-backtest',
       'activity-register','data-sense-task','order-monitor',
       'part-group','po-regular','po-history','po-export','sto-week','sto-export','sto-summary','sto-next',
@@ -7874,6 +8191,9 @@ const app = createApp({
       { type:'group', key:'report', title:'报表' },
       { type:'item', key:'svc-dash', parent:'report', title:'服务水平dashboard', icon:'📊' },
       { type:'item', key:'all-time-buy-report', parent:'report', title:'All time buy跟踪报表', icon:'📊' },
+      { type:'item', key:'domestic-supply-report', parent:'report', title:'国产供应件报表', icon:'📦' },
+      { type:'item', key:'acc-monthly', parent:'report', title:'月度预测准确率', icon:'📈' },
+      { type:'item', key:'acc-weekly', parent:'report', title:'周度预测准确率', icon:'📉' },
     ];
     /* 注意：genericKeys 每增一个 key，必须同步在 pageDefs 中提供定义，否则 setup 初始化 genFilters 时会抛错导致白屏 */
     const genericKeys = ['mat-master','mat-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace','replace-ext','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best',
@@ -10309,7 +10629,33 @@ const app = createApp({
       if(activeMenu.value==='part-group'){ openPgModal('edit', r); return; }
       genEditTarget.value = r; genEditRow.value = reactive(Object.assign({}, r)); genEditOpen.value = true;
     }
+    function matExtOpenAdd(){
+      genEditTarget.value = null;
+      const row = { material_code:'', material_name:'', atb_batch:'', valid_atb:undefined,
+        runout_qualification:'', action_text:'', followups:'', refill_record:'', order_control:'',
+        root_cause:'', to_import:undefined, alternative:'', price_adjust:'', sync_data_time:'' };
+      for(let k=1;k<=10;k++) row['ext_'+k]='';
+      genEditRow.value = Vue.reactive(row);
+      genEditOpen.value = true;
+    }
     function saveGenEdit(){
+      /* 配件扩展属性：新增按配件号校验并写入 */
+      if(activeMenu.value==='mat-ext' && !genEditTarget.value && genEditRow.value){
+        const row = genEditRow.value;
+        const code = String(row.material_code||'').trim();
+        if(!code){ antd.message.error('请输入配件号'); return; }
+        if(matData.some(x=>x.material_code===code)){ antd.message.error('配件号「'+code+'」已存在，请直接编辑'); return; }
+        const master = partPool.find(p=>p[0]===code);
+        if(!master){ antd.message.error('配件号「'+code+'」不存在于配件主数据'); return; }
+        const now = new Date();
+        row.material_code = code;
+        row.material_name = master[1];
+        row.sync_data_time = '2026-12-09 ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+        matData.unshift(Object.assign({ id:'M'+(matData.length+1) }, row));
+        genEditOpen.value = false;
+        antd.message.success('新增成功（设计稿示意）');
+        return;
+      }
       if(genEditTarget.value && genEditRow.value){
         const row = genEditRow.value;
         /* 替代链扩展属性：仅人工调整可采购件可写，去首尾空格、空值表示回退到最新可采购件，并自动记录修改人与时间 */
@@ -11641,31 +11987,33 @@ const app = createApp({
     /* ---- 报表 · All time buy 跟踪报表（演示数据，仅UI展示） ---- */
     const atbDataDate = '2026-12-04 03:00';
     const atbLocText = { 0:'0 不国产', 10:'10 不国产', 20:'20 准备国产', 30:'30 采购合同完成', 40:'40 首批入库', 50:'50 中间状态', 60:'60 完成切换', 70:'70 国产转进口' };
-    /* Runout simulation(stock)：当月起逐月扣减；当年按 (Fcst Today-Dec)/剩余月份，未来年按 年预测/12；10 年仍有剩余输出 stock>10y */
-    function atbRunout(stock, remainFcst, fct){
+    /* Runout simulation(stock)：当月起逐月扣减；当年按 (Fcst Today-Dec)/剩余月份，未来年按 年预测/12；
+       仅扣减到 EOP+9 年，仍有剩余则输出 EOP+9 年 12 月，并派生「是否超过EOP年 = 是」与「潜在呆滞库存」 */
+    function atbRunout(stock, remainFcst, fct, eopYear){
       let qty = Number(stock||0);
-      if(qty<=0) return { label:'2026-12', date:new Date(2026,11,1) };
+      if(qty<=0) return { label:'2026-12', date:new Date(2026,11,1), remain:0 };
       if(remainFcst>0){
-        const monthly = remainFcst/1; /* 当前为 12 月，剩余 1 个月 */
-        qty -= monthly;
-        if(qty<=0) return { label:'2026-12', date:new Date(2026,11,1) };
+        qty -= remainFcst; /* 当前为 12 月，当年剩余 1 个月 */
+        if(qty<=0) return { label:'2026-12', date:new Date(2026,11,1), remain:0 };
       }
-      for(let y=0;y<10;y++){
-        const monthly = (Number(fct[y])||0)/12;
+      const lastYear = Math.min(2036, eopYear+9);
+      for(let y=2027;y<=lastYear;y++){
+        const monthly = (Number(fct[y-2027])||0)/12;
         if(monthly<=0) continue;
         for(let m=0;m<12;m++){
           qty -= monthly;
           if(qty<=0){
-            const d = new Date(2027+y, m+1, 1);
-            return { label: d.getFullYear() + '-' + pad2(d.getMonth()+1), date: d };
+            const d = new Date(y, m+1, 1);
+            return { label: y + '-' + pad2(d.getMonth()+1), date:d, remain:0 };
           }
         }
       }
-      return { label:'stock>10y', date:null };
+      const endYear = eopYear+9;
+      return { label: endYear + '-12', date:new Date(endYear,11,1), over:true, remain:Math.max(0, Math.round(qty)) };
     }
     const atbReportRows = Vue.reactive([]);
     const atbBatchList = ['ATB-2026-11-A','ATB-2026-11-B','ATB-2026-10-A'];
-    const atbRiskList = ['No risk 1','No risk 2','No risk 3','No risk 4','high','medium','low'];
+    const atbRiskList = ['nr_replaced','nr_strategy','nr_slow','nr_met','nr_atb','high','medium','low'];
     (function buildAtbReport(){
       const replaceMap = {};
       replaceData.forEach(r=>{ replaceMap[r.material_code] = r.new_material_code; });
@@ -11685,29 +12033,38 @@ const app = createApp({
         const origTotal = fctOrig.reduce((a,b)=>a+b,0);
         const latestTotal = fctNew.reduce((a,b)=>a+b,0);
         const f1 = Math.max(1, fctNew[0]||1);
-        const ytd = Math.round(f1*0.35);
+        const ytm = Math.round(f1*0.35);
         const fcstTodayDec = Math.round(f1*0.18);
         const fcstRest = Math.round(f1*0.12);
         const atbQty = latestTotal;
         const delivered = Math.max(0, Math.round(atbQty*(0.12+rnd()*0.6)));
         const progressPct = atbQty>0 ? Math.min(100, Math.round(delivered/atbQty*100)) : 0;
-        /* 按文档 7 类风险构造演示数据，保证各等级均可见 */
-        const sc = i%7;
+        const eopYear = 2026 + (i%5);
+        /* 按 3.3 八类风险构造演示数据，保证各等级均可见 */
+        const sc = i%8;
         const risk = atbRiskList[sc];
         const hasReplace = !!latest;
         let stock, openPo, asn, qual='';
-        if(sc===0){ stock=Math.round(latestTotal*1.05); asn=Math.round(latestTotal*0.08); openPo=Math.round(latestTotal*0.06); }
-        else if(sc===1){ stock=Math.round(latestTotal*0.5); asn=0; openPo=Math.round(latestTotal*0.2); }
+        if(sc===0){ stock=Math.round(latestTotal*0.55); asn=Math.round(latestTotal*0.1); openPo=Math.round(latestTotal*0.15); }
+        else if(sc===1){ stock=Math.round(latestTotal*0.8); asn=0; openPo=0; }
         else if(sc===2){ stock=Math.round(latestTotal*0.55); asn=0; openPo=Math.round(latestTotal*0.1); qual='Runout Qualification：供应策略调整（国产转进口评估中）'; }
-        else if(sc===3){ stock=Math.round(latestTotal*0.25); asn=0; openPo=Math.round(latestTotal*0.85); }
-        else if(sc===4){ stock=Math.round(f1*0.25); asn=0; openPo=0; }
-        else if(sc===5){ stock=Math.round(f1*1.4); asn=0; openPo=0; }
-        else { stock=Math.round(f1*7); asn=Math.round(f1*0.1); openPo=0; }
+        else if(sc===3){ stock=Math.round(latestTotal*1.35); asn=0; openPo=0; }
+        else if(sc===4){ stock=Math.round(latestTotal*0.4); asn=0; openPo=Math.round(latestTotal*0.75); }
+        else if(sc===5){ stock=Math.round(f1*0.45); asn=0; openPo=0; }
+        else if(sc===6){ stock=Math.round(f1*1.3); asn=0; openPo=0; }
+        else { stock=Math.round(f1*3.2); asn=Math.round(f1*0.1); openPo=0; }
         const blocked = rnd()<0.55 ? 0 : rint(5,80);
-        const ro = atbRunout(stock, fcstTodayDec, fctNew);
+        const ro = atbRunout(stock, fcstRest, fctNew, eopYear);
         const prevV = ['是','否','无'][i%3];
         const curV = i%9===7 ? '否' : '是';
         const atbDate = ['2026-11-01','2026-10-18','2026-10-04'][Math.floor(i/3)%3];
+        /* latest / Orig EOPY fcst：当年折算剩余 + 未来 1 年到（停产时间+9年） */
+        const eopFcstYears = Math.max(0, Math.min(10, eopYear+9-2026));
+        const latestEopy = fcstTodayDec + fctNew.slice(0, eopFcstYears).reduce((a,b)=>a+b,0);
+        const origEopy = fcstTodayDec + fctOrig.slice(0, eopFcstYears).reduce((a,b)=>a+b,0);
+        const hist_y3 = Math.max(0, Math.round(f1*(0.8+rnd()*0.4)));
+        const hist_y2 = Math.max(0, Math.round(hist_y3*(0.85+rnd()*0.3)));
+        const hist_y1 = Math.max(0, Math.round(hist_y2*(0.85+rnd()*0.3)));
         const yearCols = {};
         fctNew.forEach((v,k)=>{ yearCols['fcst_y'+(k+1)] = v; });
         atbReportRows.push(Object.assign({
@@ -11715,29 +12072,34 @@ const app = createApp({
           after_sales_no: p.part_code.replace(/^[A-Za-z]{2}/,''), batch: atbBatchList[i%3],
           ipos_no: p.part_code, valid_atb: curV,
           prev_valid_atb: prevV,
-          route, supplier: sup ? (sup.supplier_name + '（' + sup.supplier_code + '）') : '—',
+          route, supplier_code: sup ? sup.supplier_code : '—', supplier_name: sup ? sup.supplier_name : '—',
           cjlr_unique: localCode>=20 ? '是' : '否', part_name: p.part_name, latest,
           new_local_text: newLocalCode==null ? '' : atbLocText[newLocalCode],
-          ytd, fcst_today_dec: fcstTodayDec, fcst_rest: fcstRest,
-          latest_total: latestTotal, latest_10y_fcst: atbQty, orig_10y_fcst: origTotal,
+          eop_time: eopYear + '-12',
+          hist_y1, hist_y2, hist_y3,
+          ytd: ytm, fcst_today_dec: fcstTodayDec, fcst_rest: fcstRest,
+          latest_total: latestTotal, latest_10y_fcst: latestEopy, orig_10y_fcst: origEopy,
           atb_qty: atbQty, atb_time: atbDate,
           delivered, progress_pct: progressPct,
           stock, open_po: openPo, asn, blocked,
-          runout_stock: ro.label, qual, risk,
-          action: risk==='high' ? '启动国产补单，评估转进口' : (risk==='medium' ? '纳入下次补单评估' : (risk.indexOf('No risk')===0 ? '' : '持续监控')),
+          runout_stock: ro.label, runout_over10: ro.over ? '是' : '否', potential_slow: ro.over ? ro.remain : '',
+          qual, risk,
+          action: risk==='high' ? '启动国产补单，评估转进口' : (risk==='medium' ? '纳入下次补单评估' : (risk.indexOf('nr_')===0 ? '' : '持续监控')),
           followups: risk==='high' ? '下周跟进供应商交付计划' : '',
           refill_record: risk==='high' ? '国产补单 500 件（申请中）' : '',
           order_control: risk==='medium' ? '管控经销商订单，优先保供' : '',
           root_cause: risk==='high' ? '国产化切换延迟，库存深度不足 1 年' : '',
-          to_import: (sc===4 && localCode>=20) ? '是' : '否',
+          to_import: (sc===2 && localCode>=20) ? '是' : '否',
           alternative: hasReplace ? '可切换至新替代件 '+latest : '—',
           price_adjust: risk==='low' ? '评估调价去库存' : '—',
         }, yearCols));
       });
     })();
-    const atbScrollX = 6300;
+    const atbScrollX = 7300;
     /* 按字段类型着色区分（单行表头，不展示分组名称、无悬停提示） */
     const ac = (g,c)=>Object.assign({ className:'atb-c-'+g, customHeaderCell:()=>({ class:'atb-th-'+g }) }, c);
+    /* 滚动表头：年份加粗，标识该列年份随当前版本滚动 */
+    const atbTh = (year, rest)=>()=>Vue.h('span', null, [Vue.h('b', null, year), rest]);
     const atbColumns = [
       ac('base',{ title:'售后件号', key:'after_sales_no', dataIndex:'after_sales_no', width:130, fixed:'left' }),
       ac('base',{ title:'一次性买断批次', key:'batch', dataIndex:'batch', width:150 }),
@@ -11745,18 +12107,22 @@ const app = createApp({
       ac('base',{ title:'有效ATB', key:'valid_atb', dataIndex:'valid_atb', width:100 }),
       ac('base',{ title:'上一个版本有效ATB', key:'prev_valid_atb', dataIndex:'prev_valid_atb', width:150 }),
       ac('base',{ title:'Supply route', key:'route', dataIndex:'route', width:110 }),
-      ac('base',{ title:'供应商', key:'supplier', dataIndex:'supplier', width:170, ellipsis:true }),
+      ac('base',{ title:'供应商代码', key:'supplier_code', dataIndex:'supplier_code', width:110 }),
+      ac('base',{ title:'供应商名称', key:'supplier_name', dataIndex:'supplier_name', width:160, ellipsis:true }),
       ac('base',{ title:'国产车专用件', key:'cjlr_unique', dataIndex:'cjlr_unique', width:120 }),
       ac('base',{ title:'零件名称', key:'part_name', dataIndex:'part_name', width:150, ellipsis:true }),
       ac('base',{ title:'新替代件', key:'latest', dataIndex:'latest', width:120 }),
       ac('base',{ title:'新替代件国产化状态', key:'new_local_text', dataIndex:'new_local_text', width:150 }),
-      ac('fc',{ title:'26 YTD', key:'ytd', dataIndex:'ytd', width:90 }),
-      ac('fc',{ title:'26 Fcst Today - Dec', key:'fcst_today_dec', dataIndex:'fcst_today_dec', width:160 }),
-      ac('fc',{ title:'26 折算剩余Fcst', key:'fcst_rest', dataIndex:'fcst_rest', width:150 }),
-      ...Array.from({length:10},(_,k)=>ac('fc',{ title:(2027+k)+' Fcst', key:'fcst_y'+(k+1), dataIndex:'fcst_y'+(k+1), width:120 })),
+      ac('base',{ title:'EOP时间', key:'eop_time', dataIndex:'eop_time', width:110 }),
+      ac('fc',{ title:atbTh('23',' 历史销量'), key:'hist_y1', dataIndex:'hist_y1', width:120 }),
+      ac('fc',{ title:atbTh('24','历史销量'), key:'hist_y2', dataIndex:'hist_y2', width:120 }),
+      ac('fc',{ title:atbTh('25','历史销量'), key:'hist_y3', dataIndex:'hist_y3', width:120 }),
+      ac('fc',{ title:atbTh('26',' YTM'), key:'ytd', dataIndex:'ytd', width:90 }),
+      ac('fc',{ title:atbTh('26',' 折算剩余 Fcst'), key:'fcst_rest', dataIndex:'fcst_rest', width:150 }),
+      ...Array.from({length:10},(_,k)=>ac('fc',{ title:atbTh(String(27+k),' Fcst'), key:'fcst_y'+(k+1), dataIndex:'fcst_y'+(k+1), width:105 })),
       ac('fc',{ title:'Latest 分年预测汇总', key:'latest_total', dataIndex:'latest_total', width:170 }),
-      ac('fc',{ title:'latest 10y fcst', key:'latest_10y_fcst', dataIndex:'latest_10y_fcst', width:150 }),
-      ac('fc',{ title:'Orig 10Y Fcst', key:'orig_10y_fcst', dataIndex:'orig_10y_fcst', width:140 }),
+      ac('fc',{ title:'latest EOPY fcst', key:'latest_10y_fcst', dataIndex:'latest_10y_fcst', width:150 }),
+      ac('fc',{ title:'Orig EOPY Fcst', key:'orig_10y_fcst', dataIndex:'orig_10y_fcst', width:140 }),
       ac('exec',{ title:'ATB qty', key:'atb_qty', dataIndex:'atb_qty', width:120 }),
       ac('exec',{ title:'ATB time', key:'atb_time', dataIndex:'atb_time', width:120 }),
       ac('exec',{ title:'Delivered', key:'delivered', dataIndex:'delivered', width:110 }),
@@ -11766,8 +12132,10 @@ const app = createApp({
       ac('exec',{ title:'ASN', key:'asn', dataIndex:'asn', width:90 }),
       ac('exec',{ title:'中外运 Stock (Blocked)', key:'blocked', dataIndex:'blocked', width:160 }),
       ac('risk',{ title:'Runout simulation (stock)', key:'runout_stock', dataIndex:'runout_stock', width:180 }),
+      ac('risk',{ title:'是否超过EOP年', key:'runout_over10', dataIndex:'runout_over10', width:140 }),
+      ac('risk',{ title:'潜在呆滞库存', key:'potential_slow', dataIndex:'potential_slow', width:140 }),
       ac('risk',{ title:'Runout Qualification', key:'qual', dataIndex:'qual', width:220, ellipsis:true }),
-      ac('risk',{ title:'Risk Assessment', key:'risk', dataIndex:'risk', width:200 }),
+      ac('risk',{ title:'Risk Assessment', key:'risk', dataIndex:'risk', width:210 }),
       ac('risk',{ title:'Action', key:'action', dataIndex:'action', width:180, ellipsis:true }),
       ac('risk',{ title:'Follow-ups', key:'followups', dataIndex:'followups', width:180, ellipsis:true }),
       ac('risk',{ title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:170, ellipsis:true }),
@@ -11779,15 +12147,16 @@ const app = createApp({
     ];
     const atbTab = ref('detail');
     const atbRiskMeta = {
-      'No risk 1':{ label:'No risk 1 库存满足预测', color:'cyan' },
-      'No risk 2':{ label:'No risk 2 被替代或取消', color:'geekblue' },
-      'No risk 3':{ label:'No risk 3 供应策略变化', color:'blue' },
-      'No risk 4':{ label:'No risk 4 ATB建储未完', color:'purple' },
-      'high':{ label:'high', color:'red' },
-      'medium':{ label:'medium', color:'orange' },
-      'low':{ label:'low', color:'green' },
+      'nr_replaced':{ label:'无供应风险，被替代或取消', color:'geekblue' },
+      'nr_strategy':{ label:'无供应风险，供应策略变化', color:'blue' },
+      'nr_slow':{ label:'无供应风险，呆滞风险', color:'gold' },
+      'nr_met':{ label:'无供应风险，库存满足预测', color:'cyan' },
+      'nr_atb':{ label:'无供应风险，ATB 建储未完', color:'purple' },
+      'high':{ label:'供应风险high', color:'red' },
+      'medium':{ label:'供应风险medium', color:'orange' },
+      'low':{ label:'供应风险low', color:'green' },
     };
-    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', latest:'', newLocal:undefined, route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined });
+    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', latest:'', newLocal:undefined, route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined, over10:undefined });
     const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
     const atbNewLocalOptions = Object.keys(atbLocText).map(k=>({ value:atbLocText[k], label:atbLocText[k] }));
     const atbDataDateOptions = computed(()=>{
@@ -11813,11 +12182,12 @@ const app = createApp({
         if(f.valid && r.valid_atb!==f.valid) return false;
         if(f.prevValid && r.prev_valid_atb!==f.prevValid) return false;
         if(f.risk && r.risk!==f.risk) return false;
+        if(f.over10 && r.runout_over10!==f.over10) return false;
         return true;
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
-    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; }
+    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; atbFilters.over10=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
     /* 汇总表 1：按批次汇总 */
@@ -11839,22 +12209,23 @@ const app = createApp({
 
     /* 汇总表 2：过去 10 个版本 + 当前版本的风险等级数量 */
     const atbTrendVersions = ['2026/7/17','2026/7/31','2026/8/14','2026/8/28','2026/9/11','2026/9/25','2026/10/9','2026/10/23','2026/11/6','2026/11/20','2026/12/4'];
-    const atbTrendColumns = [{ title:'风险等级', key:'level', dataIndex:'level', width:140, fixed:'left' }]
+    const atbTrendColumns = [{ title:'风险等级', key:'level', dataIndex:'level', width:210, fixed:'left' }]
       .concat(atbTrendVersions.map((v,i)=>({ title:v, key:'v'+i, dataIndex:'v'+i, width:110, align:'center' })));
     const atbTrendRows = computed(()=>{
-      const cur = { high:0, medium:0, low:0 };
-      atbReportRows.forEach(r=>{ if(cur[r.risk]!==undefined) cur[r.risk]++; });
-      const hist = {
-        high:  [3,4,4,5,6,5,4,3,3,2],
-        medium:[5,6,6,5,5,6,7,7,6,5],
-        low:   [9,10,9,10,9,10,10,11,12,13],
-      };
-      const mk = (level)=>{ const o={ level }; hist[level].concat([cur[level]]).forEach((n,i)=>{ o['v'+i]=n; }); return o; };
-      const rows = [mk('high'), mk('medium'), mk('low')];
-      const sum = { level:'汇总' };
-      atbTrendVersions.forEach((_,i)=>{
-        sum['v'+i] = rows.reduce((a,r)=>a+r['v'+i],0);
+      const cur = {};
+      atbReportRows.forEach(r=>{ cur[r.risk]=(cur[r.risk]||0)+1; });
+      /* 演示：历史版本按风险等级生成稳定的模拟数量 */
+      const levelBase = { nr_replaced:2, nr_strategy:3, nr_slow:4, nr_met:6, nr_atb:5, high:3, medium:5, low:9 };
+      const versions = atbTrendVersions.length;
+      const rows = atbRiskList.map((lv,li)=>{
+        const base = levelBase[lv]||1;
+        const o = { level: atbRiskMeta[lv].label };
+        for(let i=0;i<versions-1;i++){ o['v'+i] = Math.max(0, base + ((i*3+li*2)%5) - 2); }
+        o['v'+(versions-1)] = cur[lv]||0;
+        return o;
       });
+      const sum = { level:'汇总' };
+      for(let i=0;i<versions;i++) sum['v'+i] = rows.reduce((a,r)=>a+(r['v'+i]||0),0);
       rows.push(sum);
       return rows;
     });
@@ -11936,6 +12307,219 @@ const app = createApp({
       { name:'其他',         v:5,  color:'#bfbfbf' },
     ];
     const svcPieCenter = '1,286';
+
+    /* ================= 报表 · 国产供应件报表（演示数据，仅 UI 展示） ================= */
+    const dsrDataDate = '2026-12-04 06:00';
+    const dsrRows = [
+      { date:'2026-12-04', org:'CJLR', code:'28105123504', name:'前制动片总成', latest:'LR000001', wh:'CJDC', abc:'A', supCode:'BOSCH-SZ', supName:'博世汽车部件（苏州）', status:'1-提交', lt:'45', avg3m:'620', target:'900', avail:'180', bo:'420', maxAge:'96', keyLines:12, g3:'12', r:'8', region:'5', crcMeet:'3', crc400:'0', totalLines:'32', totalQty:'4,860', openPo:'3,120', asnPo:'2,680', delayPo:'1,140', d30:'420', d60:'380', d90:'210', d90p:'130', note1:'MPL', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', latest:'LR000002', wh:'CJV1', abc:'B', supCode:'MANN-SH', supName:'曼胡默尔（上海）', status:'3-切换', lt:'38', avg3m:'310', target:'480', avail:'95', bo:'260', maxAge:'71', keyLines:6, g3:'6', r:'4', region:'3', crcMeet:'2', crc400:'1', totalLines:'17', totalQty:'2,140', openPo:'1,680', asnPo:'1,450', delayPo:'620', d30:'260', d60:'210', d90:'100', d90p:'50', note1:'MPL', note2:'产能不足', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', latest:'LR062542', wh:'CJDC', abc:'A', supCode:'BREMBO-NJ', supName:'布雷博（南京）', status:'2-审批', lt:'42', avg3m:'420', target:'600', avail:'260', bo:'140', maxAge:'55', keyLines:4, g3:'4', r:'3', region:'2', crcMeet:'1', crc400:'0', totalLines:'14', totalQty:'2,980', openPo:'2,210', asnPo:'1,860', delayPo:'540', d30:'300', d60:'150', d90:'90', d90p:'0', note1:'MPL', note2:'需求波动', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', latest:'LR071495', wh:'CN00', abc:'B', supCode:'ZF-SH', supName:'采埃孚（上海）', status:'1-提交', lt:'60', avg3m:'180', target:'320', avail:'60', bo:'210', maxAge:'88', keyLines:3, g3:'3', r:'2', region:'1', crcMeet:'1', crc400:'0', totalLines:'13', totalQty:'1,420', openPo:'1,150', asnPo:'880', delayPo:'390', d30:'180', d60:'120', d90:'50', d90p:'40', note1:'JH', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR019883', name:'火花塞（单支）', latest:'LR019884', wh:'CN01', abc:'C', supCode:'NGK-SH', supName:'NGK（上海）', status:'2-审批', lt:'52', avg3m:'120', target:'200', avail:'40', bo:'120', maxAge:'64', keyLines:2, g3:'2', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'8', totalQty:'760', openPo:'640', asnPo:'420', delayPo:'260', d30:'90', d60:'80', d90:'50', d90p:'40', note1:'JH', note2:'产能不足', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', latest:'LR011124', wh:'CJDC', abc:'A', supCode:'MAHLE-SH', supName:'马勒（上海）', status:'3-切换', lt:'35', avg3m:'760', target:'1,100', avail:'420', bo:'90', maxAge:'33', keyLines:2, g3:'2', r:'1', region:'1', crcMeet:'0', crc400:'0', totalLines:'11', totalQty:'5,640', openPo:'3,960', asnPo:'3,420', delayPo:'410', d30:'250', d60:'160', d90:'0', d90p:'0', note1:'MPL', note2:'质量召回', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR014376', name:'发电机传动带', latest:'LR014377', wh:'CN02', abc:'C', supCode:'GATES-SZ', supName:'盖茨（苏州）', status:'1-提交', lt:'40', avg3m:'90', target:'160', avail:'88', bo:'30', maxAge:'22', keyLines:1, g3:'1', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'6', totalQty:'860', openPo:'700', asnPo:'660', delayPo:'90', d30:'60', d60:'30', d90:'0', d90p:'0', note1:'JH', note2:'', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'2328123472', name:'火花塞（单支）', latest:'2328123473', wh:'CJV2', abc:'C', supCode:'DENSO-TJ', supName:'电装（天津）', status:'1-提交', lt:'50', avg3m:'140', target:'220', avail:'130', bo:'25', maxAge:'18', keyLines:1, g3:'1', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'9', totalQty:'980', openPo:'760', asnPo:'700', delayPo:'210', d30:'120', d60:'90', d90:'0', d90p:'0', note1:'MPL', note2:'需求波动', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR095742', name:'燃油泵总成', latest:'LR095743', wh:'CJV0', abc:'B', supCode:'PIERBURG-NB', supName:'皮尔博格（宁波）', status:'2-审批', lt:'55', avg3m:'75', target:'140', avail:'20', bo:'95', maxAge:'47', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'5', totalQty:'620', openPo:'480', asnPo:'450', delayPo:'80', d30:'50', d60:'30', d90:'0', d90p:'0', note1:'MPL', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', latest:'LR098764', wh:'CJV3', abc:'B', supCode:'VALEO-WL', supName:'法雷奥（温岭）', status:'3-切换', lt:'30', avg3m:'240', target:'360', avail:'300', bo:'12', maxAge:'12', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'7', totalQty:'1,860', openPo:'1,240', asnPo:'1,180', delayPo:'120', d30:'80', d60:'40', d90:'0', d90p:'0', note1:'MPL', note2:'', note3:'', note4:'', note5:'', note6:'' },
+    ];
+    const dsrColumns = [
+      { title:'数据日期', dataIndex:'date', width:105 },
+      { title:'销售组织', dataIndex:'org', width:95 },
+      { title:'配件号', dataIndex:'code', key:'code', width:130 },
+      { title:'配件名称', dataIndex:'name', width:150 },
+      { title:'最新替代件号', dataIndex:'latest', width:125 },
+      { title:'收货仓库', dataIndex:'wh', width:100 },
+      { title:'ABC分类', dataIndex:'abc', width:90 },
+      { title:'供应商代码', dataIndex:'supCode', width:125 },
+      { title:'供应商名称', dataIndex:'supName', width:180 },
+      { title:'SPLEC_STATUS', dataIndex:'status', width:115 },
+      { title:'LT', dataIndex:'lt', width:70, align:'right' },
+      { title:'近3个月销量均值', dataIndex:'avg3m', width:135, align:'right' },
+      { title:'目标库存', dataIndex:'target', width:100, align:'right' },
+      { title:'可用库存', dataIndex:'avail', width:100, align:'right' },
+      { title:'BO', dataIndex:'bo', width:85, align:'right' },
+      { title:'最大BO Age', dataIndex:'maxAge', width:110, align:'right' },
+      { title:'关键缺货行数', dataIndex:'keyLines', key:'key', width:115, align:'right' },
+      { title:'3G Lines', dataIndex:'g3', width:95, align:'right' },
+      { title:'R Lines', dataIndex:'r', width:85, align:'right' },
+      { title:'Region Lines', dataIndex:'region', width:110, align:'right' },
+      { title:'CRC Meeting Lines', dataIndex:'crcMeet', width:135, align:'right' },
+      { title:'CRC 400 Lines', dataIndex:'crc400', width:120, align:'right' },
+      { title:'Total Lines', dataIndex:'totalLines', width:105, align:'right' },
+      { title:'Total Quantity', dataIndex:'totalQty', width:120, align:'right' },
+      { title:'open po', dataIndex:'openPo', width:100, align:'right' },
+      { title:'有ASN的open po', dataIndex:'asnPo', width:145, align:'right' },
+      { title:'延期open po', dataIndex:'delayPo', width:115, align:'right' },
+      { title:'延期30天以内open po', dataIndex:'d30', width:155, align:'right' },
+      { title:'延期31-60天open po', dataIndex:'d60', width:155, align:'right' },
+      { title:'延期61-90天open po', dataIndex:'d90', width:155, align:'right' },
+      { title:'延期大于90天open po', dataIndex:'d90p', width:160, align:'right' },
+      { title:'备注1', dataIndex:'note1', width:90 },
+      { title:'备注2', dataIndex:'note2', width:100 },
+      { title:'备注3', dataIndex:'note3', width:90 },
+      { title:'备注4', dataIndex:'note4', width:90 },
+      { title:'备注5', dataIndex:'note5', width:90 },
+      { title:'备注6', dataIndex:'note6', width:90 },
+    ];
+    const dsrOrgOptions = [{ value:'CJLR', label:'CJLR' }, { value:'JLR', label:'JLR' }, { value:'GLR', label:'GLR' }];
+    const dsrDateOptions = [{ value:'2026-12-04', label:'2026-12-04（最新）' }, { value:'2026-12-03', label:'2026-12-03' }, { value:'2026-12-02', label:'2026-12-02' }];
+    const dsrStatusOptions = [{ value:'1', label:'1-提交' }, { value:'2', label:'2-审批' }, { value:'3', label:'3-切换' }];
+    const dsrYesNoOptions = [{ value:'是', label:'是' }, { value:'否', label:'否' }];
+    function dsrExport(){ msg('已导出 1,286 行国产供应件明细（设计稿示意）', 'success'); }
+    function dsrReset(){ msg('筛选条件已重置', 'success'); }
+    function dsrRowClass(r){ return r.keyLines > 0 ? 'rpt-row-critical' : ''; }
+
+    /* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
+    const ACC_PARTS = [
+      { code:'28105123504', name:'前制动片总成', org:'CJLR', fcst:3860, act:2940 },
+      { code:'02C2P25272', name:'空调滤清器总成', org:'CJLR', fcst:2140, act:1980 },
+      { code:'LR062541', name:'前制动摩擦片', org:'CJLR', fcst:2480, act:2310 },
+      { code:'LR071494', name:'前减振器总成', org:'JLR', fcst:860, act:720 },
+      { code:'LR019883', name:'火花塞（单支）', org:'CJLR', fcst:1920, act:1740 },
+      { code:'LR011123', name:'机油滤清器总成', org:'CJLR', fcst:3120, act:3060 },
+      { code:'LR095742', name:'燃油泵总成', org:'GLR', fcst:1240, act:1010 },
+      { code:'LR014376', name:'发电机传动带', org:'JLR', fcst:480, act:520 },
+      { code:'LR000001', name:'暖风管总成', org:'CJLR', fcst:320, act:250 },
+      { code:'LR098763', name:'雨刮片总成', org:'CJLR', fcst:610, act:540 },
+    ];
+    const ACC_DIM = { Dealer:{ qty:1, err:0 }, Trade:{ qty:1.65, err:5 } };
+    const ACC_VER_FACTOR = {
+      '2026-11-05':0.97, '2026-11-20':1.02, '2026-10-05':1.05, '2026-10-20':0.94, '2026-09-05':1.08,
+      '2026-12-07':0.98, '2026-12-14':1.03, '2026-11-30':1.06, '2026-11-16':0.95,
+    };
+    /* 月度：11 月计算 10 月准确率，10 月预测值取 9 月版本对 10 月的预测 */
+    const ACC_MONTH_VERSIONS = [
+      { month:'2026-10', calc:'2026-11-05', from:'2026-09-05', label:'2026-11-05（11 月计算 · 取 2026-09-05 版预测）' },
+      { month:'2026-10', calc:'2026-11-20', from:'2026-09-05', label:'2026-11-20（11 月重算 · 取 2026-09-05 版预测）' },
+      { month:'2026-09', calc:'2026-10-05', from:'2026-08-05', label:'2026-10-05（10 月计算 · 取 2026-08-05 版预测）' },
+      { month:'2026-09', calc:'2026-10-20', from:'2026-08-05', label:'2026-10-20（10 月重算 · 取 2026-08-05 版预测）' },
+      { month:'2026-08', calc:'2026-09-05', from:'2026-07-05', label:'2026-09-05（9 月计算 · 取 2026-07-05 版预测）' },
+    ];
+    ACC_MONTH_VERSIONS.forEach(v=>{ v.value = v.month + '@' + v.calc; });
+    /* 周度：每周一计算上周准确率，同一统计周支持多个计算版本 */
+    const ACC_WEEK_VERSIONS = [
+      { week:'2026-11-30', calc:'2026-12-07', from:'2026-11-23', label:'2026-12-07（周一计算上周 · 取 2026-11-23 版预测）' },
+      { week:'2026-11-30', calc:'2026-12-14', from:'2026-11-23', label:'2026-12-14（重算 11-30 周 · 取 2026-11-23 版预测）' },
+      { week:'2026-11-23', calc:'2026-11-30', from:'2026-11-16', label:'2026-11-30（周一计算上周 · 取 2026-11-16 版预测）' },
+      { week:'2026-11-23', calc:'2026-12-07', from:'2026-11-16', label:'2026-12-07（重算 11-23 周 · 取 2026-11-16 版预测）' },
+      { week:'2026-11-16', calc:'2026-11-23', from:'2026-11-09', label:'2026-11-23（周一计算上周 · 取 2026-11-09 版预测）' },
+    ];
+    ACC_WEEK_VERSIONS.forEach(v=>{ v.value = v.week + '@' + v.calc; });
+
+    /* 准确率基准：读取全局参数 FORECAST_ACCURACY_BASE（默认 30%） */
+    function accBenchmark(){
+      try{
+        const saved = JSON.parse(localStorage.getItem('cspp-build-global-parameters-v1') || '[]');
+        const row = Array.isArray(saved) ? saved.find(r=>r.code==='FORECAST_ACCURACY_BASE') : null;
+        const n = row ? Number(row.def) : 30;
+        return isFinite(n) && n > 0 && n < 100 ? n : 30;
+      }catch(e){ return 30; }
+    }
+    function accPassLine(){ return 100 - accBenchmark(); }
+    function accNumText(n){ return Number(n).toLocaleString('en-US'); }
+    function accBuildRow(base, meta){
+      const diff = meta.fcst - meta.act;
+      const bias = meta.act ? diff / meta.act * 100 : 0;
+      const mape = Math.abs(bias);
+      const acc = Math.max(0, 100 - mape);
+      return Object.assign({}, meta, {
+        fcst: accNumText(meta.fcst),
+        act: accNumText(meta.act),
+        diff: (diff > 0 ? '+' : (diff < 0 ? '-' : '')) + accNumText(Math.abs(diff)),
+        bias: (bias > 0 ? '+' : '') + bias.toFixed(2) + '%',
+        mape: mape.toFixed(2) + '%',
+        acc: acc.toFixed(2) + '%',
+        accNum: acc,
+      });
+    }
+    function accSummary(rows){
+      const n = rows.length;
+      const pass = rows.filter(r=>r.accNum >= accPassLine()).length;
+      const avg = n ? rows.reduce((s,r)=>s + r.accNum, 0) / n : 0;
+      return { n, pass, fail:n - pass, passPct:n ? pass / n * 100 : 0, failPct:n ? (n - pass) / n * 100 : 0, avg };
+    }
+
+    /* ---------- 月度 ---------- */
+    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-10', calc:'2026-10@2026-11-05', org:undefined, parts:'' });
+    const accMonthStatOptions = [...new Set(ACC_MONTH_VERSIONS.map(v=>v.month))].map(m=>({ value:m, label:m }));
+    const accMonthCalcOptions = computed(()=> ACC_MONTH_VERSIONS.filter(v=>v.month === accMonthFilters.stat).map(v=>({ value:v.value, label:v.label })));
+    const accMonthVersion = computed(()=> ACC_MONTH_VERSIONS.find(v=>v.value === accMonthFilters.calc) || ACC_MONTH_VERSIONS[0]);
+    function accMonthFrom(){ return accMonthVersion.value.from; }
+    const accMonthColumns = [
+      { title:'统计月度', dataIndex:'month', width:100 },
+      { title:'计算日期（版本）', dataIndex:'calc', width:130 },
+      { title:'预测来源版本', dataIndex:'from', width:130 },
+      { title:'配件号', dataIndex:'code', width:140 },
+      { title:'配件名称', dataIndex:'name', width:180 },
+      { title:'销售组织', dataIndex:'org', width:100 },
+      { title:'预测值', dataIndex:'fcst', width:100, align:'right' },
+      { title:'实际值', dataIndex:'act', width:100, align:'right' },
+      { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
+      { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
+      { title:'MAPE', dataIndex:'mape', width:100, align:'right' },
+      { title:'准确率', dataIndex:'acc', key:'acc', width:100, align:'right' },
+      { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
+    ];
+    const accMonthViewRows = computed(()=>{
+      const v = accMonthVersion.value;
+      const dim = ACC_DIM[accMonthFilters.dim] || ACC_DIM.Dealer;
+      const f = ACC_VER_FACTOR[v.calc] || 1;
+      const rows = ACC_PARTS.map(p=>{
+        const act = Math.round(p.act * dim.qty);
+        const fcst = Math.round(p.fcst * dim.qty * f * (1 + dim.err / 100));
+        return accBuildRow(p, { rk:v.value + '|' + p.code, month:v.month, calc:v.calc, from:v.from, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
+      });
+      return rows.filter(r=> (!accMonthFilters.org || r.org === accMonthFilters.org) && (!accMonthFilters.parts || matchBatchQuery(r.code, accMonthFilters.parts)));
+    });
+    const accMonthSummary = computed(()=> accSummary(accMonthViewRows.value));
+    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-10', calc:'2026-10@2026-11-05', org:undefined, parts:'' }); }
+    Vue.watch(()=> accMonthFilters.stat, m=>{ const first = ACC_MONTH_VERSIONS.find(v=>v.month === m); if(first) accMonthFilters.calc = first.value; });
+
+    /* ---------- 周度 ---------- */
+    const ACC_WAREHOUSES = ['CJV2','CJV3','CJDC','CN01'];
+    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-11-30', calc:'2026-11-30@2026-12-07', org:undefined, whs:'', parts:'' });
+    const accWeekStatOptions = [...new Set(ACC_WEEK_VERSIONS.map(v=>v.week))].map(w=>({ value:w, label:w }));
+    const accWeekCalcOptions = computed(()=> ACC_WEEK_VERSIONS.filter(v=>v.week === accWeekFilters.week).map(v=>({ value:v.value, label:v.label })));
+    const accWeekVersion = computed(()=> ACC_WEEK_VERSIONS.find(v=>v.value === accWeekFilters.calc) || ACC_WEEK_VERSIONS[0]);
+    function accWeekFrom(){ return accWeekVersion.value.from; }
+    const accWeekColumns = [
+      { title:'统计周度', dataIndex:'week', width:110 },
+      { title:'计算日期（版本）', dataIndex:'calc', width:130 },
+      { title:'预测来源版本', dataIndex:'from', width:130 },
+      { title:'配件号', dataIndex:'code', width:140 },
+      { title:'配件名称', dataIndex:'name', width:170 },
+      { title:'销售组织', dataIndex:'org', width:100 },
+      { title:'仓库', dataIndex:'wh', width:90 },
+      { title:'分仓ABC', dataIndex:'abc', width:90 },
+      { title:'预测值', dataIndex:'fcst', width:100, align:'right' },
+      { title:'实际值', dataIndex:'act', width:100, align:'right' },
+      { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
+      { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
+      { title:'MAPE', dataIndex:'mape', width:100, align:'right' },
+      { title:'准确率', dataIndex:'acc', key:'acc', width:100, align:'right' },
+      { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
+    ];
+    const accWeekViewRows = computed(()=>{
+      const v = accWeekVersion.value;
+      const dim = ACC_DIM[accWeekFilters.dim] || ACC_DIM.Dealer;
+      const f = ACC_VER_FACTOR[v.calc] || 1;
+      const rows = ACC_PARTS.map((p,i)=>{
+        const wh = ACC_WAREHOUSES[i % ACC_WAREHOUSES.length];
+        const qty = i < 6 ? 0.28 : 0.12;
+        const act = Math.round(p.act * dim.qty * qty);
+        const fcst = Math.round(p.fcst * dim.qty * qty * f * (1 + dim.err / 100));
+        return accBuildRow(p, { rk:v.value + '|' + p.code, week:v.week, calc:v.calc, from:v.from, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
+      });
+      return rows.filter(r=> (!accWeekFilters.org || r.org === accWeekFilters.org)
+        && (!accWeekFilters.whs || matchBatchQuery(r.wh, accWeekFilters.whs))
+        && (!accWeekFilters.parts || matchBatchQuery(r.code, accWeekFilters.parts)));
+    });
+    const accWeekSummary = computed(()=> accSummary(accWeekViewRows.value));
+    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-11-30', calc:'2026-11-30@2026-12-07', org:undefined, whs:'', parts:'' }); }
+    Vue.watch(()=> accWeekFilters.week, w=>{ const first = ACC_WEEK_VERSIONS.find(v=>v.week === w); if(first) accWeekFilters.calc = first.value; });
+
+    function rptAccColor(v){ const n = parseFloat(v); return n >= 80 ? '#389e0d' : (n >= 75 ? '#d48806' : '#cf1322'); }
+    function accExport(name){ msg('已导出「' + name + '」明细（设计稿示意）', 'success'); }
 
     /* ---- ECharts 图表（按需初始化 / 销毁） ---- */
     function svcTrendOption(){
@@ -13670,6 +14254,7 @@ const app = createApp({
       { code:'PURCHASE_PLAN_MAX_QTY', desc:'采购计划推荐数量上限', def:'30000', remark:'用于判断采购计划推荐数量是否超限', editor:'王芳', time:'2026-09-24 18:40' },
       { code:'FORECAST_SEASONALITY_SWITCH', desc:'常规预测季节性因子开关', def:'ON', remark:'控制常规预测是否启用季节性因子修正', editor:'王芳', time:'2026-09-18 09:12' },
       { code:'SVC_LEVEL_TARGET', desc:'服务水平目标值（%）', def:'95', remark:'服务水平报表与缺货统计的目标值口径', editor:'李强', time:'2026-09-15 14:26' },
+      { code:'FORECAST_ACCURACY_BASE', desc:'预测准确率偏差基准（%）', def:'30', remark:'月度/周度预测准确率报表的达标基准，30 表示允许偏差 30%（合格线为准确率 ≥ 70%）', editor:'系统初始化', time:'2026-12-09 09:00' },
       { code:'BACKTEST_ANO_THRESHOLD', desc:'回测异常判定偏差阈值（%）', def:'30', remark:'bias 偏差超过该阈值判定为异常条目', editor:'陈晨', time:'2026-09-10 16:40' },
       { code:'SAFETY_STOCK_DAYS', desc:'安全库存覆盖天数', def:'45', remark:'库存策略计算中安全库存的默认覆盖天数', editor:'张明', time:'2026-09-02 11:05' },
       { code:'SUPPLIER_LEADTIME_DEFAULT', desc:'默认采购提前期（天）', def:'120', remark:'主数据缺失提前期时的默认取值，长周期件常用', editor:'赵磊', time:'2026-08-28 10:22' },
@@ -13825,7 +14410,7 @@ const app = createApp({
       fcLongLogOpen, fcLongLogRows, fcLongLogTitle, fcLongOpenLog, fcLongLog,
       fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreDesc,
       fcPreGenCols, fcPreGenRows, fcPreGenRowClass,
-      genEditOpen, genEditRow, genImportOpen, genTagColor,
+      genEditOpen, genEditRow, genEditTarget, matExtOpenAdd, genImportOpen, genTagColor,
       psSaveGenEdit,
       genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels, fcExportWhModels, fcExportAllLongModels,
       planKeyword, planAllExpanded, planExpandedKeys, planSelectedKeys, planSel, planTreeData, planFlatNodes, onPlanNodeClick, onPlanToggle, planToggleExpand,
@@ -13860,6 +14445,12 @@ const app = createApp({
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
+      dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
+      dsrExport, dsrReset, dsrRowClass,
+      accMonthFilters, accMonthStatOptions, accMonthCalcOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthFrom,
+      accWeekFilters, accWeekStatOptions, accWeekCalcOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekFrom,
+      accBenchmark, accPassLine,
+      rptAccColor, accExport,
       svcDir, svcBrandTab, svcFlip, svcSelectBrand,
       fcSteps, fcStep, fcStepTitle, fcStepDesc, fcStepTip, fcRefRows, fcRefPage, fcRefPaged, fcRefColumns,
       fcRefModal, fcOpenRefModal, fcSaveRef, fcDelRef, fcImportOpen, fcDoImport,
