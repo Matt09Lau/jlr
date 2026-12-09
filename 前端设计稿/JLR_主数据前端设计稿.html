@@ -4348,7 +4348,7 @@ mark {
               <span class="svc-page-title">月度预测准确率</span>
               <a-radio-group v-model:value="accMonthFilters.dim" size="small" style="margin-left:12px">
                 <a-radio-button value="Dealer">Dealer</a-radio-button>
-                <a-radio-button value="Trade">Trade</a-radio-button>
+                <a-radio-button value="Trader">Trader</a-radio-button>
               </a-radio-group>
               <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
               <div style="margin-left:auto">
@@ -4429,7 +4429,7 @@ mark {
               <span class="svc-page-title">周度预测准确率</span>
               <a-radio-group v-model:value="accWeekFilters.dim" size="small" style="margin-left:12px">
                 <a-radio-button value="Dealer">Dealer</a-radio-button>
-                <a-radio-button value="Trade">Trade</a-radio-button>
+                <a-radio-button value="Trader">Trader</a-radio-button>
               </a-radio-group>
               <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
               <div style="margin-left:auto">
@@ -12384,7 +12384,7 @@ const app = createApp({
       { code:'LR000001', name:'暖风管总成', org:'CJLR', fcst:320, act:250 },
       { code:'LR098763', name:'雨刮片总成', org:'CJLR', fcst:610, act:540 },
     ];
-    const ACC_DIM = { Dealer:{ qty:1, err:0 }, Trade:{ qty:1.65, err:5 } };
+    const ACC_DIM = { Dealer:{ qty:1, err:0 }, Trader:{ qty:1.65, err:5 } };
     /* 预测版本：统计月度 2026-10 对应 9 月的 4 个预测版本（其余月份同理取上一月 4 个版本） */
     const ACC_MONTH_VERSIONS = [];
     [['2026-10','09',[1.06,1.03,0.99,0.97]], ['2026-09','08',[1.05,1.01,0.98,0.96]], ['2026-08','07',[1.07,1.04,1.00,0.95]]].forEach(function(cfg){
