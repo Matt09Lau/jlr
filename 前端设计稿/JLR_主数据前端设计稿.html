@@ -4283,7 +4283,14 @@ mark {
                     <span style="font-weight:600">过去 26 个版本 + 当前版本的风险等级变化</span>
                     <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 26 个版本按实际展示；超过只展示最近 26 个</span>
                   </div>
-                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}"/>
+                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}">
+                    <template #bodyCell="{ column, record }">
+                      <template v-if="column.key==='level'">
+                        <a-tag v-if="record.lv" :color="atbRiskMeta[record.lv].color">{{ record.level }}</a-tag>
+                        <span v-else style="font-weight:600">{{ record.level }}</span>
+                      </template>
+                    </template>
+                  </a-table>
                 </section>
               </a-tab-pane>
             </a-tabs>
@@ -4353,7 +4360,7 @@ mark {
               <div class="filter-row">
                 <div class="filter-items">
                   <div class="f-item"><span class="f-label">统计月度</span><a-select v-model:value="accMonthFilters.stat" style="width:130px" :options="accMonthStatOptions"/></div>
-                  <div class="f-item"><span class="f-label">计算日期（版本）</span><a-select v-model:value="accMonthFilters.calc" style="width:360px" :options="accMonthCalcOptions"/></div>
+                  <div class="f-item"><span class="f-label">预测版本</span><a-select v-model:value="accMonthFilters.version" style="width:240px" :options="accMonthVersionOptions"/></div>
                   <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accMonthFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
                   <div class="f-item">
                     <span class="f-label">配件号</span>
@@ -4395,7 +4402,7 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">月度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 统计月度（不分仓）· 共 {{ accMonthViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 预测值取 {{ accMonthFrom() }} 版本对 {{ accMonthFilters.stat }} 的预测</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 实际值 vs {{ accMonthFilters.version }} 预测版本</span>
               </div>
               <a-table size="small" bordered :columns="accMonthColumns" :data-source="accMonthViewRows" :pagination="false" row-key="rk" :scroll="{x:1680}">
                 <template #bodyCell="{column,record}">
@@ -4434,7 +4441,7 @@ mark {
               <div class="filter-row">
                 <div class="filter-items">
                   <div class="f-item"><span class="f-label">统计周度</span><a-select v-model:value="accWeekFilters.week" style="width:130px" :options="accWeekStatOptions"/></div>
-                  <div class="f-item"><span class="f-label">计算日期（版本）</span><a-select v-model:value="accWeekFilters.calc" style="width:300px" :options="accWeekCalcOptions"/></div>
+                  <div class="f-item"><span class="f-label">预测版本</span><a-select v-model:value="accWeekFilters.version" style="width:240px" :options="accWeekVersionOptions"/></div>
                   <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="accWeekFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
                   <div class="f-item">
                     <span class="f-label">仓库编码</span>
@@ -4482,7 +4489,7 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">周度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 仓库 · 共 {{ accWeekViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 预测值取 {{ accWeekFrom() }} 版本对 {{ accWeekFilters.week }} 的预测</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 实际值 vs {{ accWeekFilters.version }} 预测版本</span>
               </div>
               <a-table size="small" bordered :columns="accWeekColumns" :data-source="accWeekViewRows" :pagination="false" row-key="rk" :scroll="{x:1800}">
                 <template #bodyCell="{column,record}">
@@ -5676,9 +5683,6 @@ mark {
           <a-row :gutter="16">
             <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
-            <a-col :span="12"><a-form-item label="一次性买断批次"><a-input v-model:value="genEditRow.atb_batch" :maxlength="50" placeholder="如 JA EOP / LR EOP / SHMC / P4 EOP" allow-clear/></a-form-item></a-col>
-            <a-col :span="12"><a-form-item label="有效ATB"><a-select v-model:value="genEditRow.valid_atb" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
-            <a-col :span="24"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Action"><a-textarea v-model:value="genEditRow.action_text" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="当前采取的处理动作"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Follow-ups"><a-textarea v-model:value="genEditRow.followups" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="后续跟进事项"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="1 国产补单记录"><a-textarea v-model:value="genEditRow.refill_record" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="国产补单相关记录"/></a-form-item></a-col>
@@ -5718,8 +5722,8 @@ mark {
         message="导入范围：人工调整可采购件"
         :description="'模板字段：配件号、人工调整可采购件。配件号须已存在于替代链；人工调整可采购件须存在于配件主数据，留空表示清除人工覆盖。不存在于配件主数据的行按失败返回，不写入。'"/>
       <a-alert v-if="activeMenu==='mat-ext'" style="margin-bottom:12px;" type="info" show-icon
-        message="导入范围：配件扩展属性（按配件号唯一）"
-        :description="'模板字段：配件号 + 11 个人工维护字段 + 10 个备用字段。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
+        message="导入范围：报表扩展信息（按配件号唯一）"
+        :description="'模板字段：配件号 + 8 个人工维护字段 + 10 个备用字段（一次性买断批次 / 有效ATB / Runout Qualification 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
       <a-upload-dragger :before-upload="()=>false" multiple>
         <p class="ant-upload-drag-icon" style="font-size:40px;margin:10px 0;">⇪</p>
         <p class="ant-upload-text">将文件拖到此处，或点击选择 Excel / CSV 文件</p>
@@ -6388,18 +6392,16 @@ const matMasterDef = {
   ],
   data: matData,
 };
-/* 配件扩展属性：独立维护页面（按配件号），11 个人工字段 + 10 个预留字段 */
+/* 报表扩展信息：独立维护页面（按配件号），8 个人工字段 + 10 个预留字段（批次/有效ATB/RQ 在配件扩展属性维护） */
 const matExtColumns = [
   {title:'配件号', key:'material_code', dataIndex:'material_code', width:130, fixed:'left'},
-  ...matManualColumns.map(c=>({...c})),
+  ...matManualColumns.filter(c=>!['atb_batch','valid_atb','runout_qualification'].includes(c.key)).map(c=>({...c})),
   ...Array.from({length:10},(_,k)=>({title:'备用字段'+(k+1), key:'ext_'+(k+1), dataIndex:'ext_'+(k+1), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
   {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165},
   {title:'操作', key:'action', width:90, fixed:'right'},
 ];
 const matExtFilters = [
   {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
-  {key:'batch', label:'一次性买断批次', type:'select', field:'atb_batch', options:['JA EOP','LR EOP','SHMC','P4 EOP'].map(v=>({value:v,label:v}))},
-  {key:'validatb', label:'有效ATB', type:'select', field:'valid_atb', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
 ];
 const whMasterDef = {
   isExtension:false, editable:false, detailTitle:'仓库', idField:'warehouse_code', scrollX:1060,
@@ -8017,7 +8019,7 @@ const partGroupDef = {
 
 const pageDefs = {
   'mat-master': matMasterDef,
-  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, detailTitle:'配件扩展属性', columns: matExtColumns, filters: matExtFilters, scrollX:3700 }),
+  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, detailTitle:'报表扩展信息', columns: matExtColumns, filters: matExtFilters, scrollX:3700 }),
   'wh-master': whMasterDef,
   'dealer-ext': dealerExtDef,
   'supplier': supplierDef,
@@ -8134,7 +8136,7 @@ const app = createApp({
     const menus = [
       { type:'group', key:'base', title:'基础数据管理' },
       { type:'item', key:'mat-master', parent:'base', title:'配件主数据', icon:'📄' },
-      { type:'item', key:'mat-ext', parent:'base', title:'配件扩展属性', icon:'🏷' },
+      { type:'item', key:'mat-ext', parent:'base', title:'报表扩展信息', icon:'🏷' },
       { type:'item', key:'wh-abc', parent:'base', title:'备货规则', icon:'📦' },
       { type:'item', key:'wh-master', parent:'base', title:'仓库主数据', icon:'🏭' },
       { type:'item', key:'dealer', parent:'base', title:'经销商主数据', icon:'🏬' },
@@ -10631,8 +10633,7 @@ const app = createApp({
     }
     function matExtOpenAdd(){
       genEditTarget.value = null;
-      const row = { material_code:'', material_name:'', atb_batch:'', valid_atb:undefined,
-        runout_qualification:'', action_text:'', followups:'', refill_record:'', order_control:'',
+      const row = { material_code:'', material_name:'', action_text:'', followups:'', refill_record:'', order_control:'',
         root_cause:'', to_import:undefined, alternative:'', price_adjust:'', sync_data_time:'' };
       for(let k=1;k<=10;k++) row['ext_'+k]='';
       genEditRow.value = Vue.reactive(row);
@@ -12147,11 +12148,11 @@ const app = createApp({
     ];
     const atbTab = ref('detail');
     const atbRiskMeta = {
-      'nr_replaced':{ label:'无供应风险，被替代或取消', color:'geekblue' },
-      'nr_strategy':{ label:'无供应风险，供应策略变化', color:'blue' },
+      'nr_replaced':{ label:'无供应风险，被替代或取消', color:'cyan' },
+      'nr_strategy':{ label:'无供应风险，供应策略变化', color:'cyan' },
       'nr_slow':{ label:'无供应风险，呆滞风险', color:'gold' },
       'nr_met':{ label:'无供应风险，库存满足预测', color:'cyan' },
-      'nr_atb':{ label:'无供应风险，ATB 建储未完', color:'purple' },
+      'nr_atb':{ label:'无供应风险，ATB 建储未完', color:'cyan' },
       'high':{ label:'供应风险high', color:'red' },
       'medium':{ label:'供应风险medium', color:'orange' },
       'low':{ label:'供应风险low', color:'green' },
@@ -12214,12 +12215,13 @@ const app = createApp({
     const atbTrendRows = computed(()=>{
       const cur = {};
       atbReportRows.forEach(r=>{ cur[r.risk]=(cur[r.risk]||0)+1; });
-      /* 演示：历史版本按风险等级生成稳定的模拟数量 */
-      const levelBase = { nr_replaced:2, nr_strategy:3, nr_slow:4, nr_met:6, nr_atb:5, high:3, medium:5, low:9 };
+      /* 风险趋势仅展示 4 个等级 + 汇总 */
+      const trendLevels = ['nr_slow','high','medium','low'];
+      const levelBase = { nr_slow:4, high:3, medium:5, low:9 };
       const versions = atbTrendVersions.length;
-      const rows = atbRiskList.map((lv,li)=>{
+      const rows = trendLevels.map((lv,li)=>{
         const base = levelBase[lv]||1;
-        const o = { level: atbRiskMeta[lv].label };
+        const o = { lv, level: atbRiskMeta[lv].label };
         for(let i=0;i<versions-1;i++){ o['v'+i] = Math.max(0, base + ((i*3+li*2)%5) - 2); }
         o['v'+(versions-1)] = cur[lv]||0;
         return o;
@@ -12383,28 +12385,23 @@ const app = createApp({
       { code:'LR098763', name:'雨刮片总成', org:'CJLR', fcst:610, act:540 },
     ];
     const ACC_DIM = { Dealer:{ qty:1, err:0 }, Trade:{ qty:1.65, err:5 } };
-    const ACC_VER_FACTOR = {
-      '2026-11-05':0.97, '2026-11-20':1.02, '2026-10-05':1.05, '2026-10-20':0.94, '2026-09-05':1.08,
-      '2026-12-07':0.98, '2026-12-14':1.03, '2026-11-30':1.06, '2026-11-16':0.95,
-    };
-    /* 月度：11 月计算 10 月准确率，10 月预测值取 9 月版本对 10 月的预测 */
-    const ACC_MONTH_VERSIONS = [
-      { month:'2026-10', calc:'2026-11-05', from:'2026-09-05', label:'2026-11-05（11 月计算 · 取 2026-09-05 版预测）' },
-      { month:'2026-10', calc:'2026-11-20', from:'2026-09-05', label:'2026-11-20（11 月重算 · 取 2026-09-05 版预测）' },
-      { month:'2026-09', calc:'2026-10-05', from:'2026-08-05', label:'2026-10-05（10 月计算 · 取 2026-08-05 版预测）' },
-      { month:'2026-09', calc:'2026-10-20', from:'2026-08-05', label:'2026-10-20（10 月重算 · 取 2026-08-05 版预测）' },
-      { month:'2026-08', calc:'2026-09-05', from:'2026-07-05', label:'2026-09-05（9 月计算 · 取 2026-07-05 版预测）' },
-    ];
-    ACC_MONTH_VERSIONS.forEach(v=>{ v.value = v.month + '@' + v.calc; });
-    /* 周度：每周一计算上周准确率，同一统计周支持多个计算版本 */
-    const ACC_WEEK_VERSIONS = [
-      { week:'2026-11-30', calc:'2026-12-07', from:'2026-11-23', label:'2026-12-07（周一计算上周 · 取 2026-11-23 版预测）' },
-      { week:'2026-11-30', calc:'2026-12-14', from:'2026-11-23', label:'2026-12-14（重算 11-30 周 · 取 2026-11-23 版预测）' },
-      { week:'2026-11-23', calc:'2026-11-30', from:'2026-11-16', label:'2026-11-30（周一计算上周 · 取 2026-11-16 版预测）' },
-      { week:'2026-11-23', calc:'2026-12-07', from:'2026-11-16', label:'2026-12-07（重算 11-23 周 · 取 2026-11-16 版预测）' },
-      { week:'2026-11-16', calc:'2026-11-23', from:'2026-11-09', label:'2026-11-23（周一计算上周 · 取 2026-11-09 版预测）' },
-    ];
-    ACC_WEEK_VERSIONS.forEach(v=>{ v.value = v.week + '@' + v.calc; });
+    /* 预测版本：统计月度 2026-10 对应 9 月的 4 个预测版本（其余月份同理取上一月 4 个版本） */
+    const ACC_MONTH_VERSIONS = [];
+    [['2026-10','09',[1.06,1.03,0.99,0.97]], ['2026-09','08',[1.05,1.01,0.98,0.96]], ['2026-08','07',[1.07,1.04,1.00,0.95]]].forEach(function(cfg){
+      const month = cfg[0], mm = cfg[1], factors = cfg[2];
+      ['07','14','21','28'].forEach(function(dd, i){
+        const v = month.slice(0,4) + '-' + mm + '-' + dd;
+        ACC_MONTH_VERSIONS.push({ month, value:month + '@' + v, version:v, label:v + '（' + Number(mm) + ' 月第 ' + (i+1) + ' 版）', factor:factors[i] });
+      });
+    });
+    /* 周度：同一统计周按预测版本回溯，版本范围同样取上一月内的 4 个版本 */
+    const ACC_WEEK_VERSIONS = [];
+    [['2026-11-30',['2026-11-02','2026-11-09','2026-11-16','2026-11-23']],
+     ['2026-11-23',['2026-10-26','2026-11-02','2026-11-09','2026-11-16']]].forEach(function(cfg){
+      cfg[1].forEach(function(v,i){
+        ACC_WEEK_VERSIONS.push({ week:cfg[0], value:cfg[0] + '@' + v, version:v, label:v + '（第 ' + (i+1) + ' 版）', factor:[1.06,1.03,0.99,0.96][i] });
+      });
+    });
 
     /* 准确率基准：读取全局参数 FORECAST_ACCURACY_BASE（默认 30%） */
     function accBenchmark(){
@@ -12440,15 +12437,14 @@ const app = createApp({
     }
 
     /* ---------- 月度 ---------- */
-    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-10', calc:'2026-10@2026-11-05', org:undefined, parts:'' });
+    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-10', version:'2026-09-07', org:undefined, parts:'' });
     const accMonthStatOptions = [...new Set(ACC_MONTH_VERSIONS.map(v=>v.month))].map(m=>({ value:m, label:m }));
-    const accMonthCalcOptions = computed(()=> ACC_MONTH_VERSIONS.filter(v=>v.month === accMonthFilters.stat).map(v=>({ value:v.value, label:v.label })));
-    const accMonthVersion = computed(()=> ACC_MONTH_VERSIONS.find(v=>v.value === accMonthFilters.calc) || ACC_MONTH_VERSIONS[0]);
-    function accMonthFrom(){ return accMonthVersion.value.from; }
+    const accMonthVersionOptions = computed(()=> ACC_MONTH_VERSIONS.filter(v=>v.month === accMonthFilters.stat).map(v=>({ value:v.version, label:v.label })));
+    const accMonthVersion = computed(()=> ACC_MONTH_VERSIONS.find(v=>v.month === accMonthFilters.stat && v.version === accMonthFilters.version) || ACC_MONTH_VERSIONS[0]);
+    function accMonthFrom(){ return accMonthFilters.version; }
     const accMonthColumns = [
       { title:'统计月度', dataIndex:'month', width:100 },
-      { title:'计算日期（版本）', dataIndex:'calc', width:130 },
-      { title:'预测来源版本', dataIndex:'from', width:130 },
+      { title:'预测版本', dataIndex:'version', width:150 },
       { title:'配件号', dataIndex:'code', width:140 },
       { title:'配件名称', dataIndex:'name', width:180 },
       { title:'销售组织', dataIndex:'org', width:100 },
@@ -12463,29 +12459,28 @@ const app = createApp({
     const accMonthViewRows = computed(()=>{
       const v = accMonthVersion.value;
       const dim = ACC_DIM[accMonthFilters.dim] || ACC_DIM.Dealer;
-      const f = ACC_VER_FACTOR[v.calc] || 1;
+      const f = v.factor;
       const rows = ACC_PARTS.map(p=>{
         const act = Math.round(p.act * dim.qty);
         const fcst = Math.round(p.fcst * dim.qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:v.value + '|' + p.code, month:v.month, calc:v.calc, from:v.from, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
+        return accBuildRow(p, { rk:v.value + '|' + p.code, month:v.month, version:v.version, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
       });
       return rows.filter(r=> (!accMonthFilters.org || r.org === accMonthFilters.org) && (!accMonthFilters.parts || matchBatchQuery(r.code, accMonthFilters.parts)));
     });
     const accMonthSummary = computed(()=> accSummary(accMonthViewRows.value));
-    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-10', calc:'2026-10@2026-11-05', org:undefined, parts:'' }); }
-    Vue.watch(()=> accMonthFilters.stat, m=>{ const first = ACC_MONTH_VERSIONS.find(v=>v.month === m); if(first) accMonthFilters.calc = first.value; });
+    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-10', version:'2026-09-07', org:undefined, parts:'' }); }
+    Vue.watch(()=> accMonthFilters.stat, m=>{ const first = ACC_MONTH_VERSIONS.find(v=>v.month === m); if(first) accMonthFilters.version = first.version; });
 
     /* ---------- 周度 ---------- */
     const ACC_WAREHOUSES = ['CJV2','CJV3','CJDC','CN01'];
-    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-11-30', calc:'2026-11-30@2026-12-07', org:undefined, whs:'', parts:'' });
+    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-11-30', version:'2026-11-02', org:undefined, whs:'', parts:'' });
     const accWeekStatOptions = [...new Set(ACC_WEEK_VERSIONS.map(v=>v.week))].map(w=>({ value:w, label:w }));
-    const accWeekCalcOptions = computed(()=> ACC_WEEK_VERSIONS.filter(v=>v.week === accWeekFilters.week).map(v=>({ value:v.value, label:v.label })));
-    const accWeekVersion = computed(()=> ACC_WEEK_VERSIONS.find(v=>v.value === accWeekFilters.calc) || ACC_WEEK_VERSIONS[0]);
-    function accWeekFrom(){ return accWeekVersion.value.from; }
+    const accWeekVersionOptions = computed(()=> ACC_WEEK_VERSIONS.filter(v=>v.week === accWeekFilters.week).map(v=>({ value:v.version, label:v.label })));
+    const accWeekVersion = computed(()=> ACC_WEEK_VERSIONS.find(v=>v.week === accWeekFilters.week && v.version === accWeekFilters.version) || ACC_WEEK_VERSIONS[0]);
+    function accWeekFrom(){ return accWeekFilters.version; }
     const accWeekColumns = [
       { title:'统计周度', dataIndex:'week', width:110 },
-      { title:'计算日期（版本）', dataIndex:'calc', width:130 },
-      { title:'预测来源版本', dataIndex:'from', width:130 },
+      { title:'预测版本', dataIndex:'version', width:150 },
       { title:'配件号', dataIndex:'code', width:140 },
       { title:'配件名称', dataIndex:'name', width:170 },
       { title:'销售组织', dataIndex:'org', width:100 },
@@ -12502,21 +12497,21 @@ const app = createApp({
     const accWeekViewRows = computed(()=>{
       const v = accWeekVersion.value;
       const dim = ACC_DIM[accWeekFilters.dim] || ACC_DIM.Dealer;
-      const f = ACC_VER_FACTOR[v.calc] || 1;
+      const f = v.factor;
       const rows = ACC_PARTS.map((p,i)=>{
         const wh = ACC_WAREHOUSES[i % ACC_WAREHOUSES.length];
         const qty = i < 6 ? 0.28 : 0.12;
         const act = Math.round(p.act * dim.qty * qty);
         const fcst = Math.round(p.fcst * dim.qty * qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:v.value + '|' + p.code, week:v.week, calc:v.calc, from:v.from, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
+        return accBuildRow(p, { rk:v.value + '|' + p.code, week:v.week, version:v.version, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
       });
       return rows.filter(r=> (!accWeekFilters.org || r.org === accWeekFilters.org)
         && (!accWeekFilters.whs || matchBatchQuery(r.wh, accWeekFilters.whs))
         && (!accWeekFilters.parts || matchBatchQuery(r.code, accWeekFilters.parts)));
     });
     const accWeekSummary = computed(()=> accSummary(accWeekViewRows.value));
-    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-11-30', calc:'2026-11-30@2026-12-07', org:undefined, whs:'', parts:'' }); }
-    Vue.watch(()=> accWeekFilters.week, w=>{ const first = ACC_WEEK_VERSIONS.find(v=>v.week === w); if(first) accWeekFilters.calc = first.value; });
+    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-11-30', version:'2026-11-02', org:undefined, whs:'', parts:'' }); }
+    Vue.watch(()=> accWeekFilters.week, w=>{ const first = ACC_WEEK_VERSIONS.find(v=>v.week === w); if(first) accWeekFilters.version = first.version; });
 
     function rptAccColor(v){ const n = parseFloat(v); return n >= 80 ? '#389e0d' : (n >= 75 ? '#d48806' : '#cf1322'); }
     function accExport(name){ msg('已导出「' + name + '」明细（设计稿示意）', 'success'); }
@@ -14447,8 +14442,8 @@ const app = createApp({
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
       dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
-      accMonthFilters, accMonthStatOptions, accMonthCalcOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthFrom,
-      accWeekFilters, accWeekStatOptions, accWeekCalcOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekFrom,
+      accMonthFilters, accMonthStatOptions, accMonthVersionOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthFrom,
+      accWeekFilters, accWeekStatOptions, accWeekVersionOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekFrom,
       accBenchmark, accPassLine,
       rptAccColor, accExport,
       svcDir, svcBrandTab, svcFlip, svcSelectBrand,
