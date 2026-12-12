@@ -1623,6 +1623,8 @@ def check_eop9_buyout():
         "cols.push({ title:fcBuyoutYears[k]+'年'",
         "计划当年 ~ 停产年+9",
         "// 买断区间＝计划生成当年 ~ 停产年+9",
+        "if (rec.part_code === 'JX9A5K019AB') { rec.stopped = '是'; rec.eop_year = 2020; }",
+        "if(ki > poAtbBuyoutToIdx(r.eop_year)) return;",
     ]
     stale = [
         "Number(eopYear) + 10",

@@ -5355,6 +5355,8 @@ for(let i=0;i<26;i++){
     vehicle:pick(fcVehicles), stopped:rnd()<0.55?'是':'否', abc:pick(fcABCs),
     y1:bo[0], y2:bo[1], y3:bo[2], y4:bo[3], y5:bo[4], y6:bo[5], y7:bo[6], y8:bo[7], y9:bo[8], y10:bo[9] };
   rec.eop_year = fcEopYear(rec.part_code, rec.stopped);
+  // 演示样例：发动机机油 5W-20 取已停产件，停产 2020 → 买断区间 2026~2029
+  if (rec.part_code === 'JX9A5K019AB') { rec.stopped = '是'; rec.eop_year = 2020; }
   fcBuyoutData.push(rec);
 }
 
@@ -11514,9 +11516,12 @@ const app = createApp({
       const rows = fcAllTimeSelRowsRaw.value;
       const t = { id:'__AT_TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件', eop_year:'', buyout_interval:'' };
       let grand = 0;
-      fcLongKeys.forEach(function(k){
+      fcLongKeys.forEach(function(k, ki){
         let s = 0, cnt = 0;
-        rows.forEach(function(r){ const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; } });
+        rows.forEach(function(r){
+          if(ki > poAtbBuyoutToIdx(r.eop_year)) return;
+          const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; }
+        });
         t[k] = cnt ? Math.round(s * 100) / 100 : '—';
         grand += s;
       });
