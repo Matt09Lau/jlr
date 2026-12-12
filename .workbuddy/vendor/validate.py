@@ -1017,7 +1017,7 @@ def check_fc_long_adjusted_flag():
 
 def check_po_atb_buyout():
     """All Time Buy 计划：新增「停产时间（精确到年）」与「买断区间」列。
-    买断区间＝计划首年 ~ 停产年后第 10 年（停产后须保障 10 年配件供应），超出 10 年预测末年按末年封顶；
+    买断区间＝计划生成当年 ~ 停产年+9（最长 10 年），早于当年的按当年、超过当年+9 的按末年封顶；
     全生命周期累计需求 = 买断区间内需求合计（区间外年份不计入），生成弹窗与结果覆盖周期按配件区间输出。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
@@ -1025,8 +1025,8 @@ def check_po_atb_buyout():
         "const FC_EOP_YEARS_STOPPED = [2020,2021,2023,2025,2026];",
         "function fcEopYear(partCode, stopped){",
         "rec.eop_year = fcEopYear(rec.part_code, rec.stopped);",
-        "const PO_ATB_START_Y = Number(fcLongFctYears[0]);",
-        "const PO_ATB_END_Y = Number(fcLongFctYears[fcLongFctYears.length - 1]);",
+        "const PO_ATB_START_Y = FC_BUYOUT_START_Y;",
+        "const PO_ATB_END_Y = FC_BUYOUT_END_Y;",
         "function poAtbBuyoutToYear(eopYear){",
         "function poAtbBuyoutToIdx(eopYear){ return poAtbBuyoutToYear(eopYear) - PO_ATB_START_Y; }",
         "function poAtbBuyoutInterval(eopYear){ return PO_ATB_START_Y + '~' + poAtbBuyoutToYear(eopYear); }",
@@ -1040,7 +1040,7 @@ def check_po_atb_buyout():
         "row[k] = '—'",
         "period:r.buyout_interval",
         "各年预测需求按配件维度按列展示，末列为买断区间合计",
-        "All Time Buy 为一次性买断各配件买断区间（计划首年 ~ 停产年后第 10 年）内的全部预测需求",
+        "All Time Buy 为一次性买断各配件买断区间（计划当年 ~ 停产年+9）内的全部预测需求",
     ]
     stale = [
         "buy_period:'2027~2036'",
@@ -1579,7 +1579,7 @@ def check_atb_year_detail():
         "const diff = Math.max(0, plan - net);",
         "for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;",
         "toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,",
-        "}, yearCells, polTrend(src, toIdx)));",
+        "}, yearCells, polTrend(src, toIdx, fcBuyoutYears)));",
         # 列表年份列：第 X 年预测值（不是自然年份、也不是分摊后的计划值）
         "...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:136, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),",
         # 列表年份值：原始预测值，区间外同样有值（不置占位符）
@@ -1606,6 +1606,36 @@ def check_atb_year_detail():
     ok = (not miss) and (not bad)
     detail = f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:40] for m in miss]}" if miss else "") + (f" 残留旧口径={bad}" if bad else "")
     return {"key": "ATB-逐年预测与计算详情", "ok": ok, "msg": detail}
+
+
+def check_eop9_buyout():
+    """买断区间口径：计划生成当年 ~ 停产年+9（最长 10 年），All Time Buy 与预计划 EOP 共用。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "const FC_BUYOUT_START_Y = FC_CUR_YEAR;",
+        "const FC_BUYOUT_END_Y = FC_CUR_YEAR + 9;",
+        "const fcBuyoutYears = Array.from({length:10},(_,k)=>String(FC_BUYOUT_START_Y+k));",
+        "const PO_ATB_START_Y = FC_BUYOUT_START_Y;",
+        "const PO_ATB_END_Y = FC_BUYOUT_END_Y;",
+        "return Math.min(PO_ATB_END_Y, Math.max(PO_ATB_START_Y, Number(eopYear) + 9));",
+        "polTrend(src, toIdx, fcBuyoutYears)",
+        "fcBuyoutYears.forEach(function(y){",
+        "cols.push({ title:fcBuyoutYears[k]+'年'",
+        "计划当年 ~ 停产年+9",
+        "// 买断区间＝计划生成当年 ~ 停产年+9",
+    ]
+    stale = [
+        "Number(eopYear) + 10",
+        "title:fcLongFctYears[k]+'年'",
+        "计划首年 ~ 停产年后第 10 年",
+        "fcLongFctYears.forEach(function(y){\n        cols.push({ title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:68",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "买断区间当年~EOP+9", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={miss}" if miss else "")
+                   + (f" 残留={bad}" if bad else "")}
 
 
 def check_fc_adjust_reason():
@@ -2958,6 +2988,10 @@ def main():
         r = check_po_atb_buyout()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-atb-停产时间与买断区间 {r['msg']}")
+    if only in (None, 'eop9-buyout', 'po-atb-buyout', 'pre-plan-mode', 'po-atb', 'po-plan', 'po'):
+        r = check_eop9_buyout()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] 买断区间-当年~EOP+9 {r['msg']}")
     if only in (None, 'pre-plan-mode', 'po-preplan', 'preplan', 'po-plan'):
         r = check_pre_plan_mode()
         all_ok = all_ok and r["ok"]
