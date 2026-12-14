@@ -4350,7 +4350,7 @@ mark {
                 <a-radio-button value="Dealer">Dealer</a-radio-button>
                 <a-radio-button value="Trader">Trader</a-radio-button>
               </a-radio-group>
-              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
+              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark('month') }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine('month').toFixed(2) }}% · 统计下限：实际值 ≥ {{ accStatMin('month') }}</span>
               <div style="margin-left:auto">
                 <a-button type="primary" @click="accExport('月度预测准确率')">⬇ 导出</a-button>
               </div>
@@ -4367,6 +4367,7 @@ mark {
                       批量录入<span v-if="batchCount(accMonthFilters,'parts')">（{{ batchCount(accMonthFilters,'parts') }}）</span>
                     </a-button>
                   </div>
+                  <div class="f-item"><span class="f-label">基准判定</span><a-select v-model:value="accMonthFilters.bench" style="width:130px" :options="accBenchOptions"/></div>
                 </div>
                 <div class="filter-actions">
                   <a-button @click="accMonthReset">重置</a-button>
@@ -4378,22 +4379,20 @@ mark {
               <div style="flex:1">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">统计零件数</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4">{{ accMonthSummary.n }}</div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">{{ accMonthFilters.dim }} · {{ accMonthFilters.stat }}</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率在基准范围内</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4;color:#389e0d">{{ accMonthSummary.pass }} <span style="font-size:14px">{{ accMonthSummary.passPct.toFixed(2) }}%</span></div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine().toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine('month').toFixed(2) }}%</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率超出基准范围</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4;color:#cf1322">{{ accMonthSummary.fail }} <span style="font-size:14px">{{ accMonthSummary.failPct.toFixed(2) }}%</span></div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine().toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine('month').toFixed(2) }}%</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">整体准确率（平均）</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4" :style="{color:rptAccColor(accMonthSummary.avg)}">{{ accMonthSummary.avg.toFixed(2) }}%</div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">Bias / MAPE / 准确率均保留 2 位小数</div>
               </div>
             </section>
 
@@ -4401,9 +4400,9 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">月度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 统计月度（不分仓）· 共 {{ accMonthViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accMonthFilters.stat }} 实际值 vs {{ accMonthPrev() }} 的 4 个预测版本均值</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：Bias / MAPE / 准确率 / 基准判定按最新版 {{ accMonthLatestVer() }} 预测值计算，其余版本仅展示预测值与偏差；实际值 &lt; {{ accStatMin('month') }} 不参与统计（全局参数）</span>
               </div>
-              <a-table size="small" bordered :columns="accMonthColumns" :data-source="accMonthViewRows" :pagination="false" row-key="rk" :scroll="{x:1680}">
+              <a-table size="small" bordered :columns="accMonthColumns" :data-source="accMonthViewRows" :pagination="false" row-key="rk" :scroll="{x:2260}">
                 <template #bodyCell="{column,record}">
                   <template v-if="column.key==='acc'">
                     <b :style="{color:rptAccColor(record.accNum)}">{{ record.acc }}</b>
@@ -4411,15 +4410,27 @@ mark {
                   <template v-else-if="column.key==='bias'">
                     <span :style="{color:record.bias.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.bias }}</span>
                   </template>
-                  <template v-else-if="column.key==='diff'">
-                    <span :style="{color:record.diff.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.diff }}</span>
+                  <template v-else-if="column.key && String(column.key).endsWith('Diff')">
+                    <span :style="{color:(record[column.key]||'').charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record[column.key] }}</span>
+                  </template>
+                  <template v-else-if="column.key==='code'">
+                    <a @click="openAccTrend(record,'month')">{{ record.code }}</a>
+                  </template>
+                  <template v-else-if="column.key==='statJudge'">
+                    <a-tag :color="record.statJudge==='参与统计' ? 'blue' : 'default'">{{ record.statJudge }}</a-tag>
                   </template>
                   <template v-else-if="column.key==='judge'">
-                    <a-tag :color="record.accNum >= accPassLine() ? 'green' : 'red'">{{ record.accNum >= accPassLine() ? '范围内' : '范围外' }}</a-tag>
+                    <a-tag v-if="record.accNum!==null" :color="record.accNum >= accPassLine('month') ? 'green' : 'red'">{{ record.accNum >= accPassLine('month') ? '范围内' : '范围外' }}</a-tag>
+                    <span v-else>-</span>
                   </template>
                 </template>
               </a-table>
             </section>
+
+            <a-modal v-model:open="accTrendOpen" :title="'配件准确率趋势 · ' + (accTrendRow ? accTrendRow.code + ' ' + accTrendRow.name : '')" :footer="null" :width="1020">
+              <div class="rpt-mini" style="margin-bottom:8px">{{ accTrendKind==='week' ? '最近 12 个周度' : '最近 12 个月' }} · 红色虚线为最近 6 期准确率均值</div>
+              <div id="accPartTrendChart" style="height:360px"></div>
+            </a-modal>
           </template>
 
           <!-- ============ 报表 · 周度预测准确率 ============ -->
@@ -4430,7 +4441,7 @@ mark {
                 <a-radio-button value="Dealer">Dealer</a-radio-button>
                 <a-radio-button value="Trader">Trader</a-radio-button>
               </a-radio-group>
-              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark() }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine().toFixed(2) }}%</span>
+              <span class="rpt-mini" style="margin-left:10px">准确率基准 {{ accBenchmark('week') }}%（全局参数）· 合格线：准确率 ≥ {{ accPassLine('week').toFixed(2) }}% · 统计下限：实际值 ≥ {{ accStatMin('week') }}</span>
               <div style="margin-left:auto">
                 <a-button type="primary" @click="accExport('周度预测准确率')">⬇ 导出</a-button>
               </div>
@@ -4453,6 +4464,7 @@ mark {
                       批量录入<span v-if="batchCount(accWeekFilters,'parts')">（{{ batchCount(accWeekFilters,'parts') }}）</span>
                     </a-button>
                   </div>
+                  <div class="f-item"><span class="f-label">基准判定</span><a-select v-model:value="accWeekFilters.bench" style="width:130px" :options="accBenchOptions"/></div>
                 </div>
                 <div class="filter-actions">
                   <a-button @click="accWeekReset">重置</a-button>
@@ -4464,17 +4476,16 @@ mark {
               <div style="flex:1">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">统计零件数</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4">{{ accWeekSummary.n }}</div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">{{ accWeekFilters.dim }} · {{ accWeekFilters.week }}</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率在基准范围内</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4;color:#389e0d">{{ accWeekSummary.pass }} <span style="font-size:14px">{{ accWeekSummary.passPct.toFixed(2) }}%</span></div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine().toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 ≥ {{ accPassLine('week').toFixed(2) }}%</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">准确率超出基准范围</div>
                 <div style="font-size:24px;font-weight:600;line-height:1.4;color:#cf1322">{{ accWeekSummary.fail }} <span style="font-size:14px">{{ accWeekSummary.failPct.toFixed(2) }}%</span></div>
-                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine().toFixed(2) }}%</div>
+                <div style="font-size:12px;color:rgba(0,0,0,.35)">准确率 &lt; {{ accPassLine('week').toFixed(2) }}%</div>
               </div>
               <div style="flex:1;border-left:1px solid #f0f0f0;padding-left:16px">
                 <div style="font-size:12px;color:rgba(0,0,0,.45)">整体准确率（平均）</div>
@@ -4487,9 +4498,9 @@ mark {
               <div style="display:flex;align-items:center;margin-bottom:10px">
                 <span style="font-weight:600">周度准确率计算明细</span>
                 <span class="rpt-mini" style="margin-left:8px">配件 × 仓库 · 共 {{ accWeekViewRows.length }} 条</span>
-                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 实际值 vs {{ accWeekPrev() }} 的 4 个预测版本均值</span>
+                <span class="rpt-mini" style="margin-left:auto">口径：{{ accWeekFilters.week }} 实际值 vs 最新版预测（{{ accWeekLatestVer() }}），仅用最新版；实际值 &lt; {{ accStatMin('week') }} 不参与统计（全局参数）</span>
               </div>
-              <a-table size="small" bordered :columns="accWeekColumns" :data-source="accWeekViewRows" :pagination="false" row-key="rk" :scroll="{x:1800}">
+              <a-table size="small" bordered :columns="accWeekColumns" :data-source="accWeekViewRows" :pagination="false" row-key="rk" :scroll="{x:1610}">
                 <template #bodyCell="{column,record}">
                   <template v-if="column.key==='acc'">
                     <b :style="{color:rptAccColor(record.accNum)}">{{ record.acc }}</b>
@@ -4500,12 +4511,24 @@ mark {
                   <template v-else-if="column.key==='diff'">
                     <span :style="{color:record.diff.charAt(0)==='-'?'#389e0d':'#cf1322'}">{{ record.diff }}</span>
                   </template>
+                  <template v-else-if="column.key==='code'">
+                    <a @click="openAccTrend(record,'week')">{{ record.code }}</a>
+                  </template>
+                  <template v-else-if="column.key==='statJudge'">
+                    <a-tag :color="record.statJudge==='参与统计' ? 'blue' : 'default'">{{ record.statJudge }}</a-tag>
+                  </template>
                   <template v-else-if="column.key==='judge'">
-                    <a-tag :color="record.accNum >= accPassLine() ? 'green' : 'red'">{{ record.accNum >= accPassLine() ? '范围内' : '范围外' }}</a-tag>
+                    <a-tag v-if="record.accNum!==null" :color="record.accNum >= accPassLine('week') ? 'green' : 'red'">{{ record.accNum >= accPassLine('week') ? '范围内' : '范围外' }}</a-tag>
+                    <span v-else>-</span>
                   </template>
                 </template>
               </a-table>
             </section>
+
+            <a-modal v-model:open="accTrendOpen" :title="'配件准确率趋势 · ' + (accTrendRow ? accTrendRow.code + ' ' + accTrendRow.name : '')" :footer="null" :width="1020">
+              <div class="rpt-mini" style="margin-bottom:8px">{{ accTrendKind==='week' ? '最近 12 个周度' : '最近 12 个月' }} · 红色虚线为最近 6 期准确率均值</div>
+              <div id="accPartTrendChart" style="height:360px"></div>
+            </a-modal>
           </template>
 
 
@@ -5681,6 +5704,7 @@ mark {
           <a-row :gutter="16">
             <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
+            <a-col :span="24"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Action"><a-textarea v-model:value="genEditRow.action_text" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="当前采取的处理动作"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Follow-ups"><a-textarea v-model:value="genEditRow.followups" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="后续跟进事项"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="1 国产补单记录"><a-textarea v-model:value="genEditRow.refill_record" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="国产补单相关记录"/></a-form-item></a-col>
@@ -5721,7 +5745,7 @@ mark {
         :description="'模板字段：配件号、人工调整可采购件。配件号须已存在于替代链；人工调整可采购件须存在于配件主数据，留空表示清除人工覆盖。不存在于配件主数据的行按失败返回，不写入。'"/>
       <a-alert v-if="activeMenu==='mat-ext'" style="margin-bottom:12px;" type="info" show-icon
         message="导入范围：报表扩展信息（按配件号唯一）"
-        :description="'模板字段：配件号 + 8 个人工维护字段 + 10 个备用字段（一次性买断批次 / 有效ATB / Runout Qualification 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
+        :description="'模板字段：配件号 + 9 个人工维护字段 + 10 个备用字段（一次性买断批次 / 有效ATB 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
       <a-upload-dragger :before-upload="()=>false" multiple>
         <p class="ant-upload-drag-icon" style="font-size:40px;margin:10px 0;">⇪</p>
         <p class="ant-upload-text">将文件拖到此处，或点击选择 Excel / CSV 文件</p>
@@ -6390,10 +6414,10 @@ const matMasterDef = {
   ],
   data: matData,
 };
-/* 报表扩展信息：独立维护页面（按配件号），8 个人工字段 + 10 个预留字段（批次/有效ATB/RQ 在配件扩展属性维护） */
+/* 报表扩展信息：独立维护页面（按配件号），9 个人工字段 + 10 个预留字段（批次/有效ATB 在配件扩展属性维护） */
 const matExtColumns = [
   {title:'配件号', key:'material_code', dataIndex:'material_code', width:130, fixed:'left'},
-  ...matManualColumns.filter(c=>!['atb_batch','valid_atb','runout_qualification'].includes(c.key)).map(c=>({...c})),
+  ...matManualColumns.filter(c=>!['atb_batch','valid_atb'].includes(c.key)).map(c=>({...c})),
   ...Array.from({length:10},(_,k)=>({title:'备用字段'+(k+1), key:'ext_'+(k+1), dataIndex:'ext_'+(k+1), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
   {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165},
   {title:'操作', key:'action', width:90, fixed:'right'},
@@ -10631,7 +10655,7 @@ const app = createApp({
     }
     function matExtOpenAdd(){
       genEditTarget.value = null;
-      const row = { material_code:'', material_name:'', action_text:'', followups:'', refill_record:'', order_control:'',
+      const row = { material_code:'', material_name:'', runout_qualification:'', action_text:'', followups:'', refill_record:'', order_control:'',
         root_cause:'', to_import:undefined, alternative:'', price_adjust:'', sync_data_time:'' };
       for(let k=1;k<=10;k++) row['ext_'+k]='';
       genEditRow.value = Vue.reactive(row);
@@ -12394,116 +12418,239 @@ const app = createApp({
       { week:'2026-11-30', prev:'2026-11', versions:['2026-10-26','2026-11-02','2026-11-09','2026-11-16'], factors:[1.06,1.03,0.99,0.97] },
       { week:'2026-11-23', prev:'2026-10', versions:['2026-10-19','2026-10-26','2026-11-02','2026-11-09'], factors:[1.04,1.01,0.98,0.96] },
     ];
-    function accMean(list){ return list.reduce((s,n)=>s + n, 0) / (list.length || 1); }
-
-    /* 准确率基准：读取全局参数 FORECAST_ACCURACY_BASE（默认 30%） */
-    function accBenchmark(){
+    /* 准确率基准：月度/周度分别读取全局参数（默认 30%） */
+    const ACC_BASE_CODE = { month:'FORECAST_ACCURACY_BASE_MONTH', week:'FORECAST_ACCURACY_BASE_WEEK' };
+    const accBenchOptions = [{value:'all',label:'全部'},{value:'in',label:'参与统计'},{value:'out',label:'不参与统计'}];
+    function accBenchmark(kind){
       try{
         const saved = JSON.parse(localStorage.getItem('cspp-build-global-parameters-v1') || '[]');
-        const row = Array.isArray(saved) ? saved.find(r=>r.code==='FORECAST_ACCURACY_BASE') : null;
+        const row = Array.isArray(saved) ? saved.find(r=>r.code===ACC_BASE_CODE[kind || 'month']) : null;
         const n = row ? Number(row.def) : 30;
         return isFinite(n) && n > 0 && n < 100 ? n : 30;
       }catch(e){ return 30; }
     }
-    function accPassLine(){ return 100 - accBenchmark(); }
+    function accPassLine(kind){ return 100 - accBenchmark(kind); }
+    /* 准确率统计下限：实际值 < 该值不参与统计，月度/周度分别读取全局参数（默认 3） */
+    const ACC_MIN_CODE = { month:'ACC_STAT_MIN_MONTH', week:'ACC_STAT_MIN_WEEK' };
+    function accStatMin(kind){
+      try{
+        const saved = JSON.parse(localStorage.getItem('cspp-build-global-parameters-v1') || '[]');
+        const row = Array.isArray(saved) ? saved.find(r=>r.code===ACC_MIN_CODE[kind || 'month']) : null;
+        const n = row ? Number(row.def) : 3;
+        return isFinite(n) && n >= 0 ? n : 3;
+      }catch(e){ return 3; }
+    }
     function accNumText(n){ return Number(n).toLocaleString('en-US'); }
-    function accBuildRow(base, meta){
+    function accBuildRow(base, meta, kind){
       const diff = meta.fcst - meta.act;
-      const bias = meta.act ? diff / meta.act * 100 : 0;
-      const mape = Math.abs(bias);
-      const acc = Math.max(0, 100 - mape);
+      const hasAct = meta.act > 0;
+      const bias = hasAct ? diff / meta.act * 100 : null;
+      const mape = hasAct ? Math.abs(bias) : null;
+      const acc = hasAct ? 100 - mape : null;
+      const min = accStatMin(kind || 'month');
+      const joined = meta.act >= min;
       return Object.assign({}, meta, {
+        actNum: meta.act,
         fcst: accNumText(meta.fcst),
         act: accNumText(meta.act),
-        diff: (diff > 0 ? '+' : (diff < 0 ? '-' : '')) + accNumText(Math.abs(diff)),
-        bias: (bias > 0 ? '+' : '') + bias.toFixed(2) + '%',
-        mape: mape.toFixed(2) + '%',
-        acc: acc.toFixed(2) + '%',
-        accNum: acc,
+        diff: hasAct ? (diff > 0 ? '+' : (diff < 0 ? '-' : '')) + accNumText(Math.abs(diff)) : '',
+        bias: hasAct ? (bias > 0 ? '+' : '') + bias.toFixed(2) + '%' : '',
+        mape: hasAct ? mape.toFixed(2) + '%' : '',
+        acc: hasAct ? acc.toFixed(2) + '%' : '',
+        accNum: hasAct ? acc : null,
+        statJudge: joined ? '参与统计' : '不参与统计',
       });
     }
-    function accSummary(rows){
-      const n = rows.length;
-      const pass = rows.filter(r=>r.accNum >= accPassLine()).length;
-      const avg = n ? rows.reduce((s,r)=>s + r.accNum, 0) / n : 0;
-      return { n, pass, fail:n - pass, passPct:n ? pass / n * 100 : 0, failPct:n ? (n - pass) / n * 100 : 0, avg };
+    function accSummary(rows, kind){
+      /* 实际值 < 全局参数下限（默认 3）的配件仅展示明细，不参与顶部统计 */
+      const min = accStatMin(kind);
+      const valid = rows.filter(r=>r.accNum !== null && r.actNum >= min);
+      const n = valid.length;
+      const line = accPassLine(kind);
+      const pass = valid.filter(r=>r.accNum >= line).length;
+      const avg = valid.length ? valid.reduce((s,r)=>s + r.accNum, 0) / valid.length : 0;
+      const fail = valid.length - pass;
+      return { n, pass, fail, passPct:n ? pass / n * 100 : 0, failPct:n ? fail / n * 100 : 0, avg };
     }
 
-    /* ---------- 月度 ---------- */
-    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-11', org:undefined, parts:'' });
+    /* ---------- 月度：最新版预测为主口径，其余版本预测值/偏差并列展示 ---------- */
+    const accMonthFilters = reactive({ dim:'Dealer', stat:'2026-11', org:undefined, parts:'', bench:'all' });
     const accMonthStatOptions = ACC_MONTH_STATS.map(v=>({ value:v.month, label:v.month }));
     const accMonthStat = computed(()=> ACC_MONTH_STATS.find(v=>v.month === accMonthFilters.stat) || ACC_MONTH_STATS[0]);
     function accMonthPrev(){ return accMonthStat.value.prev; }
-    const accMonthColumns = [
-      { title:'统计月度', dataIndex:'month', width:100 },
-      { title:'预测版本数', dataIndex:'verCount', width:100, align:'center' },
-      { title:'配件号', dataIndex:'code', width:140 },
-      { title:'配件名称', dataIndex:'name', width:180 },
-      { title:'销售组织', dataIndex:'org', width:100 },
-      { title:'预测值（版本均值）', dataIndex:'fcst', width:140, align:'right' },
-      { title:'实际值', dataIndex:'act', width:100, align:'right' },
-      { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
-      { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
-      { title:'MAPE', dataIndex:'mape', width:100, align:'right' },
-      { title:'准确率', dataIndex:'acc', key:'acc', width:100, align:'right' },
-      { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
-    ];
+    function accMonthLatestVer(){ const v = accMonthStat.value.versions; return v[v.length - 1]; }
+    const accMonthColumns = computed(()=>{
+      const s = accMonthStat.value;
+      const cols = [
+        { title:'统计月度', dataIndex:'month', width:100 },
+        { title:'配件号', dataIndex:'code', key:'code', width:140 },
+        { title:'配件名称', dataIndex:'name', width:170 },
+        { title:'销售组织', dataIndex:'org', width:95 },
+      ];
+      s.versions.forEach((v,i)=>{
+        const latest = i === s.versions.length - 1;
+        const label = v.slice(5) + (latest ? '（最新）' : '');
+        cols.push({ title:'预测值 ' + label, dataIndex:'v' + i + 'Fcst', width: latest ? 176 : 118, align:'right' });
+        cols.push({ title:'偏差 ' + label, dataIndex:'v' + i + 'Diff', key:'v' + i + 'Diff', width: latest ? 162 : 108, align:'right' });
+      });
+      cols.push({ title:'实际值', dataIndex:'act', width:100, align:'right' });
+      cols.push({ title:'统计判定', dataIndex:'statJudge', key:'statJudge', width:110 });
+      cols.push({ title:'Bias（最新版）', dataIndex:'bias', key:'bias', width:122, align:'right' });
+      cols.push({ title:'MAPE（最新版）', dataIndex:'mape', width:122, align:'right' });
+      cols.push({ title:'准确率（最新版）', dataIndex:'acc', key:'acc', width:132, align:'right' });
+      cols.push({ title:'基准判定', dataIndex:'judge', key:'judge', width:105 });
+      return cols;
+    });
     const accMonthViewRows = computed(()=>{
       const s = accMonthStat.value;
       const dim = ACC_DIM[accMonthFilters.dim] || ACC_DIM.Dealer;
-      const f = accMean(s.factors);
       const rows = ACC_PARTS.map(p=>{
         const act = Math.round(p.act * dim.qty);
-        const fcst = Math.round(p.fcst * dim.qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:s.month + '|' + p.code, month:s.month, verCount:s.versions.length, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst, act });
+        const vers = s.versions.map((v,i)=>{
+          const fcst = Math.round(p.fcst * dim.qty * s.factors[i] * (1 + dim.err / 100));
+          const d = fcst - act;
+          return { fcst, diff: act > 0 ? (d > 0 ? '+' : (d < 0 ? '-' : '')) + accNumText(Math.abs(d)) : '' };
+        });
+        const last = vers[vers.length - 1];
+        const row = accBuildRow(p, { rk:s.month + '|' + p.code, month:s.month, dim:accMonthFilters.dim, code:p.code, name:p.name, org:p.org, fcst:last.fcst, act }, 'month');
+        vers.forEach((v,i)=>{
+          row['v' + i + 'Fcst'] = accNumText(v.fcst);
+          row['v' + i + 'Diff'] = v.diff;
+        });
+        return row;
       });
-      return rows.filter(r=> (!accMonthFilters.org || r.org === accMonthFilters.org) && (!accMonthFilters.parts || matchBatchQuery(r.code, accMonthFilters.parts)));
+      return rows.filter(r=> (!accMonthFilters.org || r.org === accMonthFilters.org)
+        && (!accMonthFilters.parts || matchBatchQuery(r.code, accMonthFilters.parts))
+        && (!accMonthFilters.bench || accMonthFilters.bench === 'all' || r.statJudge === (accMonthFilters.bench === 'in' ? '参与统计' : '不参与统计')));
     });
-    const accMonthSummary = computed(()=> accSummary(accMonthViewRows.value));
-    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-11', org:undefined, parts:'' }); }
+    const accMonthSummary = computed(()=> accSummary(accMonthViewRows.value, 'month'));
+    function accMonthReset(){ Object.assign(accMonthFilters, { dim:'Dealer', stat:'2026-11', org:undefined, parts:'', bench:'all' }); }
 
-    /* ---------- 周度 ---------- */
+    /* ---------- 周度：仅使用最新版预测，不做多版本 ---------- */
     const ACC_WAREHOUSES = ['CJV2','CJV3','CJDC','CN01'];
-    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'' });
+    const accWeekFilters = reactive({ dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'', bench:'all' });
     const accWeekStatOptions = ACC_WEEK_STATS.map(v=>({ value:v.week, label:v.week }));
     const accWeekStat = computed(()=> ACC_WEEK_STATS.find(v=>v.week === accWeekFilters.week) || ACC_WEEK_STATS[0]);
     function accWeekPrev(){ return accWeekStat.value.prev; }
+    function accWeekLatestVer(){ const v = accWeekStat.value.versions; return v[v.length - 1]; }
     const accWeekColumns = [
       { title:'统计周度', dataIndex:'week', width:110 },
-      { title:'预测版本数', dataIndex:'verCount', width:100, align:'center' },
-      { title:'配件号', dataIndex:'code', width:140 },
+      { title:'配件号', dataIndex:'code', key:'code', width:140 },
       { title:'配件名称', dataIndex:'name', width:170 },
-      { title:'销售组织', dataIndex:'org', width:100 },
-      { title:'仓库', dataIndex:'wh', width:90 },
-      { title:'分仓ABC', dataIndex:'abc', width:90 },
-      { title:'预测值（版本均值）', dataIndex:'fcst', width:140, align:'right' },
+      { title:'销售组织', dataIndex:'org', width:95 },
+      { title:'仓库', dataIndex:'wh', width:85 },
+      { title:'分仓ABC', dataIndex:'abc', width:85 },
+      { title:'预测值（最新版）', dataIndex:'fcst', width:140, align:'right' },
       { title:'实际值', dataIndex:'act', width:100, align:'right' },
+      { title:'统计判定', dataIndex:'statJudge', key:'statJudge', width:110 },
       { title:'偏差', dataIndex:'diff', key:'diff', width:100, align:'right' },
       { title:'Bias', dataIndex:'bias', key:'bias', width:100, align:'right' },
       { title:'MAPE', dataIndex:'mape', width:100, align:'right' },
       { title:'准确率', dataIndex:'acc', key:'acc', width:100, align:'right' },
-      { title:'基准判定', dataIndex:'judge', key:'judge', width:110 },
+      { title:'基准判定', dataIndex:'judge', key:'judge', width:105 },
     ];
     const accWeekViewRows = computed(()=>{
       const s = accWeekStat.value;
       const dim = ACC_DIM[accWeekFilters.dim] || ACC_DIM.Dealer;
-      const f = accMean(s.factors);
+      const f = s.factors[s.factors.length - 1];
       const rows = ACC_PARTS.map((p,i)=>{
         const wh = ACC_WAREHOUSES[i % ACC_WAREHOUSES.length];
         const qty = i < 6 ? 0.28 : 0.12;
         const act = Math.round(p.act * dim.qty * qty);
         const fcst = Math.round(p.fcst * dim.qty * qty * f * (1 + dim.err / 100));
-        return accBuildRow(p, { rk:s.week + '|' + p.code, week:s.week, verCount:s.versions.length, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act });
+        return accBuildRow(p, { rk:s.week + '|' + p.code, week:s.week, dim:accWeekFilters.dim, code:p.code, name:p.name, org:p.org, wh, abc:['A','B','C','B'][i % 4], fcst, act }, 'week');
       });
       return rows.filter(r=> (!accWeekFilters.org || r.org === accWeekFilters.org)
         && (!accWeekFilters.whs || matchBatchQuery(r.wh, accWeekFilters.whs))
-        && (!accWeekFilters.parts || matchBatchQuery(r.code, accWeekFilters.parts)));
+        && (!accWeekFilters.parts || matchBatchQuery(r.code, accWeekFilters.parts))
+        && (!accWeekFilters.bench || accWeekFilters.bench === 'all' || r.statJudge === (accWeekFilters.bench === 'in' ? '参与统计' : '不参与统计')));
     });
-    const accWeekSummary = computed(()=> accSummary(accWeekViewRows.value));
-    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'' }); }
+    const accWeekSummary = computed(()=> accSummary(accWeekViewRows.value, 'week'));
+    function accWeekReset(){ Object.assign(accWeekFilters, { dim:'Dealer', week:'2026-12-07', org:undefined, whs:'', parts:'', bench:'all' }); }
 
     function rptAccColor(v){ const n = parseFloat(v); return n >= 80 ? '#389e0d' : (n >= 75 ? '#d48806' : '#cf1322'); }
     function accExport(name){ msg('已导出「' + name + '」明细（设计稿示意）', 'success'); }
+
+    /* ---------- 配件准确率趋势（点击配件号弹窗查看） ---------- */
+    const ACC_TREND_COLORS = ['#2f54eb','#fa8c16','#13c2c2','#722ed1','#eb2f96','#52c41a','#a0d911','#faad14','#597ef7','#8c8c8c'];
+    const accTrendOpen = ref(false);
+    const accTrendRow = ref(null);
+    const accTrendKind = ref('month');
+    let accPartChart = null;
+    function accTrendMonths(){
+      const end = accMonthFilters.stat;
+      let y = Number(end.slice(0,4)), m = Number(end.slice(5,7));
+      const out = [];
+      for(let i=11;i>=0;i--){
+        let yy = y, mm = m - i;
+        while(mm <= 0){ mm += 12; yy -= 1; }
+        out.push(yy + '-' + String(mm).padStart(2,'0'));
+      }
+      return out;
+    }
+    function accWeekTrendWeeks(){
+      const pad = n=>String(n).padStart(2,'0');
+      const end = new Date(accWeekFilters.week + 'T00:00:00');
+      const out = [];
+      for(let i=11;i>=0;i--){
+        const d = new Date(end.getTime() - i * 7 * 86400000);
+        out.push(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+      }
+      return out;
+    }
+    function accTrendOptionBase(labels, rows, avgLabel){
+      const seriesData = rows.map((r,idx)=>{
+        const base = r.accNum !== null ? r.accNum : 70;
+        return labels.map((lb,li)=>{
+          const wave = Math.sin((li + idx * 1.7) * 0.8) * 5.5;
+          const drift = (11 - li) * 0.45;
+          const orgAdj = r.org === 'JLR' ? -2 : (r.org === 'GLR' ? 1.5 : 0);
+          return Math.max(35, Math.min(100, Number((base - drift + wave + orgAdj).toFixed(2))));
+        });
+      });
+      const sum6 = seriesData.reduce((s,d)=> s + d.slice(-6).reduce((a,b)=>a + b, 0), 0);
+      const avg6 = seriesData.length ? Number((sum6 / (seriesData.length * 6)).toFixed(2)) : 0;
+      const series = rows.map((r,idx)=>({
+        name:r.code, type:'line', smooth:true, symbol:'circle', symbolSize:6,
+        data: seriesData[idx],
+        lineStyle:{ width:2.4, color: ACC_TREND_COLORS[idx % ACC_TREND_COLORS.length] },
+        itemStyle:{ color: ACC_TREND_COLORS[idx % ACC_TREND_COLORS.length] },
+        emphasis:{ focus:'series' },
+      }));
+      series.push({ name:avgLabel, type:'line', symbol:'none', data: labels.map(()=>avg6), lineStyle:{ width:2, type:'dashed', color:'#cf1322' }, itemStyle:{ color:'#cf1322' }, z:5 });
+      return {
+        color: ACC_TREND_COLORS,
+        tooltip:{ trigger:'axis', valueFormatter:v=> v == null ? '' : v + '%' },
+        legend:{ bottom:0, itemWidth:14, itemHeight:8, textStyle:{ fontSize:11, color:'#595959' } },
+        grid:{ left:48, right:44, top:20, bottom:56 },
+        xAxis:{ type:'category', boundaryGap:false, data:labels, axisLabel:{ fontSize:11, color:'#8c8c8c' }, axisLine:{ lineStyle:{ color:'#e8e8e8' } }, axisTick:{ show:false } },
+        yAxis:{ type:'value', min:40, max:100, interval:10, axisLabel:{ formatter:'{value}%', fontSize:11, color:'#8c8c8c' }, splitLine:{ lineStyle:{ color:'#f0f0f0' } } },
+        series,
+      };
+    }
+    function accPartTrendOption(){
+      const kind = accTrendKind.value;
+      const row = accTrendRow.value;
+      if(!row) return {};
+      return accTrendOptionBase(kind === 'week' ? accWeekTrendWeeks() : accTrendMonths(), [row], kind === 'week' ? '近 6 周均值' : '近 6 个月均值');
+    }
+    function initAccPartTrendChart(){
+      if(!accTrendOpen.value) return;
+      const el = document.getElementById('accPartTrendChart');
+      if(!el){ setTimeout(initAccPartTrendChart, 80); return; }
+      try{
+        if(accPartChart){ accPartChart.dispose(); }
+        accPartChart = echarts.init(el);
+        accPartChart.setOption(accPartTrendOption());
+      }catch(e){}
+    }
+    function openAccTrend(record, kind){
+      accTrendRow.value = record;
+      accTrendKind.value = kind || 'month';
+      accTrendOpen.value = true;
+      setTimeout(initAccPartTrendChart, 140);
+    }
+    watch(accTrendOpen, v=>{ if(!v && accPartChart){ try{ accPartChart.dispose(); }catch(e){} accPartChart = null; } });
 
     /* ---- ECharts 图表（按需初始化 / 销毁） ---- */
     function svcTrendOption(){
@@ -12560,7 +12707,7 @@ const app = createApp({
       };
       setTimeout(tryOnce, 40);
     }
-    window.addEventListener('resize', ()=>{ Object.keys(svcCharts).forEach(id=>{ try{ svcCharts[id].resize(); }catch(e){} }); });
+    window.addEventListener('resize', ()=>{ Object.keys(svcCharts).forEach(id=>{ try{ svcCharts[id].resize(); }catch(e){} }); if(accPartChart){ try{ accPartChart.resize(); }catch(e){} } });
     if(activeMenu.value==='svc-dash'){ setTimeout(initSvcCharts, 60); }
 
     /* ---- 其他 ---- */
@@ -14238,7 +14385,10 @@ const app = createApp({
       { code:'PURCHASE_PLAN_MAX_QTY', desc:'采购计划推荐数量上限', def:'30000', remark:'用于判断采购计划推荐数量是否超限', editor:'王芳', time:'2026-09-24 18:40' },
       { code:'FORECAST_SEASONALITY_SWITCH', desc:'常规预测季节性因子开关', def:'ON', remark:'控制常规预测是否启用季节性因子修正', editor:'王芳', time:'2026-09-18 09:12' },
       { code:'SVC_LEVEL_TARGET', desc:'服务水平目标值（%）', def:'95', remark:'服务水平报表与缺货统计的目标值口径', editor:'李强', time:'2026-09-15 14:26' },
-      { code:'FORECAST_ACCURACY_BASE', desc:'预测准确率偏差基准（%）', def:'30', remark:'月度/周度预测准确率报表的达标基准，30 表示允许偏差 30%（合格线为准确率 ≥ 70%）', editor:'系统初始化', time:'2026-12-09 09:00' },
+      { code:'FORECAST_ACCURACY_BASE_MONTH', desc:'月度预测准确率偏差基准（%）', def:'30', remark:'月度预测准确率报表的达标基准，30 表示允许偏差 30%（合格线为准确率 ≥ 70%）', editor:'系统初始化', time:'2026-12-10 09:00' },
+      { code:'FORECAST_ACCURACY_BASE_WEEK', desc:'周度预测准确率偏差基准（%）', def:'30', remark:'周度预测准确率报表的达标基准，30 表示允许偏差 30%（合格线为准确率 ≥ 70%）', editor:'系统初始化', time:'2026-12-10 09:00' },
+      { code:'ACC_STAT_MIN_MONTH', desc:'月度准确率参与统计的实际值下限', def:'3', remark:'月度预测准确率报表中，实际值＜该值的配件不参与统计（仅展示明细），默认 3；0 表示不限制', editor:'系统初始化', time:'2026-12-12 09:00' },
+      { code:'ACC_STAT_MIN_WEEK', desc:'周度准确率参与统计的实际值下限', def:'3', remark:'周度预测准确率报表中，实际值＜该值的配件不参与统计（仅展示明细），默认 3；0 表示不限制', editor:'系统初始化', time:'2026-12-12 09:00' },
       { code:'BACKTEST_ANO_THRESHOLD', desc:'回测异常判定偏差阈值（%）', def:'30', remark:'bias 偏差超过该阈值判定为异常条目', editor:'陈晨', time:'2026-09-10 16:40' },
       { code:'SAFETY_STOCK_DAYS', desc:'安全库存覆盖天数', def:'45', remark:'库存策略计算中安全库存的默认覆盖天数', editor:'张明', time:'2026-09-02 11:05' },
       { code:'SUPPLIER_LEADTIME_DEFAULT', desc:'默认采购提前期（天）', def:'120', remark:'主数据缺失提前期时的默认取值，长周期件常用', editor:'赵磊', time:'2026-08-28 10:22' },
@@ -14431,10 +14581,10 @@ const app = createApp({
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
       dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
-      accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev,
-      accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev,
-      accBenchmark, accPassLine,
-      rptAccColor, accExport,
+      accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,
+      accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev, accWeekLatestVer,
+      accBenchmark, accPassLine, accStatMin, accBenchOptions,
+      rptAccColor, accExport, accTrendOpen, accTrendRow, accTrendKind, openAccTrend,
       svcDir, svcBrandTab, svcFlip, svcSelectBrand,
       fcSteps, fcStep, fcStepTitle, fcStepDesc, fcStepTip, fcRefRows, fcRefPage, fcRefPaged, fcRefColumns,
       fcRefModal, fcOpenRefModal, fcSaveRef, fcDelRef, fcImportOpen, fcDoImport,
