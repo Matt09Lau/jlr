@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+import { pathToFileURL } from 'url';
+const H = 'D:/数策/捷豹路虎项目/前端设计稿/JLR_主数据前端设计稿.html';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--allow-file-access-from-files'] });
+const p = await b.newPage({ viewport: { width: 2200, height: 1100 } });
+await p.addInitScript(() => { try { sessionStorage.setItem('jlrs_sso_authed', '1'); } catch (e) {} });
+await p.goto(pathToFileURL(H).href + '#po-preplan', { waitUntil: 'load' });
+await p.reload({ waitUntil: 'load' });
+await p.waitForTimeout(1400);
+await p.locator('.ant-picker-input input').first().click({ force: true });
+await p.waitForTimeout(500);
+const drops = p.locator('.ant-picker-dropdown:visible');
+console.log('DROP_COUNT', await drops.count());
+console.log('DROP_TEXT', (await drops.last().innerText().catch(() => 'NONE')).replace(/\s+/g, ' ').slice(0, 1200));
+console.log('DROP_HTML', (await drops.last().innerHTML().catch(() => 'NONE')).slice(0, 1800));
+await p.screenshot({ path: 'D:/数策/捷豹路虎项目/PRD迭代3/_shot/range_panel_20261217.png' });
+await b.close();

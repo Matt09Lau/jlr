@@ -1554,6 +1554,36 @@ def check_preplan_dual_hint():
                    + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
 
 
+def check_preplan_reg_fields():
+    """预计划：登记日期 / 登记原因（20 字）两字段，人工录入入口、登记日期范围查询。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        # 数据结构：样例数据带登记值，生成时留空待人工登记
+        "reg_date:'2026-11-'", "reg_reason:'供应商同步登记'", "reg_date:'', reg_reason:''",
+        # 查询区与列
+        "{ key:'reg_date', label:'登记日期', type:'daterange', w:240 }",
+        "{ title:'登记日期', key:'reg_date', dataIndex:'reg_date'",
+        "{ title:'登记原因', key:'reg_reason', dataIndex:'reg_reason'",
+        # 范围查询渲染与过滤
+        "<a-range-picker v-else-if=\"f.type==='daterange'\" v-model:value=\"poPlanFiltersCur[f.key]\"",
+        "fl.type==='daterange' ? [] : ''",
+        "if(fl.type==='daterange'){",
+        "return String(rv||'') >= span[0] && String(rv||'') <= span[1];",
+        # 人工录入入口与弹窗
+        "activeMenu==='po-preplan'\" @click.stop=\"preRegOpenFor(record)\">登记",
+        '<a-modal v-model:open="preRegOpen" title="登记 · 预计划"',
+        '<a-date-picker v-model:value="preRegForm.reg_date" value-format="YYYY-MM-DD"',
+        '<a-input v-model:value="preRegForm.reg_reason" :maxlength="20" show-count',
+        "function preRegSave(){",
+        "preRegErr.value = '登记原因最多 20 字'",
+        "preRegOpen, preRegRow, preRegForm, preRegErr, preRegOpenFor, preRegSave,",
+    ]
+    miss = [k for k in need if k not in src]
+    ok = not miss
+    return {"key": "预计划-登记字段", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")}
+
+
 def check_pre_plan_mode():
     """预计划页双采买模式（源码级）：10 年全周期（原口径）/ 按 EOP 年份（只采买到 停产年+10 的买断区间）。
     EOP 模式下预测合计、库存扣减、MOQ 取整、差异分摊全部收敛到买断区间内；列表区间外年份置占位符；
@@ -3070,6 +3100,10 @@ def main():
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 预计划-双采买模式 {r['msg']}")
         r = check_preplan_dual_hint()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
+    if only in (None, 'preplan-reg', 'pre-plan-mode', 'po-preplan', 'preplan', 'po-plan'):
+        r = check_preplan_reg_fields()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
     if only in (None, 'atb-year-detail', 'po-atb', 'po-plan', 'po'):

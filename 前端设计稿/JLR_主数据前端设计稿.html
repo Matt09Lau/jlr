@@ -1969,6 +1969,8 @@ mark {
                     <span class="f-label">{{ f.label }}</span>
                     <a-select v-if="f.type==='select'" v-model:value="poPlanFiltersCur[f.key]" :placeholder="f.label"
                       :style="{width:(f.w||120)+'px'}" allow-clear :options="f.options.map(v=>({value:v,label:v}))"/>
+                    <a-range-picker v-else-if="f.type==='daterange'" v-model:value="poPlanFiltersCur[f.key]"
+                      value-format="YYYY-MM-DD" :style="{width:(f.w||240)+'px'}" :placeholder="['开始日期','结束日期']"/>
                     <a-button v-else-if="poPlanBatchKeys.includes(f.key)" @click="openBatchModal({key:f.key,label:f.label,placeholder:'点击录入'+f.label}, poPlanFiltersCur)"
                       :style="{width:(f.w||140)+'px',textAlign:'left'}">
                       <span style="color:#8c8c8c">{{ poPlanFiltersCur[f.key] || ('点击录入'+f.label) }}</span>
@@ -2031,6 +2033,7 @@ mark {
                   </template>
                   <template v-else-if="column.key==='action'">
                     <span class="link-btn" v-if="!poPlanPage.viewOnly && poPlanCanEdit(record)" @click.stop="poPlanOpenEdit(record)">编辑</span>
+                    <span class="link-btn" v-if="activeMenu==='po-preplan'" @click.stop="preRegOpenFor(record)">登记</span>
                     <span class="link-btn" @click.stop="poPlanOpenDetail(record)">详情</span>
                     <span class="link-btn" v-if="poPlanPage.trend" @click.stop="openTrendModal(record)">趋势图</span>
                   </template>
@@ -2078,6 +2081,29 @@ mark {
                 <div class="jlrs-modal-footer">
                   <a-button @click="poPlanEditOpen=false">取消</a-button>
                   <a-button type="primary" @click="poPlanSaveEdit">保存</a-button>
+                </div>
+              </template>
+            </a-modal>
+
+            <!-- 预计划：人工登记（登记日期 / 登记原因，最多 20 字） -->
+            <a-modal v-model:open="preRegOpen" title="登记 · 预计划" :width="520" :footer="null" :mask-closable="false">
+              <template v-if="preRegRow">
+                <a-alert v-if="preRegErr" type="error" :message="preRegErr" show-icon style="margin-bottom:12px;"/>
+                <a-descriptions bordered :column="2" size="small" style="margin-bottom:16px;">
+                  <a-descriptions-item label="配件号">{{ preRegRow.part_code }}</a-descriptions-item>
+                  <a-descriptions-item label="配件名称">{{ preRegRow.part_name }}</a-descriptions-item>
+                </a-descriptions>
+                <a-form layout="vertical">
+                  <a-form-item label="登记日期" required>
+                    <a-date-picker v-model:value="preRegForm.reg_date" value-format="YYYY-MM-DD" style="width:100%" placeholder="请选择登记日期"/>
+                  </a-form-item>
+                  <a-form-item label="登记原因">
+                    <a-input v-model:value="preRegForm.reg_reason" :maxlength="20" show-count placeholder="请输入登记原因（最多 20 字）"/>
+                  </a-form-item>
+                </a-form>
+                <div class="jlrs-modal-footer">
+                  <a-button @click="preRegOpen=false">取消</a-button>
+                  <a-button type="primary" @click="preRegSave">保存</a-button>
                 </div>
               </template>
             </a-modal>
@@ -7706,6 +7732,7 @@ const fcPrePlanData = Vue.reactive([]);
       calcRaw:raw, calcStep:c.step,
       supplier:(supplierData[i % supplierData.length]||{}).supplier_name || '—',
       bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
+      reg_date:'2026-11-'+String(10+i%18).padStart(2,'0'), reg_reason:'供应商同步登记',
     }, c.final));
   }
 })();
@@ -8467,6 +8494,7 @@ const app = createApp({
           calcRaw:raw, calcStep:c.step,
           supplier:(supplierData[idx % supplierData.length]||{}).supplier_name || '—',
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
+          reg_date:'', reg_reason:'',
         }, c.final));
       });
       fcPreDone.value = true;
@@ -8628,6 +8656,27 @@ const app = createApp({
     function openDealerDetail(r){ detailType.value='dealer'; detailRow.value=r; detailOpen.value=true; }
     function dealerCustomRow(record){ return { onClick:()=>openDealerDetail(record), style:{cursor:'pointer'} }; }
 
+    /* ---- 预计划人工登记：登记日期 / 登记原因（最多 20 字） ---- */
+    const preRegOpen = ref(false);
+    const preRegRow = ref(null);
+    const preRegForm = reactive({ reg_date:undefined, reg_reason:'' });
+    const preRegErr = ref('');
+    function preRegOpenFor(r){
+      preRegRow.value = r;
+      preRegForm.reg_date = r.reg_date || polNow().slice(0,10);
+      preRegForm.reg_reason = r.reg_reason || '';
+      preRegErr.value = '';
+      preRegOpen.value = true;
+    }
+    function preRegSave(){
+      if(!preRegRow.value) return;
+      if(!preRegForm.reg_date){ preRegErr.value = '请选择登记日期'; return; }
+      if(preRegForm.reg_reason && String(preRegForm.reg_reason).length > 20){ preRegErr.value = '登记原因最多 20 字'; return; }
+      const target = fcPrePlanData.find(function(x){ return x.id===preRegRow.value.id; });
+      if(target){ target.reg_date = preRegForm.reg_date; target.reg_reason = preRegForm.reg_reason; }
+      preRegOpen.value = false;
+      msg('已登记（' + preRegRow.value.part_code + '）', 'success');
+    }
     /* ---- 预计划计算详情 ---- */
     const preDetailOpen = ref(false);
     const preDetailRow = ref(null);
@@ -10997,6 +11046,7 @@ const app = createApp({
           { key:'planner', label:'计划员', type:'select', w:110, options:fcPlanners },
           { key:'abc', label:'ABC分类', type:'select', w:110, options:fcABCs },
           { key:'supplier', label:'供应商', type:'input', w:140 },
+          { key:'reg_date', label:'登记日期', type:'daterange', w:240 },
         ],
         columns:[
           { title:'数据日期', key:'dd', dataIndex:'data_date', width:110, sorter:(a,b)=>String(a.data_date||'').localeCompare(String(b.data_date||'')) },
@@ -11017,7 +11067,9 @@ const app = createApp({
           { title:'计划数量', key:'plan_qty', dataIndex:'plan_qty', width:110, sorter:(a,b)=>a.plan_qty-b.plan_qty },
           ...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:110, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),
           { title:'计算策略', key:'calc_strategy', dataIndex:'calc_strategy', width:180 },
-          { title:'操作', key:'action', width:80, fixed:'right' },
+          { title:'登记日期', key:'reg_date', dataIndex:'reg_date', width:110, sorter:(a,b)=>String(a.reg_date||'').localeCompare(String(b.reg_date||'')) },
+          { title:'登记原因', key:'reg_reason', dataIndex:'reg_reason', width:150, ellipsis:true },
+          { title:'操作', key:'action', width:120, fixed:'right' },
         ],
       },
       'po-ref': {
@@ -11055,7 +11107,7 @@ const app = createApp({
     const poPlanApplied = reactive({});
     poPlanKeys.forEach(function(k){
       const f = {}, a = {};
-      poPlanCfg[k].filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : ''; f[fl.key] = d; a[fl.key] = d; });
+      poPlanCfg[k].filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : (fl.type==='daterange' ? [] : ''); f[fl.key] = d; a[fl.key] = d; });
       poPlanFilters[k] = f; poPlanApplied[k] = a;
     });
     /* 预计划采买模式：10y＝10 年全周期全部采买（原口径）；eop＝按 EOP 年份只采买到 停产年+9 的买断区间 */
@@ -11110,6 +11162,11 @@ const app = createApp({
           const v = f[fl.key];
           if(v===undefined || v===null || v==='') return true;
           const rv = r[fl.key];
+          if(fl.type==='daterange'){
+            const span = Array.isArray(v) ? v : [];
+            if(!span.length || !span[0] || !span[1]) return true;
+            return String(rv||'') >= span[0] && String(rv||'') <= span[1];
+          }
           if(rv===undefined || rv===null) return false;
           if(poPlanBatchKeys.includes(fl.key)) return matchBatchQuery(rv, v);
           return fl.type==='select' ? String(rv)===String(v) : String(rv).toLowerCase().indexOf(String(v).toLowerCase())>=0;
@@ -11139,7 +11196,7 @@ const app = createApp({
     }
     function poPlanReset(){
       const f = poPlanFilters[activeMenu.value], a = poPlanApplied[activeMenu.value];
-      poPlanPage.value.filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : ''; f[fl.key] = d; a[fl.key] = d; });
+      poPlanPage.value.filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : (fl.type==='daterange' ? [] : ''); f[fl.key] = d; a[fl.key] = d; });
       poPlanPageCur.current = 1;
       msg('筛选条件已重置');
     }
@@ -14625,6 +14682,7 @@ const app = createApp({
       genFilters, genApplied, genPage, genHiddenCols, genExpanded, genFav, genVisibleColumns, genPaged, genFiltered, genCustomRow, batchStats, batchExpandKey, toggleBatchExpand, batchModalOpen, batchModalField, batchModalTokens, batchModalTokenList, batchModalValue, openBatchModal, commitBatchModal, clearBatchModal, batchCount,
       genDetailOpen, genDetailRow, openGenDetail, modalDetailKeys,
       preDetailOpen, preDetailRow, preDetailCols, preDetailRows, openPreDetail,
+      preRegOpen, preRegRow, preRegForm, preRegErr, preRegOpenFor, preRegSave,
       prePlanMode, prePlanRows, prePlanCols, prePlanYearOut,
       fcTrendSplit, trendModal, openTrendModal, closeTrendModal, hasTrend, fcReasonErr,
       trendHasModels, trendIsLongRec, switchTrendView, switchMdlTab,
