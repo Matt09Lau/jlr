@@ -511,7 +511,7 @@ def check_fc_buyout_btns():
     r = strip_scripts(rendered(data))
     need = ["编 辑", "生成All time buy计划", "批量圆整"]
     miss = [k for k in need if k not in r]
-    bad = [k for k in ["生成采购计划", "生成bridge buy计划", "系数调整", "保 存"] if k in r]
+    bad = [k for k in ["生成采购计划", "生成计划", "系数调整", "保 存"] if k in r]
     ok = (not miss) and (not bad)
     detail = f"缺失={miss if miss else '无'} 残留={bad if bad else '无'}"
     return {"key":"fc-buyout-按钮","ok":ok,"msg":detail}
@@ -1085,6 +1085,42 @@ def check_po_atb_bridge_integer():
     ok = (not miss) and (not bad)
     detail = f"缺失={miss if miss else '无'} 残留旧口径={bad if bad else '无'}"
     return {"key": "po-atb-bridge-整数校验", "ok": ok, "msg": detail}
+
+
+def check_gen_plan_unified():
+    """长周期预测报表「已审批」：单一「生成计划」入口 + 一个弹窗内切换 Bridge Buy / All Time Buy；
+    BB 沿用选买断年数，ATB 按 EOP 年份自动确定买断区间，不再有独立 bridge 生成按钮/弹窗。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='bb'\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
+        "v-model:open=\"fcGenPlanOpen\" title=\"生成计划\"",
+        "<a-radio-group v-model:value=\"fcGenPlanType\" button-style=\"solid\" @change=\"fcGenPlanDone=false\">",
+        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
+        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
+        "<template v-if=\"fcGenPlanType==='bb'\">",
+        "<template v-else>",
+        "v-model:value=\"fcBridgeYearsN\"",
+        ":data-source=\"fcGenPlanAtbRows\"",
+        "@click=\"fcGenPlanConfirm\"",
+        "const fcGenPlanType = ref('bb');",
+        "const fcGenPlanAtbSelRows = computed(()=> fcBridgeSelRowsRaw.value.map(function(r){",
+        "const toIdx = poAtbBuyoutToIdx(eop);",
+        "row[k] = '—'; return;",
+        "eop_year:r.eop_year, period:r.buyout_interval, qty:qty",
+        "fcGenPlanOpen, fcGenPlanType, fcGenPlanDone, fcGenPlanResult, fcGenPlanResultCols, fcGenPlanDoneMsg, fcGenPlanAtbRows, fcGenPlanConfirm,",
+    ]
+    stale = [
+        ">生成bridge buy计划</a-button>",
+        "v-model:open=\"fcBridgeOpen\"",
+        "title=\"生成 bridge buy 计划\"",
+        "fcBridgeOpen, fcBridgeYear",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "长周期-统一生成计划入口", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
+                   + (f" 残留={bad}" if bad else "")}
 
 
 def check_fc_long_editmode():
@@ -1958,7 +1994,7 @@ def check_fc_long_coef():
     if "ERR_FILE_NOT_FOUND" in data or "<title>file://" in data:
         return {"key":"fc-long-系数","ok":False,"msg":"渲染失败/错误页"}
     # 系数调整弹窗入口仅草稿页(fc-long-draft)提供；git 成品无草稿页时跳过该校验
-    if "生成bridge buy计划" not in rendered(data):
+    if "生成计划" not in rendered(data):
         return {"key":"fc-long-系数","ok":True,"msg":"草稿页不可用-跳过"}
     m = re.search(r"ZZPROBE btn=(\d+) modalWithTxt=(\d+) inputs=(\d+)", data)
     if not m:
@@ -2982,6 +3018,10 @@ def main():
         r = check_po_plan()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-plan-3pages {r['msg']}")
+    if only in (None, 'gen-plan', 'fc-long', 'fc-long-btns', 'po-bridge'):
+        r = check_gen_plan_unified()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] 长周期-统一生成计划入口 {r['msg']}")
     if only in (None, 'atb-bridge-int', 'po-atb', 'po-bridge', 'po'):
         r = check_po_atb_bridge_integer()
         all_ok = all_ok and r["ok"]
