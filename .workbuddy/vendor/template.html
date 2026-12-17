@@ -7313,7 +7313,7 @@ const app = createApp({
     function preRegOpenFor(r){
       preRegRow.value = r;
       preRegForm.reg_date = r.reg_date || polNow().slice(0,10);
-      preRegForm.reg_reason = r.reg_reason || '';
+      preRegForm.reg_reason = '';
       preRegErr.value = '';
       preRegOpen.value = true;
     }

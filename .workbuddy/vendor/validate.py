@@ -1574,14 +1574,18 @@ def check_preplan_reg_fields():
         '<a-modal v-model:open="preRegOpen" title="登记 · 预计划"',
         '<a-date-picker v-model:value="preRegForm.reg_date" value-format="YYYY-MM-DD"',
         '<a-input v-model:value="preRegForm.reg_reason" :maxlength="20" show-count',
+        "preRegForm.reg_reason = '';",
         "function preRegSave(){",
         "preRegErr.value = '登记原因最多 20 字'",
         "preRegOpen, preRegRow, preRegForm, preRegErr, preRegOpenFor, preRegSave,",
     ]
+    stale = ["preRegForm.reg_reason = r.reg_reason"]
     miss = [k for k in need if k not in src]
-    ok = not miss
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
     return {"key": "预计划-登记字段", "ok": ok,
-            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")}
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")
+                   + (f" 残留={bad}" if bad else "")}
 
 
 def check_pre_plan_mode():
