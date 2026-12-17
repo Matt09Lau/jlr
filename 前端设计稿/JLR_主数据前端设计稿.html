@@ -3046,6 +3046,7 @@ mark {
                 <a-button v-if="activeMenu==='fc-wh-regular'" data-act="fc-wh-export-all-models" @click="fcExportWhModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='mat-ext'" type="primary" @click="matExtOpenAdd">＋ 新增</a-button>
+                <a-button v-if="activeMenu==='rpt-ext'" type="primary" @click="rptExtOpenAdd">＋ 新增</a-button>
                 <a-button v-if="activeDef.isExtension && !activeDef.noImport" type="default" @click="genImportOpen=true">⬆ 导入</a-button>
                 <a-button v-if="activeMenu==='wh-master'" type="primary" :disabled="!whSel.length" @click="whBatchSet('启用')">批量启用（{{ whSel.length }}）</a-button>
                 <a-button v-if="activeMenu==='wh-master'" :disabled="!whSel.length" @click="whBatchSet('禁用')">批量禁用（{{ whSel.length }}）</a-button>
@@ -4214,6 +4215,12 @@ mark {
                         <a-select v-model:value="atbFilters.risk" placeholder="请选择" style="width:260px" allow-clear :options="atbRiskOptions"/>
                       </div>
                       <div class="f-item">
+                        <span class="f-label">Runout simulation (stock)</span>
+                        <a-date-picker v-model:value="atbFilters.runoutStart" picker="month" value-format="YYYY-MM" placeholder="开始年月" style="width:120px"/>
+                        <span style="margin:0 4px;color:rgba(0,0,0,.45)">~</span>
+                        <a-date-picker v-model:value="atbFilters.runoutEnd" picker="month" value-format="YYYY-MM" placeholder="结束年月" style="width:120px"/>
+                      </div>
+                      <div class="f-item">
                         <span class="f-label">是否超过EOP年</span>
                         <a-select v-model:value="atbFilters.over10" placeholder="请选择" style="width:110px" allow-clear :options="atbYesNoOptions"/>
                       </div>
@@ -4251,6 +4258,11 @@ mark {
                         <a-tag v-if="record.to_import==='是'" color="volcano">是</a-tag>
                         <span v-else>{{ record.to_import || '—' }}</span>
                       </template>
+                      <template v-else-if="column.key==='eta_flag'">
+                        <a-tag v-if="record.eta_flag==='是'" color="green">是</a-tag>
+                        <a-tag v-else-if="record.eta_flag==='否'" color="default">否</a-tag>
+                        <span v-else style="color:rgba(0,0,0,.25)">—</span>
+                      </template>
                       <template v-else-if="column.key==='runout_stock'">
                         <span :style="{color:record.risk==='high'?'#cf1322':'inherit'}">{{ record.runout_stock }}</span>
                       </template>
@@ -4268,6 +4280,19 @@ mark {
               </a-tab-pane>
 
               <a-tab-pane key="summary" tab="批次汇总">
+                <div class="card" style="margin-bottom:12px">
+                  <div class="filter-row">
+                    <div class="filter-items">
+                      <div class="f-item">
+                        <span class="f-label">数据计算日期</span>
+                        <a-select v-model:value="atbSumDate" placeholder="全部" style="width:160px" allow-clear :options="atbDataDateOptions"/>
+                      </div>
+                    </div>
+                    <div class="filter-actions">
+                      <a-button @click="atbSumReset">重置</a-button>
+                    </div>
+                  </div>
+                </div>
                 <section class="card">
                   <div class="card-title-row" style="display:flex;align-items:center;margin-bottom:10px">
                     <span style="font-weight:600">按一次性买断批次汇总</span>
@@ -4283,7 +4308,7 @@ mark {
                     <span style="font-weight:600">过去 26 个版本 + 当前版本的风险等级变化</span>
                     <span style="margin-left:auto;font-size:12px;color:rgba(0,0,0,.45)">不足 26 个版本按实际展示；超过只展示最近 26 个</span>
                   </div>
-                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:1500}">
+                  <a-table size="middle" bordered :columns="atbTrendColumns" :data-source="atbTrendRows" :pagination="false" row-key="level" :scroll="{x:3200}">
                     <template #bodyCell="{ column, record }">
                       <template v-if="column.key==='level'">
                         <a-tag v-if="record.lv" :color="atbRiskMeta[record.lv].color">{{ record.level }}</a-tag>
@@ -5678,7 +5703,7 @@ mark {
 
     <!-- ===== 通用主数据编辑弹窗 =====
          配件与供应商关系限域：展示该行全部字段，仅「是否默认供应商」可编辑（是 / 否）；其余页面维持通用表单。 -->
-    <a-modal v-model:open="genEditOpen" :title="((activeMenu==='mat-ext' && !genEditTarget) ? '新增' : '编辑') + activeDef.detailTitle + (genEditRow && genEditRow[activeDef.idField] ? ' · ' + genEditRow[activeDef.idField] : '')" @ok="activeMenu==='part-supplier' ? psSaveGenEdit() : saveGenEdit()" :width="activeMenu==='part-supplier' ? '920px' : (activeMenu==='mat-ext' ? '880px' : '680px')" :style="activeMenu==='mat-ext' ? {top:'24px'} : {}" :body-style="activeMenu==='mat-ext' ? {maxHeight:'calc(100vh - 200px)',overflowY:'auto'} : undefined" :footer="activeMenu==='part-supplier' || activeMenu==='mat-ext' ? null : undefined" :ok-text="activeMenu==='replace-ext' ? '更新' : '确定'" :cancel-text="activeMenu==='replace-ext' ? '返回' : '取消'">
+    <a-modal v-model:open="genEditOpen" :title="(((activeMenu==='mat-ext' || activeMenu==='rpt-ext') && !genEditTarget) ? '新增' : '编辑') + activeDef.detailTitle + (genEditRow && genEditRow[activeDef.idField] ? ' · ' + genEditRow[activeDef.idField] : '')" @ok="activeMenu==='part-supplier' ? psSaveGenEdit() : saveGenEdit()" :width="activeMenu==='part-supplier' ? '920px' : ((activeMenu==='mat-ext' || activeMenu==='rpt-ext') ? '880px' : '680px')" :style="(activeMenu==='mat-ext' || activeMenu==='rpt-ext') ? {top:'24px'} : {}" :body-style="(activeMenu==='mat-ext' || activeMenu==='rpt-ext') ? {maxHeight:'calc(100vh - 200px)',overflowY:'auto'} : undefined" :footer="activeMenu==='part-supplier' || activeMenu==='mat-ext' || activeMenu==='rpt-ext' ? null : undefined" :ok-text="activeMenu==='replace-ext' ? '更新' : '确定'" :cancel-text="activeMenu==='replace-ext' ? '返回' : '取消'">
       <template v-if="activeMenu==='part-supplier' && genEditRow">
         <div class="jlrs-form-grid">
           <label v-for="c in activeDef.columns.filter(x=>x.key!=='action' && x.key!=='is_default_supplier')" :key="c.key">
@@ -5702,12 +5727,51 @@ mark {
       <template v-else-if="activeMenu==='mat-ext' && genEditRow">
         <a-form class="ext-simple" layout="vertical">
           <a-row :gutter="16">
+            <a-col :span="24" style="font-weight:600;color:rgba(0,0,0,.85);margin-bottom:6px">基础信息</a-col>
+            <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="计划员"><a-input v-model:value="genEditRow.planner" :maxlength="20" placeholder="请选择/输入计划员" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="交付计划员"><a-input v-model:value="genEditRow.delivery_planner" :maxlength="20" placeholder="请输入交付计划员" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否新件"><a-select v-model:value="genEditRow.is_new_part" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="停产车型年款"><a-input v-model:value="genEditRow.eop_model_year" :maxlength="10" placeholder="如 2027" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否断供件"><a-select v-model:value="genEditRow.is_cut_off_part" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否断点件"><a-select v-model:value="genEditRow.is_break_point_part" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否危险品"><a-select v-model:value="genEditRow.is_dangerous_goods" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否效期件"><a-select v-model:value="genEditRow.is_expiry_part" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="停产时间"><a-input v-model:value="genEditRow.eop_time" :maxlength="10" placeholder="如 2027" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="MPQ"><a-input-number v-model:value="genEditRow.mpq" :min="1" :precision="0" placeholder="最小包装量" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="无法行驶"><a-select v-model:value="genEditRow.cannot_drive" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="3C免办"><a-select v-model:value="genEditRow.free_3c" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="3C免办" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="国产件备注"><a-input v-model:value="genEditRow.domestic_remark" :maxlength="200" placeholder="国产件备注" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="备注2"><a-input v-model:value="genEditRow.remark_2" :maxlength="200" placeholder="备注2" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="备注3"><a-input v-model:value="genEditRow.remark_3" :maxlength="200" placeholder="备注3" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="备注4"><a-input v-model:value="genEditRow.remark_4" :maxlength="200" placeholder="备注4" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="备注5"><a-input v-model:value="genEditRow.remark_5" :maxlength="200" placeholder="备注5" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="备注6"><a-input v-model:value="genEditRow.remark_6" :maxlength="200" placeholder="备注6" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="进口国产切换"><a-select v-model:value="genEditRow.import_local_switch" :options="[{value:'进口',label:'进口'},{value:'国产',label:'国产'},{value:'进口转国产',label:'进口转国产'},{value:'国产转进口',label:'国产转进口'}]" placeholder="进口国产切换" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="采购组织"><a-input v-model:value="genEditRow.purchase_org" :maxlength="30" placeholder="采购组织" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="采购类别"><a-auto-complete v-model:value="genEditRow.purchase_category" :options="purchaseCatOptions.map(v=>({value:v}))" placeholder="可选择，也可直接录入" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否一次性买断"><a-select v-model:value="genEditRow.is_all_time_buy" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否一次性买断为是的时间"><a-date-picker v-model:value="genEditRow.all_time_buy_date" value-format="YYYY-MM-DD" placeholder="请选择日期" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="一次性买断批次"><a-input v-model:value="genEditRow.atb_batch" :maxlength="50" placeholder="如 JA EOP / LR EOP / SHMC / P4 EOP" allow-clear/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="有效ATB"><a-select v-model:value="genEditRow.valid_atb" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="数据同步时间"><a-input :value="genEditRow.sync_data_time" disabled/></a-form-item></a-col>
+          </a-row>
+        </a-form>
+        <div class="jlrs-modal-footer">
+          <a-button @click="genEditOpen=false">取消</a-button>
+          <a-button type="primary" @click="saveGenEdit">保存</a-button>
+        </div>
+      </template>
+      <template v-else-if="activeMenu==='rpt-ext' && genEditRow">
+        <a-form class="ext-simple" layout="vertical">
+          <a-row :gutter="16">
             <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
             <a-col :span="24"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Action"><a-textarea v-model:value="genEditRow.action_text" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="当前采取的处理动作"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Follow-ups"><a-textarea v-model:value="genEditRow.followups" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="后续跟进事项"/></a-form-item></a-col>
-            <a-col :span="12"><a-form-item label="1 国产补单记录"><a-textarea v-model:value="genEditRow.refill_record" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="国产补单相关记录"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否ETA"><a-select v-model:value="genEditRow.eta_flag" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="2 订单管控"><a-textarea v-model:value="genEditRow.order_control" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="订单管控措施记录"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Root cause"><a-textarea v-model:value="genEditRow.root_cause" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="问题根因"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="3 转进口"><a-select v-model:value="genEditRow.to_import" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
@@ -5744,8 +5808,11 @@ mark {
         message="导入范围：人工调整可采购件"
         :description="'模板字段：配件号、人工调整可采购件。配件号须已存在于替代链；人工调整可采购件须存在于配件主数据，留空表示清除人工覆盖。不存在于配件主数据的行按失败返回，不写入。'"/>
       <a-alert v-if="activeMenu==='mat-ext'" style="margin-bottom:12px;" type="info" show-icon
+        message="导入范围：配件扩展属性（按配件号唯一）"
+        :description="'模板字段：配件号 + 配件主数据字段 + 采购类别 + 一次性买断批次 + 有效ATB + 基础信息扩展字段（计划员、交付计划员、是否新件、停产车型年款、是否断供件、是否断点件、是否危险品、是否效期件、停产时间、MPQ、无法行驶、3C免办、国产件备注、备注2~6、进口国产切换、采购组织、是否一次性买断、是否一次性买断为是的时间）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
+      <a-alert v-if="activeMenu==='rpt-ext'" style="margin-bottom:12px;" type="info" show-icon
         message="导入范围：报表扩展信息（按配件号唯一）"
-        :description="'模板字段：配件号 + 9 个人工维护字段 + 10 个备用字段（一次性买断批次 / 有效ATB 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
+        :description="'模板字段：配件号 + 9 个人工维护字段（Runout Qualification、Action、Follow-ups、是否ETA、2 订单管控、Root cause、3 转进口、4 替代方案、5 调价）+ 10 个备用字段（一次性买断批次 / 有效ATB 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
       <a-upload-dragger :before-upload="()=>false" multiple>
         <p class="ant-upload-drag-icon" style="font-size:40px;margin:10px 0;">⇪</p>
         <p class="ant-upload-text">将文件拖到此处，或点击选择 Excel / CSV 文件</p>
@@ -6068,7 +6135,7 @@ const matManualColumns = [
   {title:'Runout Qualification', key:'runout_qualification', dataIndex:'runout_qualification', width:220, ellipsis:true, editable:true},
   {title:'Action', key:'action_text', dataIndex:'action_text', width:180, ellipsis:true, editable:true},
   {title:'Follow-ups', key:'followups', dataIndex:'followups', width:180, ellipsis:true, editable:true},
-  {title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:170, ellipsis:true, editable:true},
+  {title:'是否ETA', key:'eta_flag', dataIndex:'eta_flag', width:100, render:'tag', colorMap:{'是':'green','否':'default'}, options:['是','否'], editable:true},
   {title:'2 订单管控', key:'order_control', dataIndex:'order_control', width:170, ellipsis:true, editable:true},
   {title:'Root cause', key:'root_cause', dataIndex:'root_cause', width:170, ellipsis:true, editable:true},
   {title:'3 转进口', key:'to_import', dataIndex:'to_import', width:110, render:'tag', colorMap:{'是':'volcano','否':'default'}, options:['是','否'], editable:true},
@@ -6132,13 +6199,33 @@ partPool.forEach((p, idx)=>{
     volume: +(0.001 + Math.pow(rnd(),3)*0.3).toFixed(4),
     gross_weight: +(0.05 + rnd()*12).toFixed(2),
     planner: pick(planners),
+    delivery_planner: pick(['','planner1','planner2']),
+    is_new_part: pick(['是','否']),
+    eop_model_year: pick([2026,2027,2028,2030]),
+    is_cut_off_part: pick(['是','否']),
+    is_break_point_part: pick(['是','否']),
+    is_dangerous_goods: rnd()<0.2 ? '是' : '否',
+    is_expiry_part: rnd()<0.25 ? '是' : '否',
+    eop_time: pick([2026,2027,2028,2030]),
+    cannot_drive: rnd()<0.15 ? '是' : '否',
+    free_3c: pick(['是','否']),
+    domestic_remark: pick(['','国产件备注','已确认国产化']),
+    remark_2: pick(['','','备注2']),
+    remark_3: pick(['','','备注3']),
+    remark_4: pick(['','','备注4']),
+    remark_5: pick(['','','备注5']),
+    remark_6: pick(['','','备注6']),
+    import_local_switch: pick(['','进口','国产','进口转国产']),
+    purchase_org: pick(['CJLR','JLR','JLRC']),
+    is_all_time_buy: pick(['是','否']),
+    all_time_buy_date: pick([undefined,'2026-12-07','2026-11-15']),
     purchase_category: purchaseCatMap[pick(['Y','IH','D'])],
     atb_batch: pick(['','JA EOP','LR EOP','SHMC','P4 EOP']),
     valid_atb: pick(['','是','否']),
     runout_qualification: pick(['','','2 年内切换国产','停产前清库']),
     action_text: pick(['','监控库存','催料','无需动作']),
     followups: pick(['','月度复盘','已发供应商']),
-    refill_record: pick(['','已补单 200','']),
+    eta_flag: pick(['','是','否']),
     order_control: pick(['','已锁单','']),
     root_cause: pick(['','供应商产能','需求波动']),
     to_import: pick(['','是','否']),
@@ -6414,15 +6501,54 @@ const matMasterDef = {
   ],
   data: matData,
 };
-/* 报表扩展信息：独立维护页面（按配件号），9 个人工字段 + 10 个预留字段（批次/有效ATB 在配件扩展属性维护） */
+/* 配件扩展属性（恢复原页面）：在配件主数据基础上补充采购类别与基础信息扩展字段，并按报表设计新增 2 个人工维护字段（一次性买断批次 / 有效ATB） */
+const matExtExtraColumns = [
+  {title:'交付计划员', key:'delivery_planner', dataIndex:'delivery_planner', width:120, ellipsis:true, editable:true},
+  {title:'是否新件', key:'is_new_part', dataIndex:'is_new_part', width:90, render:'tag', colorMap:{'是':'green','否':'default'}, editable:true},
+  {title:'停产车型年款', key:'eop_model_year', dataIndex:'eop_model_year', width:120, editable:true},
+  {title:'是否断供件', key:'is_cut_off_part', dataIndex:'is_cut_off_part', width:100, render:'tag', colorMap:{'是':'red','否':'default'}, editable:true},
+  {title:'是否断点件', key:'is_break_point_part', dataIndex:'is_break_point_part', width:100, render:'tag', colorMap:{'是':'orange','否':'default'}, editable:true},
+  {title:'是否危险品', key:'is_dangerous_goods', dataIndex:'is_dangerous_goods', width:110, render:'tag', colorMap:{'是':'volcano','否':'default'}, editable:true},
+  {title:'是否效期件', key:'is_expiry_part', dataIndex:'is_expiry_part', width:110, render:'tag', colorMap:{'是':'purple','否':'default'}, editable:true},
+  {title:'停产时间', key:'eop_time', dataIndex:'eop_time', width:100, editable:true},
+  {title:'无法行驶', key:'cannot_drive', dataIndex:'cannot_drive', width:100, render:'tag', colorMap:{'是':'red','否':'default'}, editable:true},
+  {title:'3C免办', key:'free_3c', dataIndex:'free_3c', width:100, render:'tag', colorMap:{'是':'blue','否':'default'}, editable:true},
+  {title:'国产件备注', key:'domestic_remark', dataIndex:'domestic_remark', width:170, ellipsis:true, editable:true},
+  {title:'备注2', key:'remark_2', dataIndex:'remark_2', width:140, ellipsis:true, editable:true},
+  {title:'备注3', key:'remark_3', dataIndex:'remark_3', width:140, ellipsis:true, editable:true},
+  {title:'备注4', key:'remark_4', dataIndex:'remark_4', width:140, ellipsis:true, editable:true},
+  {title:'备注5', key:'remark_5', dataIndex:'remark_5', width:140, ellipsis:true, editable:true},
+  {title:'备注6', key:'remark_6', dataIndex:'remark_6', width:140, ellipsis:true, editable:true},
+  {title:'进口国产切换', key:'import_local_switch', dataIndex:'import_local_switch', width:130, editable:true},
+  {title:'采购组织', key:'purchase_org', dataIndex:'purchase_org', width:130, ellipsis:true, editable:true},
+  {title:'是否一次性买断', key:'is_all_time_buy', dataIndex:'is_all_time_buy', width:120, render:'tag', colorMap:{'是':'green','否':'default'}, editable:true},
+  {title:'是否一次性买断为是的时间', key:'all_time_buy_date', dataIndex:'all_time_buy_date', width:170, editable:true},
+];
 const matExtColumns = [
+  ...matMasterDef.columns.slice(0,4),
+  {title:'采购类别', key:'purchase_category', dataIndex:'purchase_category', width:130, render:'tag',
+    colorMap:{'CJLR国产':'green','CJLR自制':'blue','CJLR直供':'gold','JLRC国产':'cyan','JLR进口':'purple'},
+    options: purchaseCatOptions, freeInput:true, editable:true, sorter:(a,b)=>String(a.purchase_category).localeCompare(String(b.purchase_category))},
+  {title:'一次性买断批次', key:'atb_batch', dataIndex:'atb_batch', width:150, editable:true, placeholder:'如 JA EOP / LR EOP / SHMC / P4 EOP'},
+  {title:'有效ATB', key:'valid_atb', dataIndex:'valid_atb', width:100, render:'tag', colorMap:{'是':'green','否':'default'}, options:[{value:'是',label:'是'},{value:'否',label:'否'}], editable:true},
+  ...matExtExtraColumns,
+  ...matMasterDef.columns.slice(4).filter(c=>!matManualKeys.has(c.key)).map(c=> c.key==='planner' ? Object.assign({},c,{editable:true}) : c),
+];
+const matExtFilters = [
+  {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
+  {key:'pcat', label:'采购类别', type:'select', field:'purchase_category', options: purchaseCatOptions.map(v=>({value:v,label:v}))},
+  {key:'batch', label:'一次性买断批次', type:'select', field:'atb_batch', options:['JA EOP','LR EOP','SHMC','P4 EOP'].map(v=>({value:v,label:v}))},
+  {key:'validatb', label:'有效ATB', type:'select', field:'valid_atb', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
+];
+/* 报表扩展信息（本次单独新增页面）：按配件号维护报表中的人工扩展信息，9 个人工字段 + 10 个预留字段（批次/有效ATB 在配件扩展属性维护） */
+const rptExtColumns = [
   {title:'配件号', key:'material_code', dataIndex:'material_code', width:130, fixed:'left'},
   ...matManualColumns.filter(c=>!['atb_batch','valid_atb'].includes(c.key)).map(c=>({...c})),
   ...Array.from({length:10},(_,k)=>({title:'备用字段'+(k+1), key:'ext_'+(k+1), dataIndex:'ext_'+(k+1), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
   {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165},
   {title:'操作', key:'action', width:90, fixed:'right'},
 ];
-const matExtFilters = [
+const rptExtFilters = [
   {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
 ];
 const whMasterDef = {
@@ -8047,7 +8173,8 @@ const partGroupDef = {
 
 const pageDefs = {
   'mat-master': matMasterDef,
-  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, detailTitle:'报表扩展信息', columns: matExtColumns, filters: matExtFilters, scrollX:3700 }),
+  'mat-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:true, detailTitle:'配件扩展属性', columns: matExtColumns, filters: matExtFilters, scrollX:5600 }),
+  'rpt-ext': Object.assign({}, matMasterDef, { isExtension:true, editable:false, detailTitle:'报表扩展信息', columns: rptExtColumns, filters: rptExtFilters, scrollX:3700 }),
   'wh-master': whMasterDef,
   'dealer-ext': dealerExtDef,
   'supplier': supplierDef,
@@ -8083,7 +8210,7 @@ const app = createApp({
       const arr = [ {key:'home', title:'首页', icon:'🏠'}, {key:'best', title:'最佳模型', icon:'📊'} ];
       const m = menus.find(x=>x.key===activeMenu.value);
       if(m && baseMenuKeys.includes(activeMenu.value)){
-        const ic = {'wh-abc':'📦','dealer':'🏬','mat-master':'📄','mat-ext':'🏷','wh-master':'🏭','dealer-ext':'🗂','supplier':'🏢','supplier-ext':'🏷','part-supplier':'🧾','replace':'🔗','replace-ext':'🏷'};
+        const ic = {'wh-abc':'📦','dealer':'🏬','mat-master':'📄','mat-ext':'🗂','rpt-ext':'🏷','wh-master':'🏭','dealer-ext':'🗂','supplier':'🏢','supplier-ext':'🏷','part-supplier':'🧾','replace':'🔗','replace-ext':'🏷'};
         arr.push({ key:m.key, title:m.title, icon:ic[m.key]||'📄', closable:true });
       }
       return arr;
@@ -8098,7 +8225,7 @@ const app = createApp({
     const collapsed = ref(false);
     const menuKeyword = ref('');
     const openGroups = reactive({ base:true, history:true, strategy:true, report:true });
-    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly',
+    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','rpt-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly',
       'fc-new','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best','fc-backtest',
       'activity-register','data-sense-task','order-monitor',
       'part-group','po-regular','po-history','po-export','sto-week','sto-export','sto-summary','sto-next',
@@ -8164,7 +8291,8 @@ const app = createApp({
     const menus = [
       { type:'group', key:'base', title:'基础数据管理' },
       { type:'item', key:'mat-master', parent:'base', title:'配件主数据', icon:'📄' },
-      { type:'item', key:'mat-ext', parent:'base', title:'报表扩展信息', icon:'🏷' },
+      { type:'item', key:'mat-ext', parent:'base', title:'配件扩展属性', icon:'🗂' },
+      { type:'item', key:'rpt-ext', parent:'base', title:'报表扩展信息', icon:'🏷' },
       { type:'item', key:'wh-abc', parent:'base', title:'备货规则', icon:'📦' },
       { type:'item', key:'wh-master', parent:'base', title:'仓库主数据', icon:'🏭' },
       { type:'item', key:'dealer', parent:'base', title:'经销商主数据', icon:'🏬' },
@@ -8226,7 +8354,7 @@ const app = createApp({
       { type:'item', key:'acc-weekly', parent:'report', title:'周度预测准确率', icon:'📉' },
     ];
     /* 注意：genericKeys 每增一个 key，必须同步在 pageDefs 中提供定义，否则 setup 初始化 genFilters 时会抛错导致白屏 */
-    const genericKeys = ['mat-master','mat-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace','replace-ext','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best',
+    const genericKeys = ['mat-master','mat-ext','rpt-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace','replace-ext','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best',
       'part-group','po-regular'];
     const isFcLongBuyoutDraft = computed(()=> activeMenu.value==='fc-long-draft' && draftEnabled.value || activeMenu.value==='fc-buyout-draft' && draftEnabled.value);
     const isFcNewDraft = computed(()=> activeMenu.value==='fc-new-draft' && draftEnabled.value);
@@ -10533,7 +10661,7 @@ const app = createApp({
     }
 
     /* ---- 通用主数据页面引擎 ---- */
-    const baseMenuKeys = ['wh-abc','dealer','mat-master','mat-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace'];
+    const baseMenuKeys = ['wh-abc','dealer','mat-master','mat-ext','rpt-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace'];
     const isBaseMenu = computed(()=> baseMenuKeys.includes(activeMenu.value));
     const genFilters = reactive({});
     const genApplied = reactive({});
@@ -10661,15 +10789,28 @@ const app = createApp({
     }
     function matExtOpenAdd(){
       genEditTarget.value = null;
-      const row = { material_code:'', material_name:'', runout_qualification:'', action_text:'', followups:'', refill_record:'', order_control:'',
-        root_cause:'', to_import:undefined, alternative:'', price_adjust:'', sync_data_time:'' };
+      const row = { material_code:'', material_name:'', material_type:'', material_group:'', base_unit:'', mpq:1,
+        old_material_code:'', manufacturer_part_no:'', manufacturer:'', product_hierarchy:'', common_part:'',
+        volume:null, gross_weight:null, sales_org:'', sales_price:null, price_class:'',
+        planner:'', delivery_planner:'', is_new_part:undefined, eop_model_year:'', is_cut_off_part:undefined, is_break_point_part:undefined,
+        is_dangerous_goods:undefined, is_expiry_part:undefined, eop_time:'', cannot_drive:undefined, free_3c:undefined,
+        domestic_remark:'', remark_2:'', remark_3:'', remark_4:'', remark_5:'', remark_6:'',
+        import_local_switch:undefined, purchase_org:'', purchase_category:'', is_all_time_buy:undefined, all_time_buy_date:undefined,
+        atb_batch:'', valid_atb:undefined, sync_data_time:'' };
+      genEditRow.value = Vue.reactive(row);
+      genEditOpen.value = true;
+    }
+    function rptExtOpenAdd(){
+      genEditTarget.value = null;
+      const row = { material_code:'', material_name:'', runout_qualification:'', action_text:'', followups:'', eta_flag:undefined,
+        order_control:'', root_cause:'', to_import:undefined, alternative:'', price_adjust:'', sync_data_time:'' };
       for(let k=1;k<=10;k++) row['ext_'+k]='';
       genEditRow.value = Vue.reactive(row);
       genEditOpen.value = true;
     }
     function saveGenEdit(){
       /* 配件扩展属性：新增按配件号校验并写入 */
-      if(activeMenu.value==='mat-ext' && !genEditTarget.value && genEditRow.value){
+      if((activeMenu.value==='mat-ext' || activeMenu.value==='rpt-ext') && !genEditTarget.value && genEditRow.value){
         const row = genEditRow.value;
         const code = String(row.material_code||'').trim();
         if(!code){ antd.message.error('请输入配件号'); return; }
@@ -12066,6 +12207,8 @@ const app = createApp({
         const fcstTodayDec = Math.round(f1*0.18);
         const fcstRest = Math.round(f1*0.12);
         const atbQty = latestTotal;
+        const firstOrderQty = Math.max(1, Math.round(atbQty*(0.55+rnd()*0.15)));
+        const refillQty = Math.max(0, atbQty - firstOrderQty);
         const delivered = Math.max(0, Math.round(atbQty*(0.12+rnd()*0.6)));
         const progressPct = atbQty>0 ? Math.min(100, Math.round(delivered/atbQty*100)) : 0;
         const eopYear = 2026 + (i%5);
@@ -12115,7 +12258,8 @@ const app = createApp({
           qual, risk,
           action: risk==='high' ? '启动国产补单，评估转进口' : (risk==='medium' ? '纳入下次补单评估' : (risk.indexOf('nr_')===0 ? '' : '持续监控')),
           followups: risk==='high' ? '下周跟进供应商交付计划' : '',
-          refill_record: risk==='high' ? '国产补单 500 件（申请中）' : '',
+          refill_record: refillQty,
+          eta_flag: ['','是','否'][i%3],
           order_control: risk==='medium' ? '管控经销商订单，优先保供' : '',
           root_cause: risk==='high' ? '国产化切换延迟，库存深度不足 1 年' : '',
           to_import: (sc===2 && localCode>=20) ? '是' : '否',
@@ -12167,9 +12311,9 @@ const app = createApp({
       ac('risk',{ title:'Risk Assessment', key:'risk', dataIndex:'risk', width:210 }),
       ac('risk',{ title:'Action', key:'action', dataIndex:'action', width:180, ellipsis:true }),
       ac('risk',{ title:'Follow-ups', key:'followups', dataIndex:'followups', width:180, ellipsis:true }),
-      ac('risk',{ title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:170, ellipsis:true }),
+      ac('risk',{ title:'1 国产补单记录', key:'refill_record', dataIndex:'refill_record', width:140 }),
+      ac('risk',{ title:'是否ETA', key:'eta_flag', dataIndex:'eta_flag', width:100 }),
       ac('risk',{ title:'2 订单管控', key:'order_control', dataIndex:'order_control', width:170, ellipsis:true }),
-      ac('risk',{ title:'Root cause', key:'root_cause', dataIndex:'root_cause', width:170, ellipsis:true }),
       ac('risk',{ title:'3 转进口', key:'to_import', dataIndex:'to_import', width:110 }),
       ac('risk',{ title:'4 替代方案', key:'alternative', dataIndex:'alternative', width:170, ellipsis:true }),
       ac('risk',{ title:'5 调价', key:'price_adjust', dataIndex:'price_adjust', width:140, ellipsis:true }),
@@ -12185,14 +12329,17 @@ const app = createApp({
       'medium':{ label:'供应风险medium', color:'orange' },
       'low':{ label:'供应风险low', color:'green' },
     };
-    const atbFilters = Vue.reactive({ batch:undefined, dataDate:undefined, ipos:'', name:'', latest:'', newLocal:undefined, route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined, over10:undefined });
-    const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
-    const atbNewLocalOptions = Object.keys(atbLocText).map(k=>({ value:atbLocText[k], label:atbLocText[k] }));
-    const atbDataDateOptions = computed(()=>{
+    /* 数据计算日期：取报表存在的 ATB time 倒序，默认最新日期 */
+    const atbDataDates = (function(){
       const set = [];
       atbReportRows.forEach(r=>{ if(r.atb_time && set.indexOf(r.atb_time)<0) set.push(r.atb_time); });
-      return set.sort((a,b)=> a<b?1:-1).map(v=>({ value:v, label:v }));
-    });
+      return set.sort((a,b)=> a<b?1:-1);
+    })();
+    const atbLatestDataDate = atbDataDates[0];
+    const atbFilters = Vue.reactive({ batch:undefined, dataDate:atbLatestDataDate, ipos:'', name:'', latest:'', newLocal:undefined, route:undefined, local:undefined, valid:undefined, prevValid:undefined, risk:undefined, runoutStart:undefined, runoutEnd:undefined, over10:undefined });
+    const atbBatchOptions = atbBatchList.map(v=>({ value:v, label:v }));
+    const atbNewLocalOptions = Object.keys(atbLocText).map(k=>({ value:atbLocText[k], label:atbLocText[k] }));
+    const atbDataDateOptions = computed(()=> atbDataDates.map(v=>({ value:v, label:v })));
     const atbRouteOptions = [{value:'CJLR',label:'CJLR'},{value:'JLR',label:'JLR'}];
     const atbYesNoOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
     const atbPrevValidOptions = [{value:'是',label:'是'},{value:'否',label:'否'},{value:'无',label:'无'}];
@@ -12211,15 +12358,20 @@ const app = createApp({
         if(f.valid && r.valid_atb!==f.valid) return false;
         if(f.prevValid && r.prev_valid_atb!==f.prevValid) return false;
         if(f.risk && r.risk!==f.risk) return false;
+        const roOut = r.runout_stock || '';
+        if(f.runoutStart && (!roOut || roOut < f.runoutStart)) return false;
+        if(f.runoutEnd && (!roOut || roOut > f.runoutEnd)) return false;
         if(f.over10 && r.runout_over10!==f.over10) return false;
         return true;
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
-    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=undefined; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; atbFilters.over10=undefined; }
+    function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=atbLatestDataDate; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; atbFilters.runoutStart=undefined; atbFilters.runoutEnd=undefined; atbFilters.over10=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
-    /* 汇总表 1：按批次汇总 */
+    /* 汇总表 1：按批次汇总（按数据计算日期筛选，默认最新） */
+    const atbSumDate = ref(atbLatestDataDate);
+    function atbSumReset(){ atbSumDate.value = atbLatestDataDate; }
     const atbSumColumns = [
       { title:'批次号', key:'batch', dataIndex:'batch', width:180 },
       { title:'ATB PN', key:'pn', dataIndex:'pn', width:140 },
@@ -12229,6 +12381,7 @@ const app = createApp({
     const atbBatchSummary = computed(()=>{
       const map = {};
       atbReportRows.forEach(r=>{
+        if(atbSumDate.value && r.atb_time !== atbSumDate.value) return;
         const b = map[r.batch] = map[r.batch] || { batch:r.batch, pn:0, short:0, cjlr:0 };
         b.pn++;
         if(r.stock < r.latest_total){ b.short++; if(r.cjlr_unique==='是') b.cjlr++; }
@@ -12236,8 +12389,16 @@ const app = createApp({
       return Object.values(map).sort((a,b)=> a.batch<b.batch ? 1 : -1);
     });
 
-    /* 汇总表 2：过去 10 个版本 + 当前版本的风险等级数量 */
-    const atbTrendVersions = ['2026/7/17','2026/7/31','2026/8/14','2026/8/28','2026/9/11','2026/9/25','2026/10/9','2026/10/23','2026/11/6','2026/11/20','2026/12/4'];
+    /* 汇总表 2：过去 26 个版本 + 当前版本的风险等级数量（每 2 周一版，当前版本 2026/12/4） */
+    const atbTrendVersions = (function(){
+      const out = [];
+      const end = new Date(2026, 11, 4);
+      for(let k=0;k<27;k++){
+        const d = new Date(end.getTime() - k*14*86400000);
+        out.unshift(d.getFullYear() + '/' + (d.getMonth()+1) + '/' + d.getDate());
+      }
+      return out;
+    })();
     const atbTrendColumns = [{ title:'风险等级', key:'level', dataIndex:'level', width:210, fixed:'left' }]
       .concat(atbTrendVersions.map((v,i)=>({ title:v, key:'v'+i, dataIndex:'v'+i, width:110, align:'center' })));
     const atbTrendRows = computed(()=>{
@@ -14553,7 +14714,7 @@ const app = createApp({
       fcLongLogOpen, fcLongLogRows, fcLongLogTitle, fcLongOpenLog, fcLongLog,
       fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreDesc,
       fcPreGenCols, fcPreGenRows, fcPreGenRowClass,
-      genEditOpen, genEditRow, genEditTarget, matExtOpenAdd, genImportOpen, genTagColor,
+      genEditOpen, genEditRow, genEditTarget, matExtOpenAdd, rptExtOpenAdd, purchaseCatOptions, genImportOpen, genTagColor,
       psSaveGenEdit,
       genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels, fcExportWhModels, fcExportAllLongModels,
       planKeyword, planAllExpanded, planExpandedKeys, planSelectedKeys, planSel, planTreeData, planFlatNodes, onPlanNodeClick, onPlanToggle, planToggleExpand,
@@ -14584,7 +14745,7 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumColumns, atbBatchSummary, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumDate, atbSumColumns, atbBatchSummary, atbSumReset, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
