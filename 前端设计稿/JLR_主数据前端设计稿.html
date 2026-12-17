@@ -3035,7 +3035,7 @@ mark {
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && fcEditMode" type="primary" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-buyout' || (activeMenu==='fc-buyout-draft' && draftEnabled.value)" @click="fcAllTimeOpen=true">生成All time buy计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='bb'" title="须所选配件均审批通过后方可生成">生成计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType=''" title="须所选配件均审批通过后方可生成">生成计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :disabled="!fcBatchSelIds.length" @click="fcLongBatchM.open=true">批量圆整（{{ fcBatchSelIds.length }}）</a-button>
@@ -3415,8 +3415,8 @@ mark {
                 <a-form layout="vertical">
                   <a-form-item label="计划类型" required>
                     <a-radio-group v-model:value="fcGenPlanType" button-style="solid" @change="fcGenPlanDone=false">
-                      <a-radio-button value="bb">Bridge Buy</a-radio-button>
                       <a-radio-button value="atb">All Time Buy</a-radio-button>
+                      <a-radio-button value="bb">Bridge Buy</a-radio-button>
                     </a-radio-group>
                   </a-form-item>
                 </a-form>
@@ -3437,7 +3437,7 @@ mark {
                     :pagination="false" size="small" bordered :row-class-name="fcBridgeDetailRowClass"
                     :scroll="{ x: fcBridgeScrollX }" :locale="{emptyText:'请先在长周期预测报表中勾选配件'}"/>
                 </template>
-                <template v-else>
+                <template v-else-if="fcGenPlanType==='atb'">
                   <a-alert type="info" :show-icon="true" style="margin-bottom:14px;">
                     <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy 按各配件停产时间计算买断区间（计划生成当年 ~ 停产年 + 9），无需选择年份；区间外年份显示「—」，末列与末行为区间合计。</template>
                   </a-alert>
@@ -3446,10 +3446,13 @@ mark {
                     :pagination="false" size="small" bordered :row-class-name="fcAllTimeRowClass"
                     :scroll="{ x: 1386 }" :locale="{emptyText:'请先在长周期预测报表中勾选配件'}"/>
                 </template>
+                <template v-else>
+                  <a-empty description="请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细" />
+                </template>
 
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcGenPlanOpen=false">取 消</a-button>
-                  <a-button type="primary" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanConfirm">{{ fcGenPlanType==='bb' ? '生成 Bridge Buy 计划' : '生成 All Time Buy 计划' }}</a-button>
+                  <a-button type="primary" :disabled="!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType" @click="fcGenPlanConfirm">{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? '生成 Bridge Buy 计划' : '生成 All Time Buy 计划') }}</a-button>
                 </div>
               </template>
               <template v-else>
@@ -3495,6 +3498,8 @@ mark {
               <template v-if="!fcPreDone">
                 <a-alert type="info" show-icon style="margin-bottom:12px;"
                   :message="fcPreDesc + '。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
+                <a-alert type="warning" show-icon style="margin-bottom:12px;"
+                  message="生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
                   :scroll="{ x: 1386, y: 360 }"
@@ -13620,7 +13625,7 @@ const app = createApp({
     }
     /* ===== 长周期预测报表 → 生成计划：Bridge Buy（选年份）/ All Time Buy（按 EOP 年份）共用一个弹窗 ===== */
     const fcGenPlanOpen = ref(false);
-    const fcGenPlanType = ref('bb');
+    const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型
     const fcGenPlanDone = ref(false);
     const fcGenPlanResult = ref([]);
     const fcGenPlanResultCols = computed(()=> fcGenPlanType.value==='bb' ? fcBridgeCols : fcAllTimeResultCols);

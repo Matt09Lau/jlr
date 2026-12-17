@@ -1092,17 +1092,19 @@ def check_gen_plan_unified():
     BB 沿用选买断年数，ATB 按 EOP 年份自动确定买断区间，不再有独立 bridge 生成按钮/弹窗。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
-        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='bb'\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType=''\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
         "v-model:open=\"fcGenPlanOpen\" title=\"生成计划\"",
         "<a-radio-group v-model:value=\"fcGenPlanType\" button-style=\"solid\" @change=\"fcGenPlanDone=false\">",
-        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
-        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
+        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>\n                      <a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
         "<template v-if=\"fcGenPlanType==='bb'\">",
-        "<template v-else>",
+        "<template v-else-if=\"fcGenPlanType==='atb'\">",
+        "<template v-else>\n                  <a-empty description=\"请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细\" />",
+        ":disabled=\"!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType\"",
+        "{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? '生成 Bridge Buy 计划' : '生成 All Time Buy 计划') }}",
         "v-model:value=\"fcBridgeYearsN\"",
         ":data-source=\"fcGenPlanAtbRows\"",
         "@click=\"fcGenPlanConfirm\"",
-        "const fcGenPlanType = ref('bb');",
+        "const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型",
         "const fcGenPlanAtbSelRows = computed(()=> fcBridgeSelRowsRaw.value.map(function(r){",
         "const toIdx = poAtbBuyoutToIdx(eop);",
         "row[k] = '—'; return;",
@@ -1114,6 +1116,10 @@ def check_gen_plan_unified():
         "v-model:open=\"fcBridgeOpen\"",
         "title=\"生成 bridge buy 计划\"",
         "fcBridgeOpen, fcBridgeYear",
+        "fcGenPlanType='bb'",
+        "const fcGenPlanType = ref('bb');",
+        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>\n                      <a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
+        "<template v-else>\n                  <a-alert type=\"info\" :show-icon=\"true\" style=\"margin-bottom:14px;\">\n                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy",
     ]
     miss = [k for k in need if k not in src]
     bad = [k for k in stale if k in src]
@@ -1525,6 +1531,19 @@ def check_preplan_page():
     ok = not bad
     detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
     return {"key":"预计划页","ok":ok,"msg":detail}
+
+def check_preplan_dual_hint():
+    """生成预计划弹窗：明确提示会同时生成 10 年全周期与按 EOP 年份买断两份预计划。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        '<a-alert type="warning" show-icon style="margin-bottom:12px;"',
+        'message="生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。"',
+    ]
+    miss = [k for k in need if k not in src]
+    ok = not miss
+    return {"key": "预计划-双份生成提示", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")}
+
 
 def check_pre_plan_mode():
     """预计划页双采买模式（源码级）：10 年全周期（原口径）/ 按 EOP 年份（只采买到 停产年+10 的买断区间）。
@@ -3022,6 +3041,9 @@ def main():
         r = check_gen_plan_unified()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 长周期-统一生成计划入口 {r['msg']}")
+        r = check_preplan_dual_hint()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
     if only in (None, 'atb-bridge-int', 'po-atb', 'po-bridge', 'po'):
         r = check_po_atb_bridge_integer()
         all_ok = all_ok and r["ok"]
@@ -3038,6 +3060,9 @@ def main():
         r = check_pre_plan_mode()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 预计划-双采买模式 {r['msg']}")
+        r = check_preplan_dual_hint()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
     if only in (None, 'atb-year-detail', 'po-atb', 'po-plan', 'po'):
         r = check_atb_year_detail()
         all_ok = all_ok and r["ok"]
