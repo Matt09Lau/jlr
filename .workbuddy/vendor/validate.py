@@ -1102,6 +1102,9 @@ def check_gen_plan_unified():
         ":disabled=\"!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType\"",
         "{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? '生成 Bridge Buy 计划' : '生成 All Time Buy 计划') }}",
         "v-model:value=\"fcBridgeYearsN\"",
+        "const fcBridgeYear = computed(()=> fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)]);",
+        "const fcBridgeYearRange = computed(()=> fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value);",
+        "const fcBridgeActiveYears = computed(()=> fcBuyoutYears.slice(0, fcBridgeYearsN.value));",
         ":data-source=\"fcGenPlanAtbRows\"",
         "@click=\"fcGenPlanConfirm\"",
         "const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型",
@@ -1118,6 +1121,7 @@ def check_gen_plan_unified():
         "fcBridgeOpen, fcBridgeYear",
         "fcGenPlanType='bb'",
         "const fcGenPlanType = ref('bb');",
+        "const fcBridgeYearRange = computed(()=> fcLongFctYears[0]",
         "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>\n                      <a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
         "<template v-else>\n                  <a-alert type=\"info\" :show-icon=\"true\" style=\"margin-bottom:14px;\">\n                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy",
     ]
@@ -1533,16 +1537,21 @@ def check_preplan_page():
     return {"key":"预计划页","ok":ok,"msg":detail}
 
 def check_preplan_dual_hint():
-    """生成预计划弹窗：明确提示会同时生成 10 年全周期与按 EOP 年份买断两份预计划。"""
+    """生成预计划弹窗：双份预计划提示并入单条 info，不再单独占一个 warning alert。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
+        "fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值",
+    ]
+    stale = [
         '<a-alert type="warning" show-icon style="margin-bottom:12px;"',
-        'message="生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。"',
+        'message="生成时将同时产出两份预计划',
     ]
     miss = [k for k in need if k not in src]
-    ok = not miss
-    return {"key": "预计划-双份生成提示", "ok": ok,
-            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")}
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "预计划-单条双份提示", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")
+                   + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
 
 
 def check_pre_plan_mode():

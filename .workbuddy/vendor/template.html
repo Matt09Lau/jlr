@@ -2898,7 +2898,7 @@
                   <a-form layout="vertical">
                     <a-form-item label="买断年数" required>
                       <a-select v-model:value="fcBridgeYearsN" style="width:180px"
-                        :options="Array.from({length:fcLongFctYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+' 年'}))"/>
+                        :options="Array.from({length:fcBuyoutYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+' 年'}))"/>
                       <span style="margin-left:14px;color:#1677ff;font-weight:600;">买断周期：{{ fcBridgeYearRange }}</span>
                     </a-form-item>
                   </a-form>
@@ -2967,9 +2967,7 @@
             <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcPreDone">
                 <a-alert type="info" show-icon style="margin-bottom:12px;"
-                  :message="fcPreDesc + '。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
-                <a-alert type="warning" show-icon style="margin-bottom:12px;"
-                  message="生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。"/>
+                  :message="fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
                   :scroll="{ x: 1386, y: 360 }"
@@ -11655,16 +11653,16 @@ const app = createApp({
       antd.message.success('已生成 ' + n + ' 条 All Time Buy 计划，合计数量 ' + sum);
     }
     const fcBridgeYearsN = ref(1);
-    const fcBridgeYear = computed(()=> fcLongFctYears[Math.min(fcBridgeYearsN.value - 1, fcLongFctYears.length - 1)]);
-    const fcBridgeYearRange = computed(()=> fcLongFctYears[0] + ' ~ ' + fcBridgeYear.value);
+    const fcBridgeYear = computed(()=> fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)]);
+    const fcBridgeYearRange = computed(()=> fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value);
     const fcBridgeDone = ref(false);
     const fcBridgeData = Vue.reactive([]);
     const fcBridgeGenSum = ref(0);
 
     // 已勾选配件（跨行取最新预测值）
     const fcBridgeSelRowsRaw = computed(()=> fcLongData.filter(r=> fcLongSel.value.indexOf(r.id) >= 0));
-    // 展示范围：从首年（2027）到买断年数对应的末年（含），之后年份不展示
-    const fcBridgeActiveYears = computed(()=> fcLongFctYears.slice(0, fcBridgeYearsN.value));
+    // 展示范围：从计划当年（2026）到买断年数对应的末年（含），与 All Time Buy 买断轴一致
+    const fcBridgeActiveYears = computed(()=> fcBuyoutYears.slice(0, fcBridgeYearsN.value));
     // 宽表列：配件号 / 配件名称 + 首年~所选年份各一列 + 合计列（所选年份列头高亮）
     const fcBridgeDetailCols = computed(()=>{
       const cols = [
@@ -11673,7 +11671,7 @@ const app = createApp({
       ];
       fcBridgeActiveYears.value.forEach(function(y){
         cols.push({
-          title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:76, align:'right',
+          title:y, dataIndex:'y'+(fcBuyoutYears.indexOf(y)+1), width:76, align:'right',
           customHeaderCell: function(){ return y === fcBridgeYear.value ? { class:'fc-bridge-cur-th' } : {}; },
         });
       });
@@ -11687,7 +11685,7 @@ const app = createApp({
         const row = { id:r.id, part_code:r.part_code, part_name:r.part_name };
         let total = 0;
         fcBridgeActiveYears.value.forEach(function(y){
-          const k = 'y' + (fcLongFctYears.indexOf(y) + 1);
+          const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
           const v = Number(r[k]) || 0;
           row[k] = v;
           total += v;
@@ -11702,7 +11700,7 @@ const app = createApp({
       const t = { id:'__TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件' };
       let grand = 0;
       fcBridgeActiveYears.value.forEach(function(y){
-        const k = 'y' + (fcLongFctYears.indexOf(y) + 1);
+        const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
         let s = 0;
         rows.forEach(function(r){ s += Number(r[k]) || 0; });
         t[k] = Math.round(s * 100) / 100;
