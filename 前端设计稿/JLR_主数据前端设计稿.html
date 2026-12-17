@@ -472,6 +472,22 @@ mark {
 
   /* ---- 服务水平 Dashboard ---- */
   .svc-page-title{font-weight:600;font-size:15px;color:#1f1f1f;}
+
+  /* ===== 报表 · 库存短缺与过量预警 ===== */
+  .sa-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
+  .sa-kpi{background:#fff;border:1px solid #f0f0f0;border-radius:8px;padding:12px 14px;min-width:0;}
+  .sa-kpi-t{font-size:12px;color:#8c8c8c;}
+  .sa-kpi-n{font-size:26px;font-weight:700;color:#1f1f1f;line-height:1.3;}
+  .sa-kpi-n.warn{color:#cf1322;}
+  .sa-kpi-n.ok{color:#389e0d;}
+  .sa-kpi-n.info{color:#0958d9;}
+  .sa-warn-high{color:#cf1322;font-weight:600;}
+  .sa-warn-low{color:#389e0d;font-weight:600;}
+  .sa-warn-normal{color:#8c8c8c;}
+  .sa-tag-dull{color:#cf1322;}
+  .sa-tag-part{color:#fa8c16;}
+  .sa-tag-normal{color:#389e0d;}
+
   /* ===== 报表 · All time buy 按字段类型着色（单行表头，仅颜色区分） ===== */
   .ant-table-thead th.atb-th-base,.ant-table-tbody>tr>td.atb-c-base{background:#f0f6ff !important;}
   .ant-table-thead th.atb-th-fc,.ant-table-tbody>tr>td.atb-c-fc{background:#eefaf9 !important;}
@@ -4580,6 +4596,66 @@ mark {
           </template>
 
 
+
+
+          <!-- ============ 报表 · 库存短缺与过量预警 ============ -->
+          <template v-else-if="activeMenu==='stock-alert'">
+            <div class="toolbar-row">
+              <span class="svc-page-title">库存短缺与过量预警</span>
+              <span class="rpt-mini" style="margin-left:8px">数据截止 {{ saDataDate }}</span>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="saExport">⬇ 导出</a-button>
+              </div>
+            </div>
+
+            <!-- 统计卡：按当前筛选结果统计 -->
+            <div class="sa-kpis">
+              <div class="sa-kpi"><div class="sa-kpi-t">短缺配件数</div><div class="sa-kpi-n warn">{{ saStat.short }}</div></div>
+              <div class="sa-kpi"><div class="sa-kpi-t">过量配件数</div><div class="sa-kpi-n warn">{{ saStat.over }}</div></div>
+              <div class="sa-kpi"><div class="sa-kpi-t">呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.dull }}</div></div>
+              <div class="sa-kpi"><div class="sa-kpi-t">部分呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.part }}</div></div>
+            </div>
+
+            <section class="card">
+              <div class="filter-row">
+                <div class="filter-items">
+                  <div class="f-item"><span class="f-label">数据日期</span><a-select v-model:value="saFilters.date" placeholder="最新" style="width:150px" allow-clear :options="saDateOptions"/></div>
+                  <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="saFilters.org" placeholder="全部" style="width:120px" allow-clear :options="saOrgOptions"/></div>
+                  <div class="f-item"><span class="f-label">配件号</span><a-textarea v-model:value="saFilters.part" placeholder="批量：换行 / 逗号 / 分号 / Tab 分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:230px"/></div>
+                  <div class="f-item"><span class="f-label">仓库</span><a-select v-model:value="saFilters.wh" placeholder="全部" style="width:130px" allow-clear :options="saWhOptions"/></div>
+                  <div class="f-item"><span class="f-label">预警类型</span><a-select v-model:value="saFilters.warn" placeholder="全部" style="width:150px" allow-clear :options="saWarnOptions"/></div>
+                  <div class="f-item"><span class="f-label">库存标签</span><a-select v-model:value="saFilters.tag" placeholder="全部" style="width:140px" allow-clear :options="saTagOptions"/></div>
+                </div>
+                <div class="filter-actions">
+                  <a-button type="primary" @click="saQuery">查询</a-button>
+                  <a-button @click="saReset">重置</a-button>
+                  <span class="act" title="全屏" @click="toggleFull">⛶</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div style="display:flex;align-items:center;margin-bottom:10px">
+                <span style="font-weight:600">库存短缺与过量预警明细</span>
+                <span class="rpt-mini" style="margin-left:8px">43 个字段 · 当前 {{ saViewRows.length }} 行 · 默认按库存过量数量 ↓</span>
+                <span class="rpt-mini" style="margin-left:auto">红色＝高库存预警　绿色＝低库存预警</span>
+              </div>
+              <a-table size="small" bordered :columns="saColumns" :data-source="saViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:4200}" :row-class-name="saRowClass">
+                <template #bodyCell="{column,record}">
+                  <template v-if="column.key==='warn'">
+                    <span :class="record.warn==='高库存预警'?'sa-warn-high':(record.warn==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.warn }}</span>
+                  </template>
+                  <template v-else-if="column.key==='availWarn'">
+                    <span :class="record.availWarn==='高库存预警'?'sa-warn-high':(record.availWarn==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.availWarn }}</span>
+                  </template>
+                  <template v-else-if="column.key==='tag'">
+                    <span :class="record.tag==='呆滞'?'sa-tag-dull':(record.tag==='部分呆滞'?'sa-tag-part':'sa-tag-normal')">{{ record.tag }}</span>
+                  </template>
+                </template>
+              </a-table>
+            </section>
+          </template>
+
           <!-- ============ 需求预测 / 参考零件需求预测（参考件预测流程） ============ -->
           <template v-else-if="activeMenu==='fc-new' || (activeMenu==='fc-new-draft' && draftEnabled.value)">
             <div class="card fc-new-card">
@@ -8147,7 +8223,7 @@ const app = createApp({
     const collapsed = ref(false);
     const menuKeyword = ref('');
     const openGroups = reactive({ base:true, history:true, strategy:true, report:true });
-    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly',
+    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly','stock-alert',
       'fc-new','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best','fc-backtest',
       'activity-register','data-sense-task','order-monitor',
       'part-group','po-regular','po-history','po-export','sto-week','sto-export','sto-summary','sto-next',
@@ -8273,6 +8349,7 @@ const app = createApp({
       { type:'item', key:'domestic-supply-report', parent:'report', title:'国产供应件报表', icon:'📦' },
       { type:'item', key:'acc-monthly', parent:'report', title:'月度预测准确率', icon:'📈' },
       { type:'item', key:'acc-weekly', parent:'report', title:'周度预测准确率', icon:'📉' },
+      { type:'item', key:'stock-alert', parent:'report', title:'库存短缺与过量预警', icon:'⚠️' },
     ];
     /* 注意：genericKeys 每增一个 key，必须同步在 pageDefs 中提供定义，否则 setup 初始化 genFilters 时会抛错导致白屏 */
     const genericKeys = ['mat-master','mat-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace','replace-ext','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best',
@@ -12478,6 +12555,99 @@ const app = createApp({
     function dsrReset(){ msg('筛选条件已重置', 'success'); }
     function dsrRowClass(r){ return r.keyLines > 0 ? 'rpt-row-critical' : ''; }
 
+
+    /* ================= 报表 · 库存短缺与过量预警（演示数据，仅 UI 展示） ================= */
+    const saDataDate = '2026-12-04';
+    const saRows = [
+      { rk:'s1', date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', latest:'LR062542', veh:'L550', cat1:'制动系统', cat2:'摩擦片', wh:'CJV1', abc:'A', openPo:10, avail:50, inTransit:50, bo:10, expStock:100, overQty:0, d12:20, d36:30, fcNext:0, target:100, orderPoint:75, maxLine:200, minLine:150, fallback:'', adjReason:'', avg3:10, expMonths:10, expDays:300, availMonths:5, availDays:150, fastQty:60, fastDate:'2026/12/18', pipeDate:'2027/07/25', boDate:'2027/02/25', fc10y:1000, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
+      { rk:'s2', date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', latest:'LR071495', veh:'L550', cat1:'底盘', cat2:'减振器', wh:'CJDC', abc:'A', openPo:120, avail:380, inTransit:90, bo:20, expStock:570, overQty:170, d12:210, d36:300, fcNext:60, target:300, orderPoint:200, maxLine:400, minLine:150, fallback:'', adjReason:'', avg3:70, expMonths:8.14, expDays:244.29, availMonths:5.43, availDays:162.86, fastQty:100, fastDate:'2026/12/20', pipeDate:'2027/03/10', boDate:'2027/01/15', fc10y:2100, isDull:0, partDullQty:0, isPartDull:0, hasActivity:1, warn:'高库存预警', availWarn:'高库存预警', tag:'正常', tagNote:'活动期间不判定过量' },
+      { rk:'s3', date:'2026-12-04', org:'JLR', code:'LR019883', name:'火花塞（单支）', latest:'LR019884', veh:'X760', cat1:'发动机', cat2:'点火', wh:'CN00', abc:'C', openPo:0, avail:120, inTransit:0, bo:0, expStock:120, overQty:0, d12:0, d36:45, fcNext:0, target:60, orderPoint:40, maxLine:150, minLine:50, fallback:'', adjReason:'C 类兜底', avg3:0, expMonths:999, expDays:29970, availMonths:999, availDays:29970, fastQty:0, fastDate:'2108/10/18', pipeDate:'2108/10/18', boDate:'2108/10/18', fc10y:300, isDull:0, partDullQty:30, isPartDull:1, hasActivity:0, warn:'预期库存正常', availWarn:'预期库存正常', tag:'部分呆滞', tagNote:'12 个月无需求、36 个月有需求' },
+      { rk:'s4', date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', latest:'LR011124', veh:'L462', cat1:'发动机', cat2:'滤清器', wh:'CJDC', abc:'A', openPo:40, avail:20, inTransit:30, bo:60, expStock:30, overQty:0, d12:180, d36:260, fcNext:50, target:220, orderPoint:150, maxLine:400, minLine:120, fallback:'', adjReason:'', avg3:60, expMonths:0.5, expDays:15, availMonths:0.33, availDays:10, fastQty:80, fastDate:'2026/12/12', pipeDate:'2027/01/20', boDate:'2027/01/08', fc10y:1800, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
+      { rk:'s5', date:'2026-12-04', org:'JLR', code:'LR095742', name:'燃油泵总成', latest:'LR095743', veh:'X760', cat1:'燃油', cat2:'泵', wh:'CJV0', abc:'B', openPo:20, avail:600, inTransit:10, bo:5, expStock:625, overQty:325, d12:0, d36:0, fcNext:0, target:150, orderPoint:100, maxLine:300, minLine:80, fallback:'', adjReason:'', avg3:0, expMonths:999, expDays:29970, availMonths:999, availDays:29970, fastQty:30, fastDate:'2026/12/25', pipeDate:'2027/05/01', boDate:'2108/10/18', fc10y:0, isDull:1, partDullQty:0, isPartDull:0, hasActivity:0, warn:'高库存预警', availWarn:'高库存预警', tag:'呆滞', tagNote:'12/36 个月均无需求' },
+      { rk:'s6', date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', latest:'LR000002', veh:'L550', cat1:'空调', cat2:'滤清器', wh:'CJV1', abc:'B', openPo:80, avail:210, inTransit:40, bo:15, expStock:315, overQty:15, d12:150, d36:240, fcNext:30, target:260, orderPoint:180, maxLine:300, minLine:100, fallback:'', adjReason:'', avg3:50, expMonths:6.3, expDays:189, availMonths:4.2, availDays:126, fastQty:70, fastDate:'2026/12/16', pipeDate:'2027/02/28', boDate:'2027/01/30', fc10y:1500, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'高库存预警', availWarn:'预期库存正常', tag:'正常', tagNote:'正常' },
+      { rk:'s7', date:'2026-12-04', org:'JLR', code:'LR014376', name:'发电机传动带', latest:'LR014377', veh:'X761', cat1:'发动机', cat2:'传动', wh:'CN02', abc:'C', openPo:30, avail:95, inTransit:20, bo:10, expStock:135, overQty:0, d12:60, d36:90, fcNext:15, target:110, orderPoint:70, maxLine:200, minLine:60, fallback:'', adjReason:'', avg3:20, expMonths:6.75, expDays:202.5, availMonths:4.75, availDays:142.5, fastQty:40, fastDate:'2026/12/22', pipeDate:'2027/04/12', boDate:'2027/02/28', fc10y:600, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'预期库存正常', availWarn:'预期库存正常', tag:'正常', tagNote:'正常' },
+      { rk:'s8', date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', latest:'LR098764', veh:'L551', cat1:'车身', cat2:'雨刮', wh:'CJV3', abc:'B', openPo:0, avail:35, inTransit:0, bo:25, expStock:10, overQty:0, d12:120, d36:200, fcNext:20, target:140, orderPoint:90, maxLine:250, minLine:70, fallback:'', adjReason:'', avg3:40, expMonths:0.25, expDays:7.5, availMonths:0.88, availDays:26.25, fastQty:50, fastDate:'2026/12/10', pipeDate:'2027/01/05', boDate:'2027/01/02', fc10y:900, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
+    ];
+    const saColumns = [
+      { title:'销售组织', dataIndex:'org', width:95 },
+      { title:'配件号', dataIndex:'code', key:'code', width:125 },
+      { title:'配件名称（en）', dataIndex:'name', width:160 },
+      { title:'最新替代件号', dataIndex:'latest', width:125 },
+      { title:'车型', dataIndex:'veh', width:85 },
+      { title:'一级分类', dataIndex:'cat1', width:100 },
+      { title:'二级分类', dataIndex:'cat2', width:100 },
+      { title:'仓库', dataIndex:'wh', width:85 },
+      { title:'分仓ABC分类', dataIndex:'abc', width:115 },
+      { title:'open_po数量', dataIndex:'openPo', width:115, align:'right' },
+      { title:'可用库存数量', dataIndex:'avail', width:125, align:'right' },
+      { title:'库间在途数量', dataIndex:'inTransit', width:125, align:'right' },
+      { title:'缺货数量', dataIndex:'bo', width:105, align:'right' },
+      { title:'预期库存数量', dataIndex:'expStock', width:125, align:'right' },
+      { title:'库存过量数量', dataIndex:'overQty', key:'over', width:125, align:'right', sorter:(a,b)=>a.overQty-b.overQty, defaultSortOrder:'descend' },
+      { title:'过去12个月需求', dataIndex:'d12', width:135, align:'right' },
+      { title:'过去36个月需求', dataIndex:'d36', width:135, align:'right' },
+      { title:'预测数量（下个自然月）', dataIndex:'fcNext', width:170, align:'right' },
+      { title:'目标库存', dataIndex:'target', width:100, align:'right' },
+      { title:'订购点', dataIndex:'orderPoint', width:90, align:'right' },
+      { title:'最高风控线', dataIndex:'maxLine', width:110, align:'right' },
+      { title:'最低风控线', dataIndex:'minLine', width:110, align:'right' },
+      { title:'兜底值', dataIndex:'fallback', width:90 },
+      { title:'调整原因', dataIndex:'adjReason', width:110 },
+      { title:'过去3个月均值', dataIndex:'avg3', width:135, align:'right' },
+      { title:'预期库存月数', dataIndex:'expMonths', width:125, align:'right' },
+      { title:'预期库存天数', dataIndex:'expDays', width:125, align:'right' },
+      { title:'可用月数', dataIndex:'availMonths', width:100, align:'right' },
+      { title:'可用天数', dataIndex:'availDays', width:100, align:'right' },
+      { title:'预计最快到货数量', dataIndex:'fastQty', width:145, align:'right' },
+      { title:'预计最快到货日期', dataIndex:'fastDate', width:145 },
+      { title:'pipeline_bo_forecast_date', dataIndex:'pipeDate', width:195 },
+      { title:'bo_forecast_date', dataIndex:'boDate', width:150 },
+      { title:'10年预测总量', dataIndex:'fc10y', width:120, align:'right' },
+      { title:'是否呆滞', dataIndex:'isDull', width:100, align:'right' },
+      { title:'部分呆滞数量', dataIndex:'partDullQty', width:125, align:'right' },
+      { title:'是否部分呆滞', dataIndex:'isPartDull', width:125, align:'right' },
+      { title:'是否有活动', dataIndex:'hasActivity', width:105, align:'right' },
+      { title:'预期库存预警', dataIndex:'warn', key:'warn', width:125 },
+      { title:'可用预警', dataIndex:'availWarn', key:'availWarn', width:115 },
+      { title:'库存标签', dataIndex:'tag', key:'tag', width:105 },
+      { title:'标签说明', dataIndex:'tagNote', width:180 },
+      { title:'数据日期', dataIndex:'date', width:105 },
+    ];
+    const saDateOptions = [{value:'2026-12-04',label:'2026-12-04（最新）'},{value:'2026-12-03',label:'2026-12-03'},{value:'2026-12-02',label:'2026-12-02'}];
+    const saOrgOptions = saOrgOptionsFn();
+    function saOrgOptionsFn(){ return ['CJLR','JLR','GLR'].map(v=>({value:v,label:v})); }
+    const saWhOptions = ['CJV1','CJDC','CN00','CN01','CN02','CJV0','CJV2','CJV3'].map(v=>({value:v,label:v}));
+    const saWarnOptions = [{value:'高库存预警',label:'高库存预警'},{value:'低库存预警',label:'低库存预警'},{value:'预期库存正常',label:'预期库存正常'}];
+    const saTagOptions = [{value:'正常',label:'正常'},{value:'呆滞',label:'呆滞'},{value:'部分呆滞',label:'部分呆滞'}];
+    const saFilters = reactive({date:undefined,org:undefined,part:'',wh:undefined,warn:undefined,tag:undefined});
+    function saSplitParts(t){ return String(t||'').split(/[\n,，;；\t]+/).map(s=>s.trim()).filter(Boolean); }
+    const saViewRows = computed(()=>{
+      const parts=saSplitParts(saFilters.part);
+      return saRows.filter(r=>{
+        if(saFilters.date && r.date!==saFilters.date) return false;
+        if(saFilters.org && r.org!==saFilters.org) return false;
+        if(saFilters.wh && r.wh!==saFilters.wh) return false;
+        if(saFilters.warn && r.warn!==saFilters.warn) return false;
+        if(saFilters.tag && r.tag!==saFilters.tag) return false;
+        if(parts.length && !parts.includes(r.code)) return false;
+        return true;
+      }).sort((a,b)=>b.overQty-a.overQty);
+    });
+    const saStat = computed(()=>{
+      const rows=saViewRows.value;
+      return {
+        short: rows.filter(r=>r.warn==='低库存预警').length,
+        over: rows.filter(r=>r.warn==='高库存预警').length,
+        dull: rows.filter(r=>r.tag==='呆滞').length,
+        part: rows.filter(r=>r.tag==='部分呆滞').length,
+      };
+    });
+    function saQuery(){ msg('查询完成，命中 '+saViewRows.value.length+' 行（设计稿示意）','success'); }
+    function saReset(){ saFilters.date=undefined; saFilters.org=undefined; saFilters.part=''; saFilters.wh=undefined; saFilters.warn=undefined; saFilters.tag=undefined; msg('筛选条件已重置','success'); }
+    function saExport(){ msg('已导出 '+saViewRows.value.length+' 行库存短缺与过量预警明细（设计稿示意）','success'); }
+    function saRowClass(r){ return r.warn==='高库存预警' ? 'rpt-row-critical' : ''; }
+
+
     /* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
     const ACC_PARTS = [
       { code:'28105123504', name:'前制动片总成', org:'CJLR', fcst:3860, act:2940 },
@@ -14733,6 +14903,8 @@ const app = createApp({
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
       dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
+      saDataDate, saRows, saColumns, saDateOptions, saOrgOptions, saWhOptions, saWarnOptions, saTagOptions,
+      saFilters, saViewRows, saStat, saQuery, saReset, saExport, saRowClass,
       accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,
       accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev, accWeekLatestVer,
       accBenchmark, accPassLine, accStatMin, accBenchOptions,
