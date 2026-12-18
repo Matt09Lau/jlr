@@ -4729,7 +4729,6 @@
         <a-descriptions class="pre-detail-params" bordered size="small" :column="4">
           <a-descriptions-item label="预期库存">{{ atbDetailRow.expected_stock }}</a-descriptions-item>
           <a-descriptions-item label="MOQ">{{ atbDetailRow.moq }}</a-descriptions-item>
-          <a-descriptions-item label="MPQ">{{ atbDetailRow.mpq }}</a-descriptions-item>
           <a-descriptions-item label="计划数量">{{ atbDetailRow.plan_qty }}</a-descriptions-item>
           <a-descriptions-item label="停产时间">{{ atbDetailRow.eop_year }}</a-descriptions-item>
           <a-descriptions-item label="买断区间">{{ atbDetailRow.buyout_interval }}</a-descriptions-item>
@@ -6367,6 +6366,12 @@ function polPackQty(net, mpq, moq){
   const pack = Math.ceil(n / m) * m;
   return pack < o ? o : pack;
 }
+// ATB 按 PRD 口径只用 MOQ 取整：Q = ROUNDUP(N / MOQ, 0) × MOQ
+function polAtbQty(net, moq){
+  const n = Math.max(0, Number(net) || 0);
+  const o = Number(moq) || 1;
+  return Math.ceil(n / o) * o;
+}
 function polNow(){ return new Date().toISOString().slice(0,16).replace('T',' '); }
 function polHistSeries(seed){
   const arr = []; let v = Math.max(30, Math.round(seed));
@@ -6463,10 +6468,9 @@ const poAtbData = Vue.reactive([]);
     life = Math.round(life);
     const stock = Math.round(rnd() * Math.max(1, life) * 0.55);
     const net = Math.max(0, life - stock);
-    const mpq = [10,20,25,50,100][i % 5];
     const moq = [50,100,200,300][i % 4];
-    const plan = polPackQty(net, mpq, moq);
-    // 计算过程：买断区间内逐年扣库存 → 汇总按 MOQ/MPQ 取整 → 差额摊回各年，保证逐年计划值之和＝汇总计划数量
+    const plan = polAtbQty(net, moq);
+    // 计算过程：买断区间内逐年扣库存 → 汇总按 MOQ 取整 → 差额摊回各年，保证逐年计划值之和＝汇总计划数量
     const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};
     fcLongKeys.forEach(function(k){ alloc[k] = 0; });
     let left = stock; const nonzero = [];
@@ -6487,7 +6491,7 @@ const poAtbData = Vue.reactive([]);
     poAtbData.push(Object.assign({
       id:'ATB'+(i+1), data_date:'2026-10-25',
       part_code:src.part_code, part_name:src.part_name, base:src.base,
-      expected_stock:stock, life_demand:life, net_demand:net, mpq, moq,
+      expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
       toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
@@ -9547,7 +9551,6 @@ const app = createApp({
           { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:178, sorter:(a,b)=>a.life_demand-b.life_demand },
           { title:'净需求', key:'net_demand', dataIndex:'net_demand', width:96, sorter:(a,b)=>a.net_demand-b.net_demand },
           { title:'MOQ', key:'moq', dataIndex:'moq', width:80 },
-          { title:'MPQ', key:'mpq', dataIndex:'mpq', width:80 },
           { title:'停产标记', key:'eop_flag', dataIndex:'eop_flag', width:96 },
           { title:'单据状态', key:'bill_status', dataIndex:'bill_status', width:100 },
           { title:'审批意见', key:'approve_remark', dataIndex:'approve_remark', width:130, ellipsis:true },

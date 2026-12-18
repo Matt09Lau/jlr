@@ -1692,12 +1692,20 @@ def check_atb_year_detail():
         "line('All Time Buy 各年计划值', r.calcFinal)",
         "if(activeMenu.value==='po-atb'){ atbDetailRow.value = r; atbDetailOpen.value = true; return; }",
         "atbDetailOpen, atbDetailRow, atbDetailCols, atbDetailRows,",
+        # ATB 取整口径：只按 MOQ，不再使用 MPQ
+        "function polAtbQty(net, moq){",
+        "const plan = polAtbQty(net, moq);",
     ]
     stale = [
         "title:fcLongFctYears[k]+'年预测'",
         # ATB 列表曾用自然年份表头 + 区间外占位；现改为「第 X 年预测值」逐年有值
         "width:72, render:'preyear' })),",
         "yearCells[k] = '—';",
+        # ATB 的 MPQ 已移除；BB / 参考零件仍保留自己的 MPQ 列与 polPackQty
+        'label="MPQ">{{ atbDetailRow.mpq }}',
+        "{ title:'MPQ', key:'mpq', dataIndex:'mpq', width:80 },\n          { title:'停产标记'",
+        "汇总按 MOQ/MPQ 取整",
+        "const mpq = [10,20,25,50,100][i % 5];",
     ]
     miss = [k for k in need if k not in src]
     bad = [k for k in stale if k in src]
