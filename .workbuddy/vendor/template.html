@@ -1493,6 +1493,8 @@
                     <span class="f-label">{{ f.label }}</span>
                     <a-select v-if="f.type==='select'" v-model:value="poPlanFiltersCur[f.key]" :placeholder="f.label"
                       :style="{width:(f.w||120)+'px'}" allow-clear :options="f.options.map(v=>({value:v,label:v}))"/>
+                    <a-range-picker v-else-if="f.type==='daterange'" v-model:value="poPlanFiltersCur[f.key]"
+                      value-format="YYYY-MM-DD" :style="{width:(f.w||240)+'px'}" :placeholder="['开始日期','结束日期']"/>
                     <a-input v-else v-model:value="poPlanFiltersCur[f.key]" :placeholder="f.label"
                       :style="{width:(f.w||140)+'px'}" allow-clear/>
                   </div>
@@ -1550,6 +1552,7 @@
                   </template>
                   <template v-else-if="column.key==='action'">
                     <span class="link-btn" v-if="!poPlanPage.viewOnly && poPlanCanEdit(record)" @click.stop="poPlanOpenEdit(record)">编辑</span>
+                    <span class="link-btn" v-if="activeMenu==='po-preplan'" @click.stop="preRegOpenFor(record)">登记</span>
                     <span class="link-btn" @click.stop="poPlanOpenDetail(record)">详情</span>
                     <span class="link-btn" v-if="poPlanPage.trend" @click.stop="openTrendModal(record)">趋势图</span>
                   </template>
@@ -1597,6 +1600,29 @@
                 <div class="jlrs-modal-footer">
                   <a-button @click="poPlanEditOpen=false">取消</a-button>
                   <a-button type="primary" @click="poPlanSaveEdit">保存</a-button>
+                </div>
+              </template>
+            </a-modal>
+
+            <!-- 预计划：人工登记（登记日期 / 登记原因，最多 20 字） -->
+            <a-modal v-model:open="preRegOpen" title="登记 · 预计划" :width="520" :footer="null" :mask-closable="false">
+              <template v-if="preRegRow">
+                <a-alert v-if="preRegErr" type="error" :message="preRegErr" show-icon style="margin-bottom:12px;"/>
+                <a-descriptions bordered :column="2" size="small" style="margin-bottom:16px;">
+                  <a-descriptions-item label="配件号">{{ preRegRow.part_code }}</a-descriptions-item>
+                  <a-descriptions-item label="配件名称">{{ preRegRow.part_name }}</a-descriptions-item>
+                </a-descriptions>
+                <a-form layout="vertical">
+                  <a-form-item label="登记日期" required>
+                    <a-date-picker v-model:value="preRegForm.reg_date" value-format="YYYY-MM-DD" style="width:100%" placeholder="请选择登记日期"/>
+                  </a-form-item>
+                  <a-form-item label="登记原因">
+                    <a-input v-model:value="preRegForm.reg_reason" :maxlength="20" show-count placeholder="请输入登记原因（最多 20 字）"/>
+                  </a-form-item>
+                </a-form>
+                <div class="jlrs-modal-footer">
+                  <a-button @click="preRegOpen=false">取消</a-button>
+                  <a-button type="primary" @click="preRegSave">保存</a-button>
                 </div>
               </template>
             </a-modal>
@@ -2541,7 +2567,7 @@
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && fcEditMode" type="primary" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-buyout' || (activeMenu==='fc-buyout-draft' && draftEnabled.value)" @click="fcAllTimeOpen=true">生成All time buy计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcBridgeOpen=true;fcBridgeDone=false" title="须所选配件均审批通过后方可生成">生成bridge buy计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :disabled="!fcBatchSelIds.length" @click="fcLongBatchM.open=true">批量圆整（{{ fcBatchSelIds.length }}）</a-button>
@@ -2879,39 +2905,64 @@
               </div>
             </a-modal>
 
-            <!-- 生成 bridge buy 计划：勾选配件 → 选年份 → 配件 × 各年份需求宽表 → 生成计划 -->
-            <a-modal v-model:open="fcBridgeOpen" title="生成 bridge buy 计划" :width="1200" :footer="null" :mask-closable="false">
-              <template v-if="!fcBridgeDone">
-                <a-alert type="info" :show-icon="true" style="margin-bottom:14px;">
-                  <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表勾选行，均须审批通过）。请选择 bridge buy 买断年数，下方按配件维度展示所选年数对应年份区间（首年~末年）的各年预测需求与合计；计划数量按各年份汇总后取整生成。是否取整仅作查询与展示，不作为生成限制。</template>
-                </a-alert>
+            <!-- 长周期预测报表（已审批）→ 生成计划：一个弹窗切换 Bridge Buy / All Time Buy -->
+            <a-modal v-model:open="fcGenPlanOpen" title="生成计划" :width="1240" :footer="null" :mask-closable="false">
+              <template v-if="!fcGenPlanDone">
                 <a-form layout="vertical">
-                  <a-form-item label="bridge buy买断年数" required>
-                    <a-select v-model:value="fcBridgeYearsN" style="width:180px"
-                      :options="Array.from({length:fcLongFctYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+' 年'}))"/>
-                    <span style="margin-left:14px;color:#1677ff;font-weight:600;">买断周期：{{ fcBridgeYearRange }}</span>
+                  <a-form-item label="计划类型" required>
+                    <a-radio-group v-model:value="fcGenPlanType" button-style="solid" @change="fcGenPlanDone=false">
+                      <a-radio-button value="atb">All Time Buy</a-radio-button>
+                      <a-radio-button value="bb">Bridge Buy</a-radio-button>
+                    </a-radio-group>
                   </a-form-item>
                 </a-form>
 
-                <div class="bt-sec-t" style="margin:6px 0 10px;">所选配件明细<span class="bt-sec-sub">仅展示买断年数对应的首年~末年区间；末列与末行为区间合计，末年列头高亮</span></div>
-                <a-table :columns="fcBridgeDetailCols" :data-source="fcBridgeDetailRows" row-key="id"
-                  :pagination="false" size="small" bordered :row-class-name="fcBridgeDetailRowClass"
-                  :scroll="{ x: fcBridgeScrollX }" :locale="{emptyText:'请先在长周期预测报表中勾选配件'}"/>
+                <template v-if="fcGenPlanType==='bb'">
+                  <a-alert type="info" :show-icon="true" style="margin-bottom:14px;">
+                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。请选择买断年数，按配件维度展示所选年数对应年份区间（首年~末年）的各年预测需求与合计；计划数量按区间汇总后取整生成。</template>
+                  </a-alert>
+                  <a-form layout="vertical">
+                    <a-form-item label="买断年数" required>
+                      <a-select v-model:value="fcBridgeYearsN" placeholder="请选择买断年数" style="width:180px"
+                        :options="Array.from({length:fcBuyoutYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+' 年'}))"/>
+                      <span v-if="fcBridgeYearsN" style="margin-left:14px;color:#1677ff;font-weight:600;">买断周期：{{ fcBridgeYearRange }}</span>
+                    </a-form-item>
+                  </a-form>
+                  <template v-if="fcBridgeYearsN">
+                    <div class="bt-sec-t" style="margin:6px 0 10px;">所选配件明细<span class="bt-sec-sub">仅展示买断年数对应的首年~末年区间；末列与末行为区间合计，末年列头高亮</span></div>
+                    <a-table :columns="fcBridgeDetailCols" :data-source="fcBridgeDetailRows" row-key="id"
+                      :pagination="false" size="small" bordered :row-class-name="fcBridgeDetailRowClass"
+                      :scroll="{ x: fcBridgeScrollX }" :locale="{emptyText:'请先在长周期预测报表中勾选配件'}"/>
+                  </template>
+                  <a-empty v-else description="请先选择买断年数，选中后再展示各年份预测明细" />
+                </template>
+                <template v-else-if="fcGenPlanType==='atb'">
+                  <a-alert type="info" :show-icon="true" style="margin-bottom:14px;">
+                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy 按各配件停产时间计算买断区间（计划生成当年 ~ 停产年 + 9），无需选择年份；区间外年份显示「—」，末列与末行为区间合计。</template>
+                  </a-alert>
+                  <div class="bt-sec-t" style="margin:6px 0 10px;">所选配件明细<span class="bt-sec-sub">按 EOP 年份自动确定买断区间；末列为买断区间合计</span></div>
+                  <a-table :columns="fcAllTimeCols" :data-source="fcGenPlanAtbRows" row-key="id"
+                    :pagination="false" size="small" bordered :row-class-name="fcAllTimeRowClass"
+                    :scroll="{ x: 1386 }" :locale="{emptyText:'请先在长周期预测报表中勾选配件'}"/>
+                </template>
+                <template v-else>
+                  <a-empty description="请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细" />
+                </template>
 
                 <div class="jlrs-modal-footer">
-                  <a-button @click="fcBridgeOpen=false">取 消</a-button>
-                  <a-button type="primary" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcBridgeGenerate">生成bridge buy 计划</a-button>
+                  <a-button @click="fcGenPlanOpen=false">取 消</a-button>
+                  <a-button type="primary" :disabled="!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType || (fcGenPlanType==='bb' && !fcBridgeYearsN)" @click="fcGenPlanConfirm">{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? (fcBridgeYearsN ? '生成 Bridge Buy 计划' : '请先选择买断年数') : '生成 All Time Buy 计划') }}</a-button>
                 </div>
               </template>
               <template v-else>
                 <a-alert type="success" :show-icon="true" style="margin-bottom:14px;">
-                  <template #message>已生成 <b>{{ fcBridgeData.length }}</b> 条 bridge buy 计划（买断周期 {{ fcBridgeYearRange }}，合计数量 <b>{{ fcBridgeGenSum }}</b>）。</template>
+                  <template #message>{{ fcGenPlanDoneMsg }}</template>
                 </a-alert>
-                <a-table :columns="fcBridgeCols" :data-source="fcBridgeData" row-key="id"
+                <a-table :columns="fcGenPlanResultCols" :data-source="fcGenPlanResult" row-key="id"
                   :pagination="{pageSize:8}" size="small" bordered/>
                 <div class="jlrs-modal-footer">
-                  <a-button @click="fcBridgeDone=false">重新生成</a-button>
-                  <a-button type="primary" @click="fcBridgeOpen=false">完 成</a-button>
+                  <a-button @click="fcGenPlanDone=false">重新生成</a-button>
+                  <a-button type="primary" @click="fcGenPlanOpen=false">完 成</a-button>
                 </div>
               </template>
             </a-modal>
@@ -2945,7 +2996,7 @@
             <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcPreDone">
                 <a-alert type="info" show-icon style="margin-bottom:12px;"
-                  :message="fcPreDesc + '。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
+                  :message="fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
                   :scroll="{ x: 1386, y: 360 }"
@@ -4681,7 +4732,6 @@
         <a-descriptions class="pre-detail-params" bordered size="small" :column="4">
           <a-descriptions-item label="预期库存">{{ atbDetailRow.expected_stock }}</a-descriptions-item>
           <a-descriptions-item label="MOQ">{{ atbDetailRow.moq }}</a-descriptions-item>
-          <a-descriptions-item label="MPQ">{{ atbDetailRow.mpq }}</a-descriptions-item>
           <a-descriptions-item label="计划数量">{{ atbDetailRow.plan_qty }}</a-descriptions-item>
           <a-descriptions-item label="停产时间">{{ atbDetailRow.eop_year }}</a-descriptions-item>
           <a-descriptions-item label="买断区间">{{ atbDetailRow.buyout_interval }}</a-descriptions-item>
@@ -6319,6 +6369,12 @@ function polPackQty(net, mpq, moq){
   const pack = Math.ceil(n / m) * m;
   return pack < o ? o : pack;
 }
+// ATB 按 PRD 口径只用 MOQ 取整：Q = ROUNDUP(N / MOQ, 0) × MOQ
+function polAtbQty(net, moq){
+  const n = Math.max(0, Number(net) || 0);
+  const o = Number(moq) || 1;
+  return Math.ceil(n / o) * o;
+}
 function polNow(){ return new Date().toISOString().slice(0,16).replace('T',' '); }
 function polHistSeries(seed){
   const arr = []; let v = Math.max(30, Math.round(seed));
@@ -6390,6 +6446,7 @@ const fcPrePlanData = Vue.reactive([]);
       calcRaw:raw, calcStep:c.step,
       supplier:(supplierData[i % supplierData.length]||{}).supplier_name || '—',
       bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
+      reg_date:'2026-11-'+String(10+i%18).padStart(2,'0'), reg_reason:'供应商同步登记',
     }, c.final));
   }
 })();
@@ -6414,10 +6471,9 @@ const poAtbData = Vue.reactive([]);
     life = Math.round(life);
     const stock = Math.round(rnd() * Math.max(1, life) * 0.55);
     const net = Math.max(0, life - stock);
-    const mpq = [10,20,25,50,100][i % 5];
     const moq = [50,100,200,300][i % 4];
-    const plan = polPackQty(net, mpq, moq);
-    // 计算过程：买断区间内逐年扣库存 → 汇总按 MOQ/MPQ 取整 → 差额摊回各年，保证逐年计划值之和＝汇总计划数量
+    const plan = polAtbQty(net, moq);
+    // 计算过程：买断区间内逐年扣库存 → 汇总按 MOQ 取整 → 差额摊回各年，保证逐年计划值之和＝汇总计划数量
     const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};
     fcLongKeys.forEach(function(k){ alloc[k] = 0; });
     let left = stock; const nonzero = [];
@@ -6438,7 +6494,7 @@ const poAtbData = Vue.reactive([]);
     poAtbData.push(Object.assign({
       id:'ATB'+(i+1), data_date:'2026-10-25',
       part_code:src.part_code, part_name:src.part_name, base:src.base,
-      expected_stock:stock, life_demand:life, net_demand:net, mpq, moq,
+      expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
       toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
@@ -7094,6 +7150,7 @@ const app = createApp({
           calcRaw:raw, calcStep:c.step,
           supplier:(supplierData[idx % supplierData.length]||{}).supplier_name || '—',
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
+          reg_date:'', reg_reason:'',
         }, c.final));
       });
       fcPreDone.value = true;
@@ -7255,6 +7312,27 @@ const app = createApp({
     function openDealerDetail(r){ detailType.value='dealer'; detailRow.value=r; detailOpen.value=true; }
     function dealerCustomRow(record){ return { onClick:()=>openDealerDetail(record), style:{cursor:'pointer'} }; }
 
+    /* ---- 预计划人工登记：登记日期 / 登记原因（最多 20 字） ---- */
+    const preRegOpen = ref(false);
+    const preRegRow = ref(null);
+    const preRegForm = reactive({ reg_date:undefined, reg_reason:'' });
+    const preRegErr = ref('');
+    function preRegOpenFor(r){
+      preRegRow.value = r;
+      preRegForm.reg_date = r.reg_date || polNow().slice(0,10);
+      preRegForm.reg_reason = '';
+      preRegErr.value = '';
+      preRegOpen.value = true;
+    }
+    function preRegSave(){
+      if(!preRegRow.value) return;
+      if(!preRegForm.reg_date){ preRegErr.value = '请选择登记日期'; return; }
+      if(preRegForm.reg_reason && String(preRegForm.reg_reason).length > 20){ preRegErr.value = '登记原因最多 20 字'; return; }
+      const target = fcPrePlanData.find(function(x){ return x.id===preRegRow.value.id; });
+      if(target){ target.reg_date = preRegForm.reg_date; target.reg_reason = preRegForm.reg_reason; }
+      preRegOpen.value = false;
+      msg('已登记（' + preRegRow.value.part_code + '）', 'success');
+    }
     /* ---- 预计划计算详情 ---- */
     const preDetailOpen = ref(false);
     const preDetailRow = ref(null);
@@ -9476,7 +9554,6 @@ const app = createApp({
           { title:'全生命周期累计需求', key:'life_demand', dataIndex:'life_demand', width:178, sorter:(a,b)=>a.life_demand-b.life_demand },
           { title:'净需求', key:'net_demand', dataIndex:'net_demand', width:96, sorter:(a,b)=>a.net_demand-b.net_demand },
           { title:'MOQ', key:'moq', dataIndex:'moq', width:80 },
-          { title:'MPQ', key:'mpq', dataIndex:'mpq', width:80 },
           { title:'停产标记', key:'eop_flag', dataIndex:'eop_flag', width:96 },
           { title:'单据状态', key:'bill_status', dataIndex:'bill_status', width:100 },
           { title:'审批意见', key:'approve_remark', dataIndex:'approve_remark', width:130, ellipsis:true },
@@ -9524,6 +9601,7 @@ const app = createApp({
           { key:'planner', label:'计划员', type:'select', w:110, options:fcPlanners },
           { key:'abc', label:'ABC分类', type:'select', w:110, options:fcABCs },
           { key:'supplier', label:'供应商', type:'input', w:140 },
+          { key:'reg_date', label:'登记日期', type:'daterange', w:240 },
         ],
         columns:[
           { title:'数据日期', key:'dd', dataIndex:'data_date', width:110, sorter:(a,b)=>String(a.data_date||'').localeCompare(String(b.data_date||'')) },
@@ -9544,7 +9622,9 @@ const app = createApp({
           { title:'计划数量', key:'plan_qty', dataIndex:'plan_qty', width:110, sorter:(a,b)=>a.plan_qty-b.plan_qty },
           ...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:110, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),
           { title:'计算策略', key:'calc_strategy', dataIndex:'calc_strategy', width:180 },
-          { title:'操作', key:'action', width:80, fixed:'right' },
+          { title:'登记日期', key:'reg_date', dataIndex:'reg_date', width:110, sorter:(a,b)=>String(a.reg_date||'').localeCompare(String(b.reg_date||'')) },
+          { title:'登记原因', key:'reg_reason', dataIndex:'reg_reason', width:150, ellipsis:true },
+          { title:'操作', key:'action', width:120, fixed:'right' },
         ],
       },
       'po-ref': {
@@ -9582,7 +9662,7 @@ const app = createApp({
     const poPlanApplied = reactive({});
     poPlanKeys.forEach(function(k){
       const f = {}, a = {};
-      poPlanCfg[k].filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : ''; f[fl.key] = d; a[fl.key] = d; });
+      poPlanCfg[k].filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : (fl.type==='daterange' ? [] : ''); f[fl.key] = d; a[fl.key] = d; });
       poPlanFilters[k] = f; poPlanApplied[k] = a;
     });
     /* 预计划采买模式：10y＝10 年全周期全部采买（原口径）；eop＝按 EOP 年份只采买到 停产年+9 的买断区间 */
@@ -9635,6 +9715,11 @@ const app = createApp({
           const v = f[fl.key];
           if(v===undefined || v===null || v==='') return true;
           const rv = r[fl.key];
+          if(fl.type==='daterange'){
+            const span = Array.isArray(v) ? v : [];
+            if(!span.length || !span[0] || !span[1]) return true;
+            return String(rv||'') >= span[0] && String(rv||'') <= span[1];
+          }
           if(rv===undefined || rv===null) return false;
           return fl.type==='select' ? String(rv)===String(v) : String(rv).toLowerCase().indexOf(String(v).toLowerCase())>=0;
         });
@@ -9663,7 +9748,7 @@ const app = createApp({
     }
     function poPlanReset(){
       const f = poPlanFilters[activeMenu.value], a = poPlanApplied[activeMenu.value];
-      poPlanPage.value.filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : ''; f[fl.key] = d; a[fl.key] = d; });
+      poPlanPage.value.filters.forEach(function(fl){ const d = fl.type==='select' ? undefined : (fl.type==='daterange' ? [] : ''); f[fl.key] = d; a[fl.key] = d; });
       poPlanPageCur.current = 1;
       msg('筛选条件已重置');
     }
@@ -11565,19 +11650,82 @@ const app = createApp({
       fcAllTimeGenSum.value = sum;
       antd.message.success('已生成 ' + n + ' 条 All Time Buy 计划，合计数量 ' + sum);
     }
-    /* ===== 生成 bridge buy 计划：勾选配件 → 选年份 → 配件×各年需求宽表 → 生成计划 ===== */
-    const fcBridgeOpen = ref(false);
-    const fcBridgeYearsN = ref(1);
-    const fcBridgeYear = computed(()=> fcLongFctYears[Math.min(fcBridgeYearsN.value - 1, fcLongFctYears.length - 1)]);
-    const fcBridgeYearRange = computed(()=> fcLongFctYears[0] + ' ~ ' + fcBridgeYear.value);
+    /* ===== 长周期预测报表 → 生成计划：Bridge Buy（选年份）/ All Time Buy（按 EOP 年份）共用一个弹窗 ===== */
+    const fcGenPlanOpen = ref(false);
+    const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型
+    const fcGenPlanDone = ref(false);
+    const fcGenPlanResult = ref([]);
+    const fcGenPlanResultCols = computed(()=> fcGenPlanType.value==='bb' ? fcBridgeCols : fcAllTimeResultCols);
+    const fcGenPlanDoneMsg = computed(()=>{
+      const n = fcGenPlanResult.value.length;
+      const sum = fcGenPlanResult.value.reduce((a,r)=> a + (Number(r.qty)||0), 0);
+      return fcGenPlanType.value==='bb'
+        ? '已生成 ' + n + ' 条 bridge buy 计划（买断周期 ' + fcBridgeYearRange.value + '，合计数量 ' + sum + '）。'
+        : '已生成 ' + n + ' 条 All Time Buy 计划（合计数量 ' + sum + '）。';
+    });
+    // All Time Buy：直接按长周期已审批勾选行的 EOP 年份确定买断区间（计划当年 ~ 停产年+9），区间外置 —
+    const fcGenPlanAtbSelRows = computed(()=> fcBridgeSelRowsRaw.value.map(function(r){
+      const eop = r.eop_year || fcEopYear(r.part_code, r.stopped);
+      const toIdx = poAtbBuyoutToIdx(eop);
+      const row = { id:r.id, part_code:r.part_code, part_name:r.part_name, eop_year:eop, buyout_interval:poAtbBuyoutInterval(eop) };
+      let total = 0;
+      fcLongKeys.forEach(function(k, ki){
+        if(ki > toIdx){ row[k] = '—'; return; }
+        const v = Number(r[k]) || 0; row[k] = v; total += v;
+      });
+      row.total = Math.round(total * 100) / 100;
+      return row;
+    }));
+    const fcGenPlanAtbRows = computed(()=>{
+      const rows = fcGenPlanAtbSelRows.value;
+      if(!rows.length) return [];
+      const t = { id:'__AT_TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件', eop_year:'', buyout_interval:'' };
+      let grand = 0;
+      fcLongKeys.forEach(function(k){
+        let s = 0, cnt = 0;
+        rows.forEach(function(r){ const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; } });
+        t[k] = cnt ? Math.round(s * 100) / 100 : '—';
+        grand += s;
+      });
+      t.total = Math.round(grand * 100) / 100;
+      return rows.concat([t]);
+    });
+    function fcGenPlanConfirm(){
+      if(fcGenPlanType.value==='bb'){
+        fcBridgeGenerate();
+        if(fcBridgeDone.value){
+          fcGenPlanResult.value = fcBridgeData.map(function(r,i){
+            return { id:'BR'+i, part_code:r.part_code, part_name:r.part_name, eop_year:'', year:r.year, period:r.year, qty:r.qty };
+          });
+          fcGenPlanDone.value = true;
+        }
+        return;
+      }
+      const sel = fcGenPlanAtbSelRows.value;
+      if(!sel.length){ antd.message.warning('请先在长周期预测报表中勾选配件'); return; }
+      let n = 0, sum = 0;
+      const out = [];
+      sel.forEach(function(r){
+        const qty = Math.ceil(Number(r.total) || 0); sum += qty;
+        out.push({ id:'AT'+n, part_code:r.part_code, part_name:r.part_name,
+          eop_year:r.eop_year, period:r.buyout_interval, qty:qty });
+        n++;
+      });
+      fcGenPlanResult.value = out;
+      fcGenPlanDone.value = true;
+      antd.message.success('已生成 ' + n + ' 条 All Time Buy 计划，合计数量 ' + sum);
+    }
+    const fcBridgeYearsN = ref(null); // 默认不选中买断年数，须操作人员明确选择
+    const fcBridgeYear = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)] : '');
+    const fcBridgeYearRange = computed(()=> fcBridgeYearsN.value ? (fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value) : '');
     const fcBridgeDone = ref(false);
     const fcBridgeData = Vue.reactive([]);
     const fcBridgeGenSum = ref(0);
 
     // 已勾选配件（跨行取最新预测值）
     const fcBridgeSelRowsRaw = computed(()=> fcLongData.filter(r=> fcLongSel.value.indexOf(r.id) >= 0));
-    // 展示范围：从首年（2027）到买断年数对应的末年（含），之后年份不展示
-    const fcBridgeActiveYears = computed(()=> fcLongFctYears.slice(0, fcBridgeYearsN.value));
+    // 展示范围：从计划当年（2026）到买断年数对应的末年（含），与 All Time Buy 买断轴一致
+    const fcBridgeActiveYears = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears.slice(0, fcBridgeYearsN.value) : []);
     // 宽表列：配件号 / 配件名称 + 首年~所选年份各一列 + 合计列（所选年份列头高亮）
     const fcBridgeDetailCols = computed(()=>{
       const cols = [
@@ -11586,7 +11734,7 @@ const app = createApp({
       ];
       fcBridgeActiveYears.value.forEach(function(y){
         cols.push({
-          title:y, dataIndex:'y'+(fcLongFctYears.indexOf(y)+1), width:76, align:'right',
+          title:y, dataIndex:'y'+(fcBuyoutYears.indexOf(y)+1), width:76, align:'right',
           customHeaderCell: function(){ return y === fcBridgeYear.value ? { class:'fc-bridge-cur-th' } : {}; },
         });
       });
@@ -11600,7 +11748,7 @@ const app = createApp({
         const row = { id:r.id, part_code:r.part_code, part_name:r.part_name };
         let total = 0;
         fcBridgeActiveYears.value.forEach(function(y){
-          const k = 'y' + (fcLongFctYears.indexOf(y) + 1);
+          const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
           const v = Number(r[k]) || 0;
           row[k] = v;
           total += v;
@@ -11615,7 +11763,7 @@ const app = createApp({
       const t = { id:'__TOTAL__', part_code:'合计', part_name:'共 ' + rows.length + ' 个配件' };
       let grand = 0;
       fcBridgeActiveYears.value.forEach(function(y){
-        const k = 'y' + (fcLongFctYears.indexOf(y) + 1);
+        const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
         let s = 0;
         rows.forEach(function(r){ s += Number(r[k]) || 0; });
         t[k] = Math.round(s * 100) / 100;
@@ -11652,6 +11800,7 @@ const app = createApp({
     // 生成前须确保「长周期预测报表」全部配件（10 年）均已圆整为整数；否则不允许生成
     const fcBridgeAllRounded = computed(()=> fcGenRoundedBad(fcLongData, fcLongKeys).length === 0);
     function fcBridgeGenerate(){
+      if(!fcBridgeYearsN.value){ antd.message.warning('请先选择买断年数'); return; }
       const sel = fcBridgeSelRows.value;
       if(!sel.length){ antd.message.warning('请先在长周期预测报表中勾选配件'); return; }
       fcBridgeData.length = 0;
@@ -12500,6 +12649,7 @@ const app = createApp({
       genFilters, genApplied, genPage, genHiddenCols, genExpanded, genFav, genVisibleColumns, genPaged, genFiltered, genCustomRow,
       genDetailOpen, genDetailRow, openGenDetail, modalDetailKeys,
       preDetailOpen, preDetailRow, preDetailCols, preDetailRows, openPreDetail,
+      preRegOpen, preRegRow, preRegForm, preRegErr, preRegOpenFor, preRegSave,
       prePlanMode, prePlanRows, prePlanCols, prePlanYearOut,
       fcTrendSplit, trendModal, openTrendModal, closeTrendModal, hasTrend, fcReasonErr,
       trendHasModels, trendIsLongRec, switchTrendView, switchMdlTab,
@@ -12551,7 +12701,8 @@ const app = createApp({
       fcAllTimeOpen, fcAllTimeDone, fcAllTimeData, fcAllTimeGenSum, fcAllTimeCols, fcAllTimeRows,
       fcAllTimeRowClass, fcAllTimeResultCols, fcAllTimeGenerate, fcAllTimeAllRounded,
       fcBatchable, fcBuyoutSel, fcBatchSelIds,
-      fcBridgeOpen, fcBridgeYear, fcBridgeYearsN, fcBridgeYearRange, fcBridgeDone, fcBridgeData, fcBridgeDetailCols, fcBridgeDetailRows, fcBridgeScrollX,
+      fcGenPlanOpen, fcGenPlanType, fcGenPlanDone, fcGenPlanResult, fcGenPlanResultCols, fcGenPlanDoneMsg, fcGenPlanAtbRows, fcGenPlanConfirm,
+      fcBuyoutYears, fcBridgeYear, fcBridgeYearsN, fcBridgeYearRange, fcBridgeDone, fcBridgeData, fcBridgeDetailCols, fcBridgeDetailRows, fcBridgeScrollX,
       fcBridgeDetailRowClass, fcBridgeGenSum, fcBridgeCols, fcBridgeGenerate, fcBridgeAllRounded, fcLongFctYears,
       fcLongTotal, fcLongYearVal, isFcLong, fcLongSel, fcLongBatchM, fcLongBatchApply, genRowSelection,
       fcLongBatchTargets,

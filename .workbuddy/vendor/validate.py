@@ -511,7 +511,7 @@ def check_fc_buyout_btns():
     r = strip_scripts(rendered(data))
     need = ["编 辑", "生成All time buy计划", "批量圆整"]
     miss = [k for k in need if k not in r]
-    bad = [k for k in ["生成采购计划", "生成bridge buy计划", "系数调整", "保 存"] if k in r]
+    bad = [k for k in ["生成采购计划", "生成计划", "系数调整", "保 存"] if k in r]
     ok = (not miss) and (not bad)
     detail = f"缺失={miss if miss else '无'} 残留={bad if bad else '无'}"
     return {"key":"fc-buyout-按钮","ok":ok,"msg":detail}
@@ -1087,6 +1087,88 @@ def check_po_atb_bridge_integer():
     return {"key": "po-atb-bridge-整数校验", "ok": ok, "msg": detail}
 
 
+def check_gen_plan_unified():
+    """长周期预测报表「已审批」：单一「生成计划」入口 + 一个弹窗内切换 Bridge Buy / All Time Buy；
+    BB 沿用选买断年数，ATB 按 EOP 年份自动确定买断区间，不再有独立 bridge 生成按钮/弹窗。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
+        "v-model:open=\"fcGenPlanOpen\" title=\"生成计划\"",
+        "<a-radio-group v-model:value=\"fcGenPlanType\" button-style=\"solid\" @change=\"fcGenPlanDone=false\">",
+        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>\n                      <a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
+        "<template v-if=\"fcGenPlanType==='bb'\">",
+        "<template v-else-if=\"fcGenPlanType==='atb'\">",
+        "<template v-else>\n                  <a-empty description=\"请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细\" />",
+        ":disabled=\"!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType || (fcGenPlanType==='bb' && !fcBridgeYearsN)\"",
+        "{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? (fcBridgeYearsN ? '生成 Bridge Buy 计划' : '请先选择买断年数') : '生成 All Time Buy 计划') }}",
+        "v-model:value=\"fcBridgeYearsN\"",
+        "const fcBridgeYear = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)] : '');",
+        "const fcBridgeYearRange = computed(()=> fcBridgeYearsN.value ? (fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value) : '');",
+        "const fcBridgeActiveYears = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears.slice(0, fcBridgeYearsN.value) : []);",
+        ":data-source=\"fcGenPlanAtbRows\"",
+        "@click=\"fcGenPlanConfirm\"",
+        "const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型",
+        "const fcGenPlanAtbSelRows = computed(()=> fcBridgeSelRowsRaw.value.map(function(r){",
+        "const toIdx = poAtbBuyoutToIdx(eop);",
+        "row[k] = '—'; return;",
+        "eop_year:r.eop_year, period:r.buyout_interval, qty:qty",
+        "fcGenPlanOpen, fcGenPlanType, fcGenPlanDone, fcGenPlanResult, fcGenPlanResultCols, fcGenPlanDoneMsg, fcGenPlanAtbRows, fcGenPlanConfirm,",
+    ]
+    stale = [
+        ">生成bridge buy计划</a-button>",
+        "v-model:open=\"fcBridgeOpen\"",
+        "title=\"生成 bridge buy 计划\"",
+        "fcBridgeOpen, fcBridgeYear",
+        "fcGenPlanType='bb'",
+        "const fcGenPlanType = ref('bb');",
+        "const fcBridgeYearRange = computed(()=> fcLongFctYears[0]",
+        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>\n                      <a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
+        "<template v-else>\n                  <a-alert type=\"info\" :show-icon=\"true\" style=\"margin-bottom:14px;\">\n                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy",
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "长周期-统一生成计划入口", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
+                   + (f" 残留={bad}" if bad else "")}
+
+
+def check_bb_buyout_select():
+    """生成计划-Bridge Buy：买断年数下拉恢复可见（fcBuyoutYears 暴露到模板）、默认不选中、选中后才展示明细数量。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        # a-select 恢复：placeholder + options 表达式 + 买断周期仅在选中后显示
+        '<a-select v-model:value="fcBridgeYearsN" placeholder="请选择买断年数" style="width:180px"',
+        ':options="Array.from({length:fcBuyoutYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+\' 年\'}))"',
+        '<span v-if="fcBridgeYearsN" style="margin-left:14px;color:#1677ff;font-weight:600;">买断周期：{{ fcBridgeYearRange }}</span>',
+        # 关键修复：fcBuyoutYears 暴露到 setup 返回值（否则模板里 length 报 undefined，下拉变空节点）
+        'fcBuyoutYears, fcBridgeYear, fcBridgeYearsN, fcBridgeYearRange, fcBridgeDone',
+        # 默认不选中
+        "const fcBridgeYearsN = ref(null); // 默认不选中买断年数，须操作人员明确选择",
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null\"",
+        # 选中后才展示明细表
+        '<template v-if="fcBridgeYearsN">',
+        '<a-empty v-else description="请先选择买断年数，选中后再展示各年份预测明细" />',
+        # 生成按钮与生成函数拦截空值
+        "(fcGenPlanType==='bb' && !fcBridgeYearsN)",
+        "(fcBridgeYearsN ? '生成 Bridge Buy 计划' : '请先选择买断年数')",
+        "if(!fcBridgeYearsN.value){ antd.message.warning('请先选择买断年数'); return; }",
+    ]
+    stale = [
+        '<a-select v-model:value="fcBridgeYearsN" style="width:180px"',
+        'const fcBridgeYearsN = ref(1);',
+        'const fcBridgeYear = computed(()=> fcBuyoutYears[Math.min',
+        'const fcBridgeYearRange = computed(()=> fcBuyoutYears[0] + \' ~ \'',
+        'const fcBridgeActiveYears = computed(()=> fcBuyoutYears.slice(0, fcBridgeYearsN.value));',
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "生成计划-BB买断年数下拉", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
+                   + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
+
+
 def check_fc_long_editmode():
     """长周期预测报表：编辑已移入每行。源码级断言行内编辑（fcLongStartEdit / fcLongSaveEdit / fcLongRowEditing）与操作列保存/取消，不依赖渲染/登录态。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
@@ -1490,6 +1572,58 @@ def check_preplan_page():
     detail = f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")
     return {"key":"预计划页","ok":ok,"msg":detail}
 
+def check_preplan_dual_hint():
+    """生成预计划弹窗：双份预计划提示并入单条 info，不再单独占一个 warning alert。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        "fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值",
+    ]
+    stale = [
+        '<a-alert type="warning" show-icon style="margin-bottom:12px;"',
+        'message="生成时将同时产出两份预计划',
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "预计划-单条双份提示", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")
+                   + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
+
+
+def check_preplan_reg_fields():
+    """预计划：登记日期 / 登记原因（20 字）两字段，人工录入入口、登记日期范围查询。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        # 数据结构：样例数据带登记值，生成时留空待人工登记
+        "reg_date:'2026-11-'", "reg_reason:'供应商同步登记'", "reg_date:'', reg_reason:''",
+        # 查询区与列
+        "{ key:'reg_date', label:'登记日期', type:'daterange', w:240 }",
+        "{ title:'登记日期', key:'reg_date', dataIndex:'reg_date'",
+        "{ title:'登记原因', key:'reg_reason', dataIndex:'reg_reason'",
+        # 范围查询渲染与过滤
+        "<a-range-picker v-else-if=\"f.type==='daterange'\" v-model:value=\"poPlanFiltersCur[f.key]\"",
+        "fl.type==='daterange' ? [] : ''",
+        "if(fl.type==='daterange'){",
+        "return String(rv||'') >= span[0] && String(rv||'') <= span[1];",
+        # 人工录入入口与弹窗
+        "activeMenu==='po-preplan'\" @click.stop=\"preRegOpenFor(record)\">登记",
+        '<a-modal v-model:open="preRegOpen" title="登记 · 预计划"',
+        '<a-date-picker v-model:value="preRegForm.reg_date" value-format="YYYY-MM-DD"',
+        '<a-input v-model:value="preRegForm.reg_reason" :maxlength="20" show-count',
+        "preRegForm.reg_reason = '';",
+        "function preRegSave(){",
+        "preRegErr.value = '登记原因最多 20 字'",
+        "preRegOpen, preRegRow, preRegForm, preRegErr, preRegOpenFor, preRegSave,",
+    ]
+    stale = ["preRegForm.reg_reason = r.reg_reason"]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "预计划-登记字段", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:60] for m in miss]}" if miss else "")
+                   + (f" 残留={bad}" if bad else "")}
+
+
 def check_pre_plan_mode():
     """预计划页双采买模式（源码级）：10 年全周期（原口径）/ 按 EOP 年份（只采买到 停产年+10 的买断区间）。
     EOP 模式下预测合计、库存扣减、MOQ 取整、差异分摊全部收敛到买断区间内；列表区间外年份置占位符；
@@ -1594,12 +1728,20 @@ def check_atb_year_detail():
         "line('All Time Buy 各年计划值', r.calcFinal)",
         "if(activeMenu.value==='po-atb'){ atbDetailRow.value = r; atbDetailOpen.value = true; return; }",
         "atbDetailOpen, atbDetailRow, atbDetailCols, atbDetailRows,",
+        # ATB 取整口径：只按 MOQ，不再使用 MPQ
+        "function polAtbQty(net, moq){",
+        "const plan = polAtbQty(net, moq);",
     ]
     stale = [
         "title:fcLongFctYears[k]+'年预测'",
         # ATB 列表曾用自然年份表头 + 区间外占位；现改为「第 X 年预测值」逐年有值
         "width:72, render:'preyear' })),",
         "yearCells[k] = '—';",
+        # ATB 的 MPQ 已移除；BB / 参考零件仍保留自己的 MPQ 列与 polPackQty
+        'label="MPQ">{{ atbDetailRow.mpq }}',
+        "{ title:'MPQ', key:'mpq', dataIndex:'mpq', width:80 },\n          { title:'停产标记'",
+        "汇总按 MOQ/MPQ 取整",
+        "const mpq = [10,20,25,50,100][i % 5];",
     ]
     miss = [k for k in need if k not in src]
     bad = [k for k in stale if k in src]
@@ -1958,7 +2100,7 @@ def check_fc_long_coef():
     if "ERR_FILE_NOT_FOUND" in data or "<title>file://" in data:
         return {"key":"fc-long-系数","ok":False,"msg":"渲染失败/错误页"}
     # 系数调整弹窗入口仅草稿页(fc-long-draft)提供；git 成品无草稿页时跳过该校验
-    if "生成bridge buy计划" not in rendered(data):
+    if "生成计划" not in rendered(data):
         return {"key":"fc-long-系数","ok":True,"msg":"草稿页不可用-跳过"}
     m = re.search(r"ZZPROBE btn=(\d+) modalWithTxt=(\d+) inputs=(\d+)", data)
     if not m:
@@ -2982,6 +3124,16 @@ def main():
         r = check_po_plan()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-plan-3pages {r['msg']}")
+    if only in (None, 'gen-plan', 'bb-buyout-select', 'fc-long', 'fc-long-btns', 'po-bridge'):
+        r = check_gen_plan_unified()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] 长周期-统一生成计划入口 {r['msg']}")
+        r = check_bb_buyout_select()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
+        r = check_preplan_dual_hint()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
     if only in (None, 'atb-bridge-int', 'po-atb', 'po-bridge', 'po'):
         r = check_po_atb_bridge_integer()
         all_ok = all_ok and r["ok"]
@@ -2998,6 +3150,13 @@ def main():
         r = check_pre_plan_mode()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 预计划-双采买模式 {r['msg']}")
+        r = check_preplan_dual_hint()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
+    if only in (None, 'preplan-reg', 'pre-plan-mode', 'po-preplan', 'preplan', 'po-plan'):
+        r = check_preplan_reg_fields()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
     if only in (None, 'atb-year-detail', 'po-atb', 'po-plan', 'po'):
         r = check_atb_year_detail()
         all_ok = all_ok and r["ok"]
