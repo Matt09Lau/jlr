@@ -1092,19 +1092,19 @@ def check_gen_plan_unified():
     BB 沿用选买断年数，ATB 按 EOP 年份自动确定买断区间，不再有独立 bridge 生成按钮/弹窗。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
-        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType=''\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
         "v-model:open=\"fcGenPlanOpen\" title=\"生成计划\"",
         "<a-radio-group v-model:value=\"fcGenPlanType\" button-style=\"solid\" @change=\"fcGenPlanDone=false\">",
         "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>\n                      <a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
         "<template v-if=\"fcGenPlanType==='bb'\">",
         "<template v-else-if=\"fcGenPlanType==='atb'\">",
         "<template v-else>\n                  <a-empty description=\"请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细\" />",
-        ":disabled=\"!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType\"",
-        "{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? '生成 Bridge Buy 计划' : '生成 All Time Buy 计划') }}",
+        ":disabled=\"!fcLongSel.length || !fcLongSelApproved || !fcGenPlanType || (fcGenPlanType==='bb' && !fcBridgeYearsN)\"",
+        "{{ !fcGenPlanType ? '请先选择计划类型' : (fcGenPlanType==='bb' ? (fcBridgeYearsN ? '生成 Bridge Buy 计划' : '请先选择买断年数') : '生成 All Time Buy 计划') }}",
         "v-model:value=\"fcBridgeYearsN\"",
-        "const fcBridgeYear = computed(()=> fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)]);",
-        "const fcBridgeYearRange = computed(()=> fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value);",
-        "const fcBridgeActiveYears = computed(()=> fcBuyoutYears.slice(0, fcBridgeYearsN.value));",
+        "const fcBridgeYear = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears[Math.min(fcBridgeYearsN.value - 1, fcBuyoutYears.length - 1)] : '');",
+        "const fcBridgeYearRange = computed(()=> fcBridgeYearsN.value ? (fcBuyoutYears[0] + ' ~ ' + fcBridgeYear.value) : '');",
+        "const fcBridgeActiveYears = computed(()=> fcBridgeYearsN.value ? fcBuyoutYears.slice(0, fcBridgeYearsN.value) : []);",
         ":data-source=\"fcGenPlanAtbRows\"",
         "@click=\"fcGenPlanConfirm\"",
         "const fcGenPlanType = ref(''); // 不默认选中，须操作人员明确选择计划类型",
@@ -1131,6 +1131,42 @@ def check_gen_plan_unified():
     return {"key": "长周期-统一生成计划入口", "ok": ok,
             "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
                    + (f" 残留={bad}" if bad else "")}
+
+
+def check_bb_buyout_select():
+    """生成计划-Bridge Buy：买断年数下拉恢复可见（fcBuyoutYears 暴露到模板）、默认不选中、选中后才展示明细数量。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    need = [
+        # a-select 恢复：placeholder + options 表达式 + 买断周期仅在选中后显示
+        '<a-select v-model:value="fcBridgeYearsN" placeholder="请选择买断年数" style="width:180px"',
+        ':options="Array.from({length:fcBuyoutYears.length},(_,k)=>k+1).map(n=>({value:n,label:n+\' 年\'}))"',
+        '<span v-if="fcBridgeYearsN" style="margin-left:14px;color:#1677ff;font-weight:600;">买断周期：{{ fcBridgeYearRange }}</span>',
+        # 关键修复：fcBuyoutYears 暴露到 setup 返回值（否则模板里 length 报 undefined，下拉变空节点）
+        'fcBuyoutYears, fcBridgeYear, fcBridgeYearsN, fcBridgeYearRange, fcBridgeDone',
+        # 默认不选中
+        "const fcBridgeYearsN = ref(null); // 默认不选中买断年数，须操作人员明确选择",
+        "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null\"",
+        # 选中后才展示明细表
+        '<template v-if="fcBridgeYearsN">',
+        '<a-empty v-else description="请先选择买断年数，选中后再展示各年份预测明细" />',
+        # 生成按钮与生成函数拦截空值
+        "(fcGenPlanType==='bb' && !fcBridgeYearsN)",
+        "(fcBridgeYearsN ? '生成 Bridge Buy 计划' : '请先选择买断年数')",
+        "if(!fcBridgeYearsN.value){ antd.message.warning('请先选择买断年数'); return; }",
+    ]
+    stale = [
+        '<a-select v-model:value="fcBridgeYearsN" style="width:180px"',
+        'const fcBridgeYearsN = ref(1);',
+        'const fcBridgeYear = computed(()=> fcBuyoutYears[Math.min',
+        'const fcBridgeYearRange = computed(()=> fcBuyoutYears[0] + \' ~ \'',
+        'const fcBridgeActiveYears = computed(()=> fcBuyoutYears.slice(0, fcBridgeYearsN.value));',
+    ]
+    miss = [k for k in need if k not in src]
+    bad = [k for k in stale if k in src]
+    ok = (not miss) and (not bad)
+    return {"key": "生成计划-BB买断年数下拉", "ok": ok,
+            "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
+                   + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
 
 
 def check_fc_long_editmode():
@@ -3088,10 +3124,13 @@ def main():
         r = check_po_plan()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] po-plan-3pages {r['msg']}")
-    if only in (None, 'gen-plan', 'fc-long', 'fc-long-btns', 'po-bridge'):
+    if only in (None, 'gen-plan', 'bb-buyout-select', 'fc-long', 'fc-long-btns', 'po-bridge'):
         r = check_gen_plan_unified()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 长周期-统一生成计划入口 {r['msg']}")
+        r = check_bb_buyout_select()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
         r = check_preplan_dual_hint()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
