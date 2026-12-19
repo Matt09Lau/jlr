@@ -4611,14 +4611,6 @@ mark {
               </div>
             </div>
 
-            <!-- 统计卡：按当前筛选结果按配件号去重 -->
-            <div class="sa-kpis">
-              <div class="sa-kpi"><div class="sa-kpi-t">短缺配件数</div><div class="sa-kpi-n warn">{{ saStat.short }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">过量配件数</div><div class="sa-kpi-n warn">{{ saStat.over }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.dull }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">部分呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.part }}</div></div>
-            </div>
-
             <section class="card">
               <div class="filter-row">
                 <div class="filter-items" style="gap:10px 16px">
@@ -4645,12 +4637,7 @@ mark {
             </section>
 
             <section class="card">
-              <div style="display:flex;align-items:center;margin-bottom:10px">
-                <span style="font-weight:600">库存短缺与过量预警明细</span>
-                <span class="rpt-mini" style="margin-left:8px">67 个字段 · 当前 {{ saViewRows.length }} 行 · 默认按库存过量数量 ↓</span>
-                <span class="rpt-mini" style="margin-left:auto">红色＝高库存预警　绿色＝低库存预警　橙/红标签＝部分呆滞 / 呆滞</span>
-              </div>
-              <a-table size="small" bordered :columns="saColumns" :data-source="saViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:9400}" :row-class-name="saRowClass">
+              <a-table size="small" bordered :columns="saColumns" :data-source="saViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:9400}">
                 <template #bodyCell="{column,record}">
                   <template v-if="column.key==='warn'">
                     <span :class="record.warn==='高库存预警'?'sa-warn-high':(record.warn==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.warn }}</span>
@@ -12629,7 +12616,6 @@ const app = createApp({
     function saQuery(){ msg('查询完成，命中 '+saViewRows.value.length+' 行（设计稿示意）','success'); }
     function saReset(){ saFilters.date=SA_LATEST_DATE; saFilters.org=undefined; saFilters.part=''; saFilters.veh=undefined; saFilters.cat1=undefined; saFilters.cat2=undefined; saFilters.wh=undefined; saFilters.abc=undefined; saFilters.warn=undefined; saFilters.availWarn=undefined; saFilters.tag=undefined; saFilters.activity=undefined; saFilters.overMin=undefined; msg('筛选条件已重置','success'); }
     function saExport(){ msg('已导出 '+saViewRows.value.length+' 行、67 列库存短缺与过量预警明细（设计稿示意）','success'); }
-    function saRowClass(r){ return r.warn==='高库存预警' ? 'rpt-row-critical' : ''; }
 
 
     /* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
@@ -14889,7 +14875,7 @@ const app = createApp({
       dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
       saDataDate, saRows, saColumns, saDateOptions, saOrgOptions, saWhOptions, saVehOptions, saCat1Options, saCat2Options, saAbcOptions, saActivityOptions, saWarnOptions, saTagOptions, saPartCount,
-      saFilters, saViewRows, saStat, saQuery, saReset, saExport, saRowClass,
+      saFilters, saViewRows, saStat, saQuery, saReset, saExport,
       accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,
       accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev, accWeekLatestVer,
       accBenchmark, accPassLine, accStatMin, accBenchOptions,
