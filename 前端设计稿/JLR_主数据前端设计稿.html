@@ -3550,17 +3550,8 @@ mark {
                   :message="fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
-                  :scroll="{ x: 1386, y: 360 }"
-                  :locale="{emptyText: fcLongPreAll?'暂无已审批通过的配件可生成预计划':'请先在长周期预测报表中勾选已审批通过的配件'}">
-                  <template #bodyCell="{ column, record }">
-                    <template v-if="column.key==='intercepts'">
-                      <span :style="{color: record.intercepts==='—' ? '#bfbfbf' : '#d46b08', fontWeight: record.intercepts==='—' ? 400 : 600}">{{ record.intercepts }}</span>
-                    </template>
-                    <template v-else-if="column.key==='fallback'">
-                      <span :style="{color: record.fallback==='—' ? '#bfbfbf' : '#595959'}">{{ record.fallback }}</span>
-                    </template>
-                  </template>
-                </a-table>
+                  :scroll="{ x: 1352, y: 360 }"
+                  :locale="{emptyText: fcLongPreAll?'暂无已审批通过的配件可生成预计划':'请先在长周期预测报表中勾选已审批通过的配件'}"/>
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcPreOpen=false;fcLongPreAll=false">取 消</a-button>
                   <a-button type="primary" @click="fcPreGenerate">{{ fcLongPreAll?'全量生成预计划':'生成预计划' }}</a-button>
@@ -5707,7 +5698,7 @@ mark {
     <!-- 预计划：计算过程详情（居中弹窗，展示计算实例的完整推算表） -->
     <a-modal v-if="activeMenu==='po-preplan'" v-model:open="preDetailOpen" :title="'计算详情 · ' + (preDetailRow ? preDetailRow.part_code : '')" :width="1180" :footer="null" :mask-closable="false">
       <template v-if="preDetailRow">
-        <a-alert v-if="preDetailRow.fallback_note" type="warning" show-icon style="margin-bottom:12px;" :message="'兜底说明：' + preDetailRow.fallback_note + '（命中原采购计划拦截条件，已按兜底方案处理后代入预计划计算）'"/>
+        <a-alert v-if="preDetailRow.fallback_note" type="warning" show-icon style="margin-bottom:12px;" :message="'兜底说明：' + preDetailRow.fallback_note + '（按兜底规则处理后代入预计划计算）'"/>
         <a-descriptions class="pre-detail-params" bordered size="small" :column="4">
           <a-descriptions-item label="预期库存">{{ preDetailRow.expected_stock }}</a-descriptions-item>
           <a-descriptions-item label="供应商">{{ preDetailRow.supplier }}</a-descriptions-item>
@@ -8550,38 +8541,25 @@ const app = createApp({
     const fcPreDesc = computed(()=> fcLongPreAll.value
       ? ('无需勾选，将对全部已审批的 '+fcPreTargets.value.length+' 个配件生成预计划')
       : ('已选择 '+fcPreTargets.value.length+' 个配件（须均已审批通过）'));
-    /* 预计划兜底（PRD 2.4.4.1）：原采购计划拦截条件不再阻断生成，命中项按下表兜底方案处理后照常代入 4.1 预计划计算 */
-    const FC_PRE_FALLBACKS = [
-      { cond:'采购组织≠CJLR', plan:'采购组织取配件主数据原值，照常计算' },
-      { cond:'库存充足', plan:'扣减后合计＝MAX(预测合计−预期库存数量, 0)' },
-      { cond:'零件无计划员', plan:'计划员展示「—」，照常计算' },
-      { cond:'多供应商', plan:'供应商展示「—」，MOQ 取配件主数据，照常计算' },
-      { cond:'未圆整（预测值含小数）', plan:'含小数年份预测值四舍五入取整后代入计算' },
-      { cond:'缺预期库存数据', plan:'预期库存按 0 处理，扣减后合计＝预测合计' },
-      { cond:'MOQ 未维护', plan:'MOQ 按 1 处理，计划数量＝ROUNDUP(扣减后合计, 0)' },
-    ];
-    function fcPreIntercepts(r){
+    /* 预计划兜底（PRD 2.4.4）：不校验采购计划拦截条件；
+       核心只有两条：① 取不到 MOQ → MOQ 按 1 计算；② 预测未圆整 → 按批量圆整规则圆整 */
+    function fcPreFallback(r){
       const code = String(r.part_code || ''); let h = 7;
       for(let i=0;i<code.length;i++) h = (h*31 + code.charCodeAt(i)) % 100003;
-      const hits = [];
-      const add = function(k){ hits.push(FC_PRE_FALLBACKS[k]); };
-      if(String(r.purch_org || fcPurchOrg(code))!=='CJLR') add(0);
-      if(h % 5 === 0) add(1); else if(h % 7 === 2) add(5);
-      if(h % 11 === 3) add(2);
-      if(h % 13 === 5) add(3);
-      if(h % 4 === 1) add(4);
-      if(h % 9 === 4) add(6);
-      return hits;
+      const moqMissing = (h % 9 === 4 || h % 9 === 0);
+      const unrounded = (h % 4 === 1);
+      const notes = [];
+      if(moqMissing) notes.push('MOQ 未维护，按 1 处理');
+      if(unrounded) notes.push('预测未圆整，按批量圆整规则取整');
+      return { moqMissing:moqMissing, unrounded:unrounded, note: notes.join('；') };
     }
-    /* 生成预计划弹窗明细：配件 × 10 年预测值 + 命中拦截条件及兜底方案，末列合计、末行汇总 */
+    /* 生成预计划弹窗明细：配件 × 10 年预测值，末列合计、末行汇总（不再罗列拦截条件） */
     const fcPreGenCols = computed(()=>{
       const cols = [
         { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
         { title:'配件名称', dataIndex:'part_name', width:220, ellipsis:true, fixed:'left' },
         { title:'停产时间', dataIndex:'eop_year', width:96, align:'center' },
         { title:'买断区间', dataIndex:'buyout_interval', width:110 },
-        { title:'命中拦截条件', dataIndex:'intercepts', key:'intercepts', width:168 },
-        { title:'兜底方案', dataIndex:'fallback', key:'fallback', width:230 },
       ];
       fcBuyoutYears.forEach(function(y){
         cols.push({ title:y, dataIndex:'y'+(fcBuyoutYears.indexOf(y)+1), width:68, align:'right' });
@@ -8593,10 +8571,11 @@ const app = createApp({
       const row = { id:r.id, part_code:r.part_code, part_name:r.part_name,
         eop_year:r.eop_year || fcEopYear(r.part_code, r.stopped) };
       row.buyout_interval = poAtbBuyoutInterval(row.eop_year);
-      const hits = fcPreIntercepts(r);
-      row.hit = hits.length > 0;
-      row.intercepts = hits.length ? hits.map(function(x){ return x.cond; }).join('、') : '—';
-      row.fallback = hits.length ? hits.map(function(x){ return x.plan; }).join('；') : '—';
+      const fb = fcPreFallback(r);
+      row.hit = !!fb.note;
+      row.moqMissing = fb.moqMissing;
+      row.unrounded = fb.unrounded;
+      row.fbNote = fb.note;
       let total = 0;
       fcLongKeys.forEach(function(k){
         const v = Math.max(0, Math.round(Number(r[k])||0));
@@ -8606,12 +8585,16 @@ const app = createApp({
       return row;
     }));
     const fcPreHitCount = computed(()=> fcPreGenSelRows.value.filter(function(r){ return r.hit; }).length);
-    const fcPreIgnoreMsg = computed(()=> '已无视原采购计划拦截条件：仅「已审批」配件可生成的前置不变；命中的拦截条件不阻断生成，按兜底方案处理后照常算出计划数量与第 1～10 年预计划预测值。本次 '+fcPreGenSelRows.value.length+' 个配件中命中拦截 '+fcPreHitCount.value+' 个，未命中显示「—」。');
+    const fcPreIgnoreMsg = computed(()=> {
+      const rows = fcPreGenSelRows.value;
+      const mq = rows.filter(function(r){ return r.moqMissing; }).length;
+      const ur = rows.filter(function(r){ return r.unrounded; }).length;
+      return '生成预计划不校验原采购计划拦截条件（仅「已审批」配件可生成的前置不变）：取不到 MOQ 的配件按 MOQ＝1 计算，预测未圆整的按批量圆整规则圆整后照常计算。本次共 '+rows.length+' 个配件'+(mq?'，其中 '+mq+' 个 MOQ 按 1 处理':'')+(ur?'、'+ur+' 个预测自动圆整':'')+'。';
+    });
     const fcPreGenRows = computed(()=>{
       const rows = fcPreGenSelRows.value;
       if(!rows.length) return [];
-      const t = { id:'__PRE_TOTAL__', part_code:'合计', part_name:'共 '+rows.length+' 个配件', eop_year:'', buyout_interval:'',
-        intercepts: fcPreHitCount.value ? ('命中 '+fcPreHitCount.value+' 个') : '—', fallback:'' };
+      const t = { id:'__PRE_TOTAL__', part_code:'合计', part_name:'共 '+rows.length+' 个配件', eop_year:'', buyout_interval:'', fbNote:'' };
       let grand = 0;
       fcLongKeys.forEach(function(k){
         let s = 0; rows.forEach(function(r){ s += Number(r[k])||0; });
@@ -8628,31 +8611,30 @@ const app = createApp({
       const sel = fcPreTargets.value;
       if(!sel.length){ antd.message.warning(fcLongPreAll.value?'暂无已审批通过的配件可生成预计划':'请先勾选已审批通过的配件生成预计划'); return; }
       fcPrePlanData.length = 0;
-      let sum = 0, hitN = 0;
+      let sum = 0, mqN = 0, urN = 0;
       sel.forEach(function(r,idx){
+        const fb = fcPreFallback(r);
         const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(r[k])||0)));
         const total = fcLongKeys.reduce((a,k)=> a+raw[k],0);
         sum += total;
-        const hits = fcPreIntercepts(r);
-        const has = function(c){ return hits.some(function(x){ return x.cond === c; }); };
-        if(hits.length) hitN++;
-        const missStock = has('缺预期库存数据'), fullStock = has('库存充足');
-        const stock = missStock ? 0 : (fullStock ? (total>0 ? Math.ceil(total*1.15) : 0) : Math.round(rnd()*Math.max(1,total)*0.45));
-        const moq = has('MOQ 未维护') ? 1 : [20,50,80,100][idx%4];
+        if(fb.moqMissing) mqN++;
+        if(fb.unrounded) urN++;
+        const stock = Math.round(rnd()*Math.max(1,total)*0.45);
+        const moq = fb.moqMissing ? 1 : [20,50,80,100][idx%4];
         const c = fcPreCalc(raw, stock, moq);
-        const fbNote = hits.map(function(x){ return x.plan; }).join('；');
+        const fbNote = fb.note;
         const strategy = c.calc_strategy==='—' ? (fbNote ? '兜底：'+fbNote : '—') : (c.calc_strategy + (fbNote ? '；兜底：'+fbNote : ''));
-        const supplierName = has('多供应商') ? '—' : ((supplierData[idx % supplierData.length]||{}).supplier_name || '—');
+        const supplierName = (supplierData[idx % supplierData.length]||{}).supplier_name || '—';
         fcPrePlanData.push(Object.assign({
           id:'PRE'+Date.now()+'_'+idx, data_date:polNow().slice(0,10),
           part_code:r.part_code, part_name:r.part_name, base:r.base,
-          planner: has('零件无计划员') ? '—' : r.planner, abc:r.abc, stopped:r.stopped,
+          planner: r.planner, abc:r.abc, stopped:r.stopped,
           eop_year:r.eop_year || fcEopYear(r.part_code, r.stopped),
           purch_org: r.purch_org || fcPurchOrg(r.part_code),
           life_demand:total, expected_stock:stock,
           open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
           deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:strategy,
-          intercept_cond: hits.length ? hits.map(function(x){ return x.cond; }).join('、') : '',
+          intercept_cond: '',
           fallback_note: fbNote,
           calcRaw:raw, calcStep:c.step,
           supplier:supplierName,
@@ -8661,7 +8643,7 @@ const app = createApp({
         }, c.final));
       });
       fcPreDone.value = true;
-      antd.message.success('已生成 '+sel.length+' 条预计划（合计 '+sum+'）'+(hitN?'，其中 '+hitN+' 个命中拦截已按兜底方案处理':'')+'，仅供供应商数据同步，不生成实际计划');
+      antd.message.success('已生成 '+sel.length+' 条预计划（合计 '+sum+'）'+(mqN||urN?'，其中 MOQ 按 1 处理 '+mqN+' 个、预测自动圆整 '+urN+' 个':'')+'，仅供供应商数据同步，不生成实际计划');
     }
     function fcSavePred(){
       const rows = fcPredRows.value;
