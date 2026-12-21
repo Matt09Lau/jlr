@@ -53,25 +53,14 @@ async function newPage(hash) {
   await p.screenshot({ path: OUT + 'preplan_24_reg_modal_20261220.png', fullPage: false });
   await p.locator('.ant-modal-content button', { hasText: '取 消' }).last().click({ force: true });
   await p.waitForTimeout(300);
-  // 计算详情（第一条有兜底说明的）
+  // 计算详情：可打开且无兜底留痕
   const detailBtns = p.locator('.ant-table-tbody tr.ant-table-row .link-btn', { hasText: '详情' });
-  let opened = false;
-  for (let i = 0; i < Math.min(await rows.count(), 12); i++) {
-    await detailBtns.nth(i).click({ force: true });
-    await p.waitForTimeout(500);
-    const dm = p.locator('.ant-modal-content').filter({ hasText: '计算详情' }).first();
-    const txt = (await dm.innerText()).replace(/\s+/g, ' ');
-    if (txt.includes('兜底说明')) {
-      console.log('A_DETAIL_ROW', i, 'HAS_FALLBACK_NOTE', txt.match(/兜底说明[^]{0,60}/)?.[0]);
-      await p.screenshot({ path: OUT + 'preplan_24_detail_20261220.png', fullPage: false });
-      opened = true;
-      await dm.locator('button', { hasText: '关 闭' }).click({ force: true });
-      break;
-    }
-    await dm.locator('button', { hasText: '关 闭' }).click({ force: true });
-    await p.waitForTimeout(250);
-  }
-  console.log('A_DETAIL_FOUND', opened);
+  await detailBtns.first().click({ force: true });
+  await p.waitForTimeout(500);
+  const dm = p.locator('.ant-modal-content').filter({ hasText: '计算详情' }).first();
+  const txt = (await dm.innerText()).replace(/\s+/g, ' ');
+  console.log('A_DETAIL_OPEN', txt.slice(0, 90), 'HAS_FALLBACK_NOTE', txt.includes('兜底说明'));
+  await dm.locator('button', { hasText: '关 闭' }).click({ force: true });
   await p.context().close();
 }
 
