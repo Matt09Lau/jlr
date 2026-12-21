@@ -3079,8 +3079,9 @@ mark {
                 <a-button v-if="activeMenu==='fc-wh-regular'" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-buyout' || (activeMenu==='fc-buyout-draft' && draftEnabled.value)" @click="fcAllTimeOpen=true">生成All time buy计划</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
+                <a-tooltip v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :title="fcPreBtnTitle">
+                  <span style="display:inline-block;"><a-button :disabled="!fcPreBatchTargets.length" @click="fcPreOpen=true;fcPreDone=false">生成预计划</a-button></span>
+                </a-tooltip>
                 <a-tooltip v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :title="fcBatchBtnTitle">
                   <span style="display:inline-block;"><a-button :disabled="!fcLongBatchTargets.length" @click="fcLongBatchM.open=true">批量圆整{{ fcBatchHasSel ? '（' + fcBatchSelIds.length + '）' : '' }}</a-button></span>
                 </a-tooltip>
@@ -3543,16 +3544,16 @@ mark {
             </a-modal>
 
             <!-- 长周期预测报表：生成预计划（仅同步供应商数据，不生成实际计划） -->
-            <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="1200" :footer="null" :mask-closable="false">
+            <a-modal v-model:open="fcPreOpen" title="生成预计划 · 长周期预测报表" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcPreDone">
                 <a-alert type="info" show-icon style="margin-bottom:12px;" :message="fcPreIgnoreMsg"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
                   :scroll="{ x: 1352, y: 360 }"
-                  :locale="{emptyText: fcLongPreAll?'暂无已审批通过的配件可生成预计划':'请先在长周期预测报表中勾选已审批通过的配件'}"/>
+                  :locale="{emptyText: '当前查询条件下无可生成预计划的已审批配件'}"/>
                 <div class="jlrs-modal-footer">
-                  <a-button @click="fcPreOpen=false;fcLongPreAll=false">取 消</a-button>
-                  <a-button type="primary" @click="fcPreGenerate">{{ fcLongPreAll?'全量生成预计划':'生成预计划' }}</a-button>
+                  <a-button @click="fcPreOpen=false">取 消</a-button>
+                  <a-button type="primary" @click="fcPreGenerate">生成预计划</a-button>
                 </div>
               </template>
               <template v-else>
@@ -3562,7 +3563,7 @@ mark {
                   :data-source="fcPrePlanData" row-key="id" :pagination="{pageSize:8}" size="small" bordered/>
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcPreDone=false">重新生成</a-button>
-                  <a-button type="primary" @click="fcPreOpen=false;fcLongPreAll=false">完 成</a-button>
+                  <a-button type="primary" @click="fcPreOpen=false">完 成</a-button>
                 </div>
               </template>
             </a-modal>
@@ -8525,17 +8526,17 @@ const app = createApp({
       fcLongLogOpen.value = true;
     }
     /* 预计划：仅同步供应商数据，不实际生成计划，写入 fcPrePlanData
-       生成范围拆为「生成预计划」（须勾选、仅生成选中）与「全量生成预计划」（无需勾选、生成全部已审批），与全量审批同构 */
+       生成范围同「批量圆整」（PRD 2.3.2.2 / 2.4.2）：有勾选→仅勾选零件，无勾选→当前页签+查询条件下全部已审批零件 */
     const fcPreOpen = ref(false);
     const fcPreDone = ref(false);
-    const fcLongPreAll = ref(false); // true=全量生成预计划（全部已审批）；false=仅生成勾选零件
-    const fcLongApprovedRows = computed(()=> fcLongData.filter(r=> r.app_status==='审批通过'));
-    const fcPreTargets = computed(()=> fcLongPreAll.value
-      ? fcLongApprovedRows.value
-      : fcLongSelRows.value.filter(r=> r.app_status==='审批通过'));
-    const fcPreDesc = computed(()=> fcLongPreAll.value
-      ? ('无需勾选，将对全部已审批的 '+fcPreTargets.value.length+' 个配件生成预计划')
-      : ('已选择 '+fcPreTargets.value.length+' 个配件（须均已审批通过）'));
+    const fcPreBatchTargets = computed(()=>{
+      const src = fcLongSel.value.length ? fcLongSelRows.value : (pageDefs['fc-long'] ? genFiltered.value : []);
+      return src.filter(r=> r.app_status==='审批通过');
+    });
+    const fcPreTargets = fcPreBatchTargets;
+    const fcPreBtnTitle = computed(()=> fcPreBatchTargets.value.length === 0
+      ? '当前查询条件下无可生成预计划的零件'
+      : (fcLongSel.value.length ? ('仅对已勾选的 '+fcPreBatchTargets.value.length+' 个已审批零件生成预计划') : '未勾选零件：对当前查询条件下全部已审批零件生成预计划'));
     /* 生成预计划（PRD 2.3.2.2）：不做拦截校验直接生成，不留痕；
        取不到 MOQ 按 1、预测未圆整按批量圆整规则圆整 */
     function fcPreFallback(r){
@@ -8580,7 +8581,7 @@ const app = createApp({
       return row;
     }));
     const fcPreHitCount = computed(()=> fcPreGenSelRows.value.filter(function(r){ return r.hit; }).length);
-    const fcPreIgnoreMsg = '生成预计划无需拦截校验、直接生成；未圆整自动圆整、无可采购件按当前件、无 MOQ 按 1、其余跳过，不进入审批执行。';
+    const fcPreIgnoreMsg = '本次将同时生成 10 年全周期预计划与按 EOP 年份的预计划；预计划无需拦截校验，直接生成。';
     const fcPreGenRows = computed(()=>{
       const rows = fcPreGenSelRows.value;
       if(!rows.length) return [];
@@ -8599,7 +8600,7 @@ const app = createApp({
     }
     function fcPreGenerate(){
       const sel = fcPreTargets.value;
-      if(!sel.length){ antd.message.warning(fcLongPreAll.value?'暂无已审批通过的配件可生成预计划':'请先勾选已审批通过的配件生成预计划'); return; }
+      if(!sel.length){ antd.message.warning('当前查询条件下无可生成预计划的零件'); return; }
       fcPrePlanData.length = 0;
       let sum = 0;
       sel.forEach(function(r,idx){
@@ -14897,7 +14898,7 @@ const app = createApp({
       fcLongTab, fcLongApproveOpen, fcLongApproveAll, fcLongApproveRemark, fcLongApproveErr,
       fcLongSelRows, fcLongSelApproved, fcLongApproveTargets, fcLongApproveDesc, fcLongApproveConfirm,
       fcLongLogOpen, fcLongLogRows, fcLongLogTitle, fcLongOpenLog, fcLongLog,
-      fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreDesc,
+      fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcPreTargets, fcPreBatchTargets, fcPreBtnTitle,
       fcPreGenCols, fcPreGenRows, fcPreGenRowClass, fcPreIgnoreMsg,
       genEditOpen, genEditRow, genEditTarget, matExtOpenAdd, genImportOpen, genTagColor,
       psSaveGenEdit,
