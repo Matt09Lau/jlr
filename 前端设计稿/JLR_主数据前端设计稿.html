@@ -5709,7 +5709,7 @@ mark {
           </template>
         </a-descriptions>
         <a-alert v-if="preDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
-          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；生成计划时逐年向上取整为整数后再扣减库存、分摊差额。" />
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数，后续扣减库存、分摊差额均基于该整数计算。" />
         <a-table :columns="preDetailCols" :data-source="preDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -5730,7 +5730,7 @@ mark {
           <a-descriptions-item label="取整差额">{{ atbDetailRow.plan_qty - atbDetailRow.net_demand }}</a-descriptions-item>
         </a-descriptions>
         <a-alert v-if="atbDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
-          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；生成计划时逐年向上取整为整数后再扣减库存、按 MOQ 取整并分摊差额。" />
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数，后续扣减库存、按 MOQ 取整并分摊差额均基于该整数计算。" />
         <a-table :columns="atbDetailCols" :data-source="atbDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -7827,7 +7827,7 @@ function fcPlanOrig(src, toIdx){
   });
   return o;
 }
-// 稀疏件（汇总值 < 20）演示序列：不执行圆整，原始预测值保留小数；生成计划时逐年向上取整为整数
+// 稀疏件（汇总值 < 20）演示序列：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数
 const FC_SPARSE_DEC = [
   [1.20, 0.80, 1.50, 0.60, 2.40, 1.30, 0.40, 0.70, 0.50, 0.30], // 合计 9.70 < 20
   [2.30, 1.60, 1.10, 0.90, 0.70, 0.50, 0.40, 0.30, 0.20, 0.10], // 合计 8.10 < 20
@@ -7843,11 +7843,11 @@ function fcSeriesObj(arr){ const o = {}; fcLongKeys.forEach(function(k,i){ o[k] 
     const sparseIdx = [0, 3, 7].indexOf(i);
     let raw, calcOrig, calcRaw;
     if(sparseIdx >= 0){
-      // 汇总值 < 20 的稀疏件：原始/调整后预测值保留小数，生成计划时逐年向上取整
+      // 汇总值 < 20 的稀疏件：原始预测值保留小数；调整后预测值为圆整后的整数
       const dec = fcSparseSeries(sparseIdx);
       calcOrig = fcSeriesObj(dec);
-      calcRaw = fcSeriesObj(dec);
       raw = fcSeriesObj(fcSparsePlanBase(dec));
+      calcRaw = raw;
     } else {
       raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(src[k])||0)));
       calcOrig = fcPlanOrig(src);
@@ -7925,7 +7925,7 @@ const poAtbData = Vue.reactive([]);
       expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
-      toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(dec), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,
+      toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(fcSparsePlanBase(dec)), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,
       eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
       planner:src.planner,
@@ -8667,7 +8667,7 @@ const app = createApp({
           deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:strategy,
           intercept_cond: '',
           fallback_note: '',
-          calcOrig: orig, calcRaw: dec ? orig : raw, calcPlanBase:raw, calcSparse:dec, calcStep:c.step,
+          calcOrig: orig, calcRaw: raw, calcPlanBase:raw, calcSparse:dec, calcStep:c.step,
           supplier:supplierName,
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
           reg_date:'', reg_reason:'',
@@ -8873,7 +8873,6 @@ const app = createApp({
       const rows = [
         line('原始预测值', r.calcOrig || r.calcRaw),
         line('调整后预测值', r.calcRaw),
-        line('生成计划取整', r.calcPlanBase || r.calcRaw),
         line('扣减库存后', r.calcStep),
       ];
       const alloc = {}; fcLongKeys.forEach(function(k,i){ alloc[k] = (Number(r['y'+(i+1)])||0) - (Number((r.calcStep||{})[k])||0); });
@@ -8905,7 +8904,6 @@ const app = createApp({
       return [
         line('原始预测值', r.calcOrig || r.calcRaw),
         line('调整后预测值', r.calcRaw),
-        line('生成计划取整', r.calcPlanBase || r.calcRaw),
         line('扣减库存后', r.calcStep),
         line('取整差额分摊', r.calcAlloc),
         line('All Time Buy 各年计划值', r.calcFinal),
@@ -11304,7 +11302,7 @@ const app = createApp({
         const raw = {}; fcLongKeys.forEach(function(k,i){ raw[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0; });
         const c = fcPreCalc(raw, r.expected_stock, r.moq, toIdx);
         let life = 0; fcLongKeys.forEach(function(k,i){ if(i<=toIdx) life += raw[k]; });
-        const adj = {}; fcLongKeys.forEach(function(k,i){ adj[k] = i<=toIdx ? (Number((r.calcRaw||{})[k])||0) : 0; });
+        const adj = {}; fcLongKeys.forEach(function(k,i){ adj[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0; });
         return Object.assign({}, r, {
           toIdx:toIdx, eop_year:r.eop_year, buyout_interval:poAtbBuyoutInterval(r.eop_year),
           life_demand:life, deducted_qty:c.deducted_qty, plan_qty:c.plan_qty, diff_qty:c.diff_qty,

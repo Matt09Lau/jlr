@@ -1208,7 +1208,7 @@ def check_fclong_order_int_orig():
 
 
 def check_sparse_dec_detail():
-    """预计划 / All Time Buy 详情：汇总值 < 20 稀疏件原始预测值保留小数，生成计划时逐年取整为整数。"""
+    """预计划 / All Time Buy 详情：原始预测值可含小数，调整后预测值为圆整后/人工调整后的整数。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     checks = {
         "fcPlanOrig保留小数": "Math.round((Number(s[k])||0)*100)/100" in src,
@@ -1216,16 +1216,19 @@ def check_sparse_dec_detail():
         "稀疏件向上取整基准": "function fcSparsePlanBase(dec){ return dec.map(function(v){ return Math.ceil(Number(v)||0); }); }" in src,
         "预计划稀疏件案例": "const sparseIdx = [0, 3, 7].indexOf(i);" in src and "calcSparse:sparseIdx>=0" in src,
         "ATB稀疏件案例": "const sparseIdx = [0, 4, 9].indexOf(i);" in src and "calcSparse:!!dec" in src,
-        "预计划详情生成计划取整行": "line('生成计划取整', r.calcPlanBase || r.calcRaw)" in src,
-        "两详情弹窗均含取整行": src.count("line('生成计划取整', r.calcPlanBase || r.calcRaw)") == 2,
-        "预计划稀疏件提示": "汇总值小于 20 的稀疏件未执行圆整" in src and "preDetailRow.calcSparse" in src,
+        "预计划稀疏件调整后整数": "raw = fcSeriesObj(fcSparsePlanBase(dec));\n      calcRaw = raw;" in src,
+        "ATB稀疏件调整后整数": "calcRaw: dec ? fcPlanOrig(fcSeriesObj(fcSparsePlanBase(dec)), toIdx) : raw" in src,
+        "生成预计划调整后整数": "calcOrig: orig, calcRaw: raw, calcPlanBase:raw, calcSparse:dec" in src,
+        "两详情均含原始/调整后两行": src.count("line('原始预测值', r.calcOrig || r.calcRaw)") == 2 and src.count("line('调整后预测值', r.calcRaw)") == 2,
+        "已移除生成计划取整行": "line('生成计划取整'" not in src,
+        "预计划稀疏件提示": "调整后预测值为圆整后（或人工调整后）的整数" in src and "preDetailRow.calcSparse" in src,
         "ATB稀疏件提示": "atbDetailRow.calcSparse" in src,
-        "EOP模式整数计划基准": "const base = r.calcPlanBase || r.calcRaw || {};" in src,
+        "EOP模式整数计划基准": "const base = r.calcPlanBase || r.calcRaw || {};" in src and "adj[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0;" in src,
         "生成预计划源小数保留": "const dec = fcLongKeys.some(k=> !Number.isInteger(Number(orig[k])||0));" in src,
         "列表与生成计划仍整数": "const fv = Math.max(0, Number(intBase[ki]) || 0);" in src,
     }
     bad = [k for k, v in checks.items() if not v]
-    return {"key": "稀疏件小数-详情与生成计划取整", "ok": not bad,
+    return {"key": "稀疏件小数-原始值与调整后整数", "ok": not bad,
             "msg": f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")}
 
 
@@ -1772,7 +1775,7 @@ def check_atb_year_detail():
         "const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};",
         "const diff = Math.max(0, plan - net);",
         "for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;",
-        "toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(dec), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,",
+        "toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(fcSparsePlanBase(dec)), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,",
         "}, yearCells, polTrend(src, toIdx, fcBuyoutYears)));",
         # 列表年份列：第 X 年预测值（不是自然年份、也不是分摊后的计划值）
         "...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:136, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),",

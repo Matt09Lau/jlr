@@ -43,6 +43,13 @@ async function scan(tag, hash, shotName, mode) {
       found++;
       console.log(tag, 'SPARSE', (await modal.locator('.ant-modal-title').innerText()).trim(), 'ALERT=', (await modal.locator('.ant-alert').innerText()).trim());
       lines.forEach(l => console.log(tag, '  ', l));
+      const orig = lines.find(l => l.startsWith('原始预测值|')) || '';
+      const adj = lines.find(l => l.startsWith('调整后预测值|')) || '';
+      const origVals = orig.split('|').slice(1, -1).map(Number);
+      const adjVals = adj.split('|').slice(1, -1).map(Number);
+      const hasDec = origVals.some(v => !Number.isInteger(v));
+      const allInt = adjVals.length > 0 && adjVals.every(v => Number.isInteger(v));
+      console.log(tag, 'CHECK', 'origHasDecimal=' + hasDec, 'adjustedAllInteger=' + allInt, 'origSum=' + origVals.reduce((a, b) => a + b, 0), 'adjSum=' + adjVals.reduce((a, b) => a + b, 0));
       if (found === 1) await modal.screenshot({ path: OUT + shotName });
       if (found >= 1) break;
     }
