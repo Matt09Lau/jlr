@@ -4719,6 +4719,8 @@
             <a-descriptions-item label="计划数量">{{ preDetailRow.plan_qty }}</a-descriptions-item>
           </template>
         </a-descriptions>
+        <a-alert v-if="preDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；生成计划时逐年向上取整为整数后再扣减库存、分摊差额。" />
         <a-table :columns="preDetailCols" :data-source="preDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -4738,6 +4740,8 @@
           <a-descriptions-item label="区间需求合计">{{ atbDetailRow.life_demand }}</a-descriptions-item>
           <a-descriptions-item label="取整差额">{{ atbDetailRow.plan_qty - atbDetailRow.net_demand }}</a-descriptions-item>
         </a-descriptions>
+        <a-alert v-if="atbDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；生成计划时逐年向上取整为整数后再扣减库存、按 MOQ 取整并分摊差额。" />
         <a-table :columns="atbDetailCols" :data-source="atbDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -6431,15 +6435,37 @@ function fcPlanOrig(src, toIdx){
   const s = (src && (src._orig || src.calcOrig)) || src || {};
   const o = {};
   fcLongKeys.forEach(function(k,i){
-    o[k] = (toIdx !== undefined && i > toIdx) ? 0 : Math.max(0, Math.round(Number(s[k])||0));
+    // 汇总值 < 20 的稀疏件未执行圆整：原始预测值保留 2 位小数，不强制取整
+    o[k] = (toIdx !== undefined && i > toIdx) ? 0 : Math.max(0, Math.round((Number(s[k])||0)*100)/100);
   });
   return o;
 }
+// 稀疏件（汇总值 < 20）演示序列：不执行圆整，原始预测值保留小数；生成计划时逐年向上取整为整数
+const FC_SPARSE_DEC = [
+  [1.20, 0.80, 1.50, 0.60, 2.40, 1.30, 0.40, 0.70, 0.50, 0.30], // 合计 9.70 < 20
+  [2.30, 1.60, 1.10, 0.90, 0.70, 0.50, 0.40, 0.30, 0.20, 0.10], // 合计 8.10 < 20
+  [0.60, 0.90, 1.40, 1.80, 1.20, 0.70, 0.50, 0.30, 0.20, 0.10], // 合计 7.70 < 20
+];
+function fcSparseSeries(idx){ return (FC_SPARSE_DEC[idx % FC_SPARSE_DEC.length] || []).slice(); }
+function fcSparsePlanBase(dec){ return dec.map(function(v){ return Math.ceil(Number(v)||0); }); }
+function fcSeriesObj(arr){ const o = {}; fcLongKeys.forEach(function(k,i){ o[k] = Number(arr[i]) || 0; }); return o; }
 // 样例数据（设计稿演示）：十年预测 + 预期库存 + 计划数量，字段口径与「生成预计划」一致
 (function buildFcPrePlan(){
   for(let i=0;i<12;i++){
     const src = fcLongData[i % fcLongData.length];
-    const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(src[k])||0)));
+    const sparseIdx = [0, 3, 7].indexOf(i);
+    let raw, calcOrig, calcRaw;
+    if(sparseIdx >= 0){
+      // 汇总值 < 20 的稀疏件：原始/调整后预测值保留小数，生成计划时逐年向上取整
+      const dec = fcSparseSeries(sparseIdx);
+      calcOrig = fcSeriesObj(dec);
+      calcRaw = fcSeriesObj(dec);
+      raw = fcSeriesObj(fcSparsePlanBase(dec));
+    } else {
+      raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(src[k])||0)));
+      calcOrig = fcPlanOrig(src);
+      calcRaw = raw;
+    }
     const life = fcLongKeys.reduce((a,k)=> a+raw[k],0);
     const stock = Math.round(rnd()*Math.max(1,life)*0.45);
     const moq = [20,50,80,100][i%4];
@@ -6452,7 +6478,7 @@ function fcPlanOrig(src, toIdx){
       life_demand:life, expected_stock:stock,
       open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
       deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-      calcOrig: fcPlanOrig(src), calcRaw:raw, calcStep:c.step,
+      calcOrig: calcOrig, calcRaw:calcRaw, calcPlanBase:raw, calcSparse:sparseIdx>=0, calcStep:c.step,
       supplier:(supplierData[i % supplierData.length]||{}).supplier_name || '—',
       bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
       reg_date:'2026-11-'+String(10+i%18).padStart(2,'0'), reg_reason:'供应商同步登记',
@@ -6474,9 +6500,12 @@ const poAtbData = Vue.reactive([]);
     const src = fcBuyoutData[i % fcBuyoutData.length];
     const eopYear = src.eop_year;
     const toIdx = poAtbBuyoutToIdx(eopYear);
-    // 全生命周期累计需求＝买断区间内的预测需求合计（区间外年份不计入）
+    const sparseIdx = [0, 4, 9].indexOf(i);
+    const dec = sparseIdx >= 0 ? fcSparseSeries(sparseIdx) : null;
+    const intBase = dec ? fcSparsePlanBase(dec) : fcLongKeys.map(function(k){ return Math.max(0, Math.round(Number(src[k])||0)); });
+    // 全生命周期累计需求＝买断区间内的预测需求合计（区间外年份不计入；小数按生成计划取整后计）
     let life = 0;
-    for(let k=0;k<=toIdx;k++) life += Number(src['y'+(k+1)]) || 0;
+    for(let k=0;k<=toIdx;k++) life += Number(intBase[k]) || 0;
     life = Math.round(life);
     const stock = Math.round(rnd() * Math.max(1, life) * 0.55);
     const net = Math.max(0, life - stock);
@@ -6487,8 +6516,8 @@ const poAtbData = Vue.reactive([]);
     fcLongKeys.forEach(function(k){ alloc[k] = 0; });
     let left = stock; const nonzero = [];
     fcLongKeys.forEach(function(k, ki){
-      // 列表「第 X 年预测值」＝一次买断预测原始值，逐年均有值（买断区间外的年份同样展示）
-      const fv = Math.max(0, Math.round(Number(src[k])||0));
+      // 列表「第 X 年预测值」＝生成计划取整后的整数预测值，逐年均有值（买断区间外的年份同样展示）
+      const fv = Math.max(0, Number(intBase[ki]) || 0);
       yearCells[k] = fv;
       if(ki > toIdx){ raw[k] = 0; step[k] = 0; return; }
       raw[k] = fv;
@@ -6506,7 +6535,7 @@ const poAtbData = Vue.reactive([]);
       expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
-      toIdx:toIdx, calcOrig: fcPlanOrig(src, toIdx), calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
+      toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(dec), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,
       eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
       planner:src.planner,
@@ -7142,7 +7171,9 @@ const app = createApp({
       fcPrePlanData.length = 0;
       let sum = 0;
       sel.forEach(function(r,idx){
-        const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(r[k])||0)));
+        const orig = fcPlanOrig(r);
+        const dec = fcLongKeys.some(k=> !Number.isInteger(Number(orig[k])||0));
+        const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(orig[k])||0)));
         const total = fcLongKeys.reduce((a,k)=> a+raw[k],0);
         sum += total;
         const stock = Math.round(rnd()*Math.max(1,total)*0.45);
@@ -7156,7 +7187,7 @@ const app = createApp({
           life_demand:total, expected_stock:stock,
           open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
           deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-          calcOrig: fcPlanOrig(r), calcRaw:raw, calcStep:c.step,
+          calcOrig: orig, calcRaw: dec ? orig : raw, calcPlanBase:raw, calcSparse:dec, calcStep:c.step,
           supplier:(supplierData[idx % supplierData.length]||{}).supplier_name || '—',
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
           reg_date:'', reg_reason:'',
@@ -7362,6 +7393,7 @@ const app = createApp({
       const rows = [
         line('原始预测值', r.calcOrig || r.calcRaw),
         line('调整后预测值', r.calcRaw),
+        line('生成计划取整', r.calcPlanBase || r.calcRaw),
         line('扣减库存后', r.calcStep),
       ];
       const alloc = {}; fcLongKeys.forEach(function(k,i){ alloc[k] = (Number(r['y'+(i+1)])||0) - (Number((r.calcStep||{})[k])||0); });
@@ -7393,6 +7425,7 @@ const app = createApp({
       return [
         line('原始预测值', r.calcOrig || r.calcRaw),
         line('调整后预测值', r.calcRaw),
+        line('生成计划取整', r.calcPlanBase || r.calcRaw),
         line('扣减库存后', r.calcStep),
         line('取整差额分摊', r.calcAlloc),
         line('All Time Buy 各年计划值', r.calcFinal),
@@ -9686,13 +9719,15 @@ const app = createApp({
       if(prePlanMode.value !== 'eop') return fcPrePlanData;
       return fcPrePlanData.map(function(r){
         const toIdx = poAtbBuyoutToIdx(r.eop_year);
-        const raw = {}; fcLongKeys.forEach(function(k){ raw[k] = Math.max(0, Math.round(Number((r.calcRaw||{})[k])||0)); });
+        const base = r.calcPlanBase || r.calcRaw || {};
+        const raw = {}; fcLongKeys.forEach(function(k,i){ raw[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0; });
         const c = fcPreCalc(raw, r.expected_stock, r.moq, toIdx);
         let life = 0; fcLongKeys.forEach(function(k,i){ if(i<=toIdx) life += raw[k]; });
+        const adj = {}; fcLongKeys.forEach(function(k,i){ adj[k] = i<=toIdx ? (Number((r.calcRaw||{})[k])||0) : 0; });
         return Object.assign({}, r, {
           toIdx:toIdx, eop_year:r.eop_year, buyout_interval:poAtbBuyoutInterval(r.eop_year),
           life_demand:life, deducted_qty:c.deducted_qty, plan_qty:c.plan_qty, diff_qty:c.diff_qty,
-          calc_strategy:c.calc_strategy, calcOrig: fcPlanOrig(r, toIdx), calcRaw:raw, calcStep:c.step,
+          calc_strategy:c.calc_strategy, calcOrig: fcPlanOrig(r, toIdx), calcRaw:adj, calcPlanBase:raw, calcStep:c.step,
         }, c.final);
       });
     });
