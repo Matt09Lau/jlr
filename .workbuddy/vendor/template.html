@@ -2561,22 +2561,22 @@
               <div class="toolbar-row">
                 <a-button type="primary" @click="genExportCsv(false)">⬇ 导出</a-button>
                 <a-button :type="activeMenu.startsWith('inv-')?'primary':'link'" :style="activeMenu.startsWith('inv-')?{}:{padding:0}" @click="genExportCsv(true)">全量导出</a-button>
+                <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-long'" @click="fcBatchImportOpen=true">⬆ 批量导入调整</a-button>
+                <a-button v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :disabled="!fcBatchSelIds.length" @click="fcLongBatchM.open=true">批量圆整（{{ fcBatchSelIds.length }}）</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
                 <a-button v-if="isFcLongBuyoutDraft" @click="lcOpenCoeffModal">系数调整</a-button>
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && !fcEditMode" @click="fcEditMode=true">编辑</a-button>
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && fcEditMode" type="primary" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-buyout' || (activeMenu==='fc-buyout-draft' && draftEnabled.value)" @click="fcAllTimeOpen=true">生成All time buy计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :disabled="!fcBatchSelIds.length" @click="fcLongBatchM.open=true">批量圆整（{{ fcBatchSelIds.length }}）</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='待审批'" :disabled="!fcLongSel.length" @click="fcLongApproveAll=false;fcLongApproveOpen=true" title="须先勾选零件，仅对选中的待审批零件审批">审批</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='待审批'" @click="fcLongApproveAll=true;fcLongApproveOpen=true" title="无需勾选，直接对全部待审批零件审批">全量审批</a-button>
                 <a-button v-if="activeMenu==='fc-regular' || activeMenu==='fc-wh-regular'" @click="fcGenRegularPo">生成采购计划</a-button>
                 <a-button v-if="activeMenu==='fc-regular'" data-act="fc-export-all-models" @click="fcExportAllModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" data-act="fc-wh-export-all-models" @click="fcExportWhModels">导出全部模型数据</a-button>
-                <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeDef.isExtension" type="default" @click="genImportOpen=true">⬆ 导入</a-button>
                 <a-button v-if="activeMenu==='part-group'" type="primary" @click="openPgModal('add')">＋ 新建分组</a-button>
                 <a-button v-if="activeMenu==='part-group'" :disabled="!pgSel.length" @click="pgBatchStatus('启用')">批量启用（{{ pgSel.length }}）</a-button>
@@ -2911,8 +2911,8 @@
                 <a-form layout="vertical">
                   <a-form-item label="计划类型" required>
                     <a-radio-group v-model:value="fcGenPlanType" button-style="solid" @change="fcGenPlanDone=false">
-                      <a-radio-button value="atb">All Time Buy</a-radio-button>
                       <a-radio-button value="bb">Bridge Buy</a-radio-button>
+                      <a-radio-button value="atb">All Time Buy</a-radio-button>
                     </a-radio-group>
                   </a-form-item>
                 </a-form>
@@ -6426,6 +6426,15 @@ function fcPreCalc(raw, stock, moq, toIdx){
 }
 // 预计划（供应商数据同步用）：由长周期预测报表审批通过的配件生成，不实际生成计划
 const fcPrePlanData = Vue.reactive([]);
+// 详情弹窗「原始预测值」＝人工调整前的系统原始预测值（取 _orig 快照；无快照时回退 calcOrig / 当前值）
+function fcPlanOrig(src, toIdx){
+  const s = (src && (src._orig || src.calcOrig)) || src || {};
+  const o = {};
+  fcLongKeys.forEach(function(k,i){
+    o[k] = (toIdx !== undefined && i > toIdx) ? 0 : Math.max(0, Math.round(Number(s[k])||0));
+  });
+  return o;
+}
 // 样例数据（设计稿演示）：十年预测 + 预期库存 + 计划数量，字段口径与「生成预计划」一致
 (function buildFcPrePlan(){
   for(let i=0;i<12;i++){
@@ -6443,7 +6452,7 @@ const fcPrePlanData = Vue.reactive([]);
       life_demand:life, expected_stock:stock,
       open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
       deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-      calcRaw:raw, calcStep:c.step,
+      calcOrig: fcPlanOrig(src), calcRaw:raw, calcStep:c.step,
       supplier:(supplierData[i % supplierData.length]||{}).supplier_name || '—',
       bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
       reg_date:'2026-11-'+String(10+i%18).padStart(2,'0'), reg_reason:'供应商同步登记',
@@ -6497,7 +6506,7 @@ const poAtbData = Vue.reactive([]);
       expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
-      toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
+      toIdx:toIdx, calcOrig: fcPlanOrig(src, toIdx), calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
       eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
       planner:src.planner,
@@ -7147,7 +7156,7 @@ const app = createApp({
           life_demand:total, expected_stock:stock,
           open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
           deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-          calcRaw:raw, calcStep:c.step,
+          calcOrig: fcPlanOrig(r), calcRaw:raw, calcStep:c.step,
           supplier:(supplierData[idx % supplierData.length]||{}).supplier_name || '—',
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
           reg_date:'', reg_reason:'',
@@ -7351,7 +7360,8 @@ const app = createApp({
       const n = isEop ? Math.min(10, r.toIdx + 1) : 10;
       const line = function(label, obj){ const o = {label:label, total:0}; for(let i=0;i<n;i++){ const v = Number((obj||{})[fcLongKeys[i]])||0; o['y'+(i+1)] = v; o.total += v; } return o; };
       const rows = [
-        line('原始预测值', r.calcRaw),
+        line('原始预测值', r.calcOrig || r.calcRaw),
+        line('调整后预测值', r.calcRaw),
         line('扣减库存后', r.calcStep),
       ];
       const alloc = {}; fcLongKeys.forEach(function(k,i){ alloc[k] = (Number(r['y'+(i+1)])||0) - (Number((r.calcStep||{})[k])||0); });
@@ -7381,7 +7391,8 @@ const app = createApp({
         return o;
       };
       return [
-        line('原始预测值', r.calcRaw),
+        line('原始预测值', r.calcOrig || r.calcRaw),
+        line('调整后预测值', r.calcRaw),
         line('扣减库存后', r.calcStep),
         line('取整差额分摊', r.calcAlloc),
         line('All Time Buy 各年计划值', r.calcFinal),
@@ -9681,7 +9692,7 @@ const app = createApp({
         return Object.assign({}, r, {
           toIdx:toIdx, eop_year:r.eop_year, buyout_interval:poAtbBuyoutInterval(r.eop_year),
           life_demand:life, deducted_qty:c.deducted_qty, plan_qty:c.plan_qty, diff_qty:c.diff_qty,
-          calc_strategy:c.calc_strategy, calcRaw:raw, calcStep:c.step,
+          calc_strategy:c.calc_strategy, calcOrig: fcPlanOrig(r, toIdx), calcRaw:raw, calcStep:c.step,
         }, c.final);
       });
     });
@@ -11671,9 +11682,9 @@ const app = createApp({
       let total = 0;
       fcLongKeys.forEach(function(k, ki){
         if(ki > toIdx){ row[k] = '—'; return; }
-        const v = Number(r[k]) || 0; row[k] = v; total += v;
+        const v = Math.max(0, Math.round(Number(r[k]) || 0)); row[k] = v; total += v;
       });
-      row.total = Math.round(total * 100) / 100;
+      row.total = Math.round(total);
       return row;
     }));
     const fcGenPlanAtbRows = computed(()=>{
@@ -11684,10 +11695,10 @@ const app = createApp({
       fcLongKeys.forEach(function(k){
         let s = 0, cnt = 0;
         rows.forEach(function(r){ const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; } });
-        t[k] = cnt ? Math.round(s * 100) / 100 : '—';
+        t[k] = cnt ? Math.round(s) : '—';
         grand += s;
       });
-      t.total = Math.round(grand * 100) / 100;
+      t.total = Math.round(grand);
       return rows.concat([t]);
     });
     function fcGenPlanConfirm(){
@@ -11749,11 +11760,11 @@ const app = createApp({
         let total = 0;
         fcBridgeActiveYears.value.forEach(function(y){
           const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
-          const v = Number(r[k]) || 0;
+          const v = Math.max(0, Math.round(Number(r[k]) || 0));
           row[k] = v;
           total += v;
         });
-        row.total = Math.round(total * 100) / 100;
+        row.total = Math.round(total);
         return row;
       });
     });
@@ -11766,10 +11777,10 @@ const app = createApp({
         const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
         let s = 0;
         rows.forEach(function(r){ s += Number(r[k]) || 0; });
-        t[k] = Math.round(s * 100) / 100;
+        t[k] = Math.round(s);
         grand += s;
       });
-      t.total = Math.round(grand * 100) / 100;
+      t.total = Math.round(grand);
       return t;
     });
     const fcBridgeDetailRows = computed(()=>{

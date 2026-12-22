@@ -1095,7 +1095,7 @@ def check_gen_plan_unified():
         "@click=\"fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null\" title=\"须所选配件均审批通过后方可生成\">生成计划</a-button>",
         "v-model:open=\"fcGenPlanOpen\" title=\"生成计划\"",
         "<a-radio-group v-model:value=\"fcGenPlanType\" button-style=\"solid\" @change=\"fcGenPlanDone=false\">",
-        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>\n                      <a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
+        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>\n                      <a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
         "<template v-if=\"fcGenPlanType==='bb'\">",
         "<template v-else-if=\"fcGenPlanType==='atb'\">",
         "<template v-else>\n                  <a-empty description=\"请先选择计划类型（All Time Buy / Bridge Buy），选中后再展示对应配置项与配件明细\" />",
@@ -1122,7 +1122,7 @@ def check_gen_plan_unified():
         "fcGenPlanType='bb'",
         "const fcGenPlanType = ref('bb');",
         "const fcBridgeYearRange = computed(()=> fcLongFctYears[0]",
-        "<a-radio-button value=\"bb\">Bridge Buy</a-radio-button>\n                      <a-radio-button value=\"atb\">All Time Buy</a-radio-button>",
+        "<a-radio-button value=\"atb\">All Time Buy</a-radio-button>\n                      <a-radio-button value=\"bb\">Bridge Buy</a-radio-button>",
         "<template v-else>\n                  <a-alert type=\"info\" :show-icon=\"true\" style=\"margin-bottom:14px;\">\n                    <template #message>已选择 <b>{{ fcLongSel.length }}</b> 个配件（来自长周期预测报表已审批勾选行）。All Time Buy",
     ]
     miss = [k for k in need if k not in src]
@@ -1167,6 +1167,44 @@ def check_bb_buyout_select():
     return {"key": "生成计划-BB买断年数下拉", "ok": ok,
             "msg": f"通过={len(need)-len(miss)}/{len(need)}" + (f" 缺失={[m[:50] for m in miss]}" if miss else "")
                    + (f" 残留={[b[:50] for b in bad]}" if bad else "")}
+
+
+def check_fclong_order_int_orig():
+    """长周期已审批按钮顺序、生成计划 BB 前置+无小数、详情弹窗原始/调整后预测值两行。"""
+    src = open(HTML, encoding="utf-8", errors="replace").read()
+    checks = {
+        "按钮顺序-导出全部模型数据": (
+            src.find('data-act="fc-long-export-all-models"') >= 0
+            and src.find('data-act="fc-long-export-all-models"') < src.find('@click="fcBatchImportOpen=true">⬆ 批量导入调整')
+        ),
+        "按钮顺序-批量导入调整在批量圆整前": (
+            src.find('@click="fcBatchImportOpen=true">⬆ 批量导入调整') < src.find('@click="fcLongBatchM.open=true">批量圆整')
+        ),
+        "按钮顺序-批量圆整在生成预计划前": (
+            src.find('@click="fcLongBatchM.open=true">批量圆整') < src.find('fcLongPreAll=false;fcPreOpen=true;fcPreDone=false')
+        ),
+        "按钮顺序-生成预计划在全量前": (
+            src.find('fcLongPreAll=false;fcPreOpen=true;fcPreDone=false') < src.find('fcLongPreAll=true;fcPreOpen=true;fcPreDone=false')
+        ),
+        "按钮顺序-全量在生成计划前": (
+            src.find('fcLongPreAll=true;fcPreOpen=true;fcPreDone=false') < src.find('fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划')
+        ),
+        "计划类型-BB在ATB前": (
+            '<a-radio-button value="bb">Bridge Buy</a-radio-button>\n                      <a-radio-button value="atb">All Time Buy</a-radio-button>' in src
+        ),
+        "生成计划-ATB明细取整": "const v = Math.max(0, Math.round(Number(r[k]) || 0)); row[k] = v; total += v;" in src,
+        "生成计划-ATB合计取整": "t[k] = cnt ? Math.round(s) : '—';" in src,
+        "生成计划-BB明细取整": "const v = Math.max(0, Math.round(Number(r[k]) || 0));\n          row[k] = v;" in src,
+        "生成计划-BB合计取整": "t[k] = Math.round(s);\n        grand += s;" in src,
+        "详情-原始预测值(调整前)两处": src.count("line('原始预测值', r.calcOrig || r.calcRaw)") == 2,
+        "详情-调整后预测值两处": src.count("line('调整后预测值', r.calcRaw)") == 2,
+        "详情-fcPlanOrig辅助函数": "function fcPlanOrig(src, toIdx){" in src,
+        "详情-calcOrig四处构造": src.count("calcOrig: fcPlanOrig(") == 4,
+        "预计划-两个按钮口径": "fcLongPreAll = ref(false)" in src and ">全量生成预计划</a-button>" in src,
+    }
+    bad = [k for k, v in checks.items() if not v]
+    return {"key": "长周期-按钮顺序/生成计划取整/详情两行", "ok": not bad,
+            "msg": f"通过={len(checks)-len(bad)}/{len(checks)}" + (f" 缺失={bad}" if bad else "")}
 
 
 def check_fc_long_editmode():
@@ -1560,7 +1598,7 @@ def check_preplan_page():
         "计划数量按MOQ取整": "fcPreCalc(raw, stock, moq)" in src and "Math.ceil(deducted_qty/(moq||1))*(moq||1)" in src,
         "样例数据": "function buildFcPrePlan" in src and "id:'PRE'+(i+1)" in src,
         "生成函数带十年预测": "const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(r[k])||0)));" in src,
-        "详情表展示推算过程": all(x in src for x in ["openPreDetail", "preDetailRows", "line('原始预测值', r.calcRaw)", "line('扣减库存后', r.calcStep)", "line('差异分摊', alloc)", "预计划 EOP 区间预测值", "预计划 10 年预测值"]),
+        "详情表展示推算过程": all(x in src for x in ["openPreDetail", "preDetailRows", "line('原始预测值', r.calcOrig || r.calcRaw)", "line('调整后预测值', r.calcRaw)", "line('扣减库存后', r.calcStep)", "line('差异分摊', alloc)", "预计划 EOP 区间预测值", "预计划 10 年预测值"]),
         "详情公共参数": 'class="pre-detail-params"' in src and all(x in src for x in ['label="预期库存">{{ preDetailRow.expected_stock', 'label="供应商">{{ preDetailRow.supplier', 'label="MOQ">{{ preDetailRow.moq', 'label="供应商在途数量">{{ preDetailRow.asn_qty']),
         "详情无校验行": "校验（合计−Q）" not in src,
         "详情为居中弹窗": "<a-modal v-if=\"activeMenu==='po-preplan'\" v-model:open=\"preDetailOpen\"" in src and ":width=\"1180\"" in src,
@@ -1576,7 +1614,7 @@ def check_preplan_dual_hint():
     """生成预计划弹窗：双份预计划提示并入单条 info，不再单独占一个 warning alert。"""
     src = open(HTML, encoding="utf-8", errors="replace").read()
     need = [
-        "fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值",
+        "fcPreDesc.value + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值",
     ]
     stale = [
         '<a-alert type="warning" show-icon style="margin-bottom:12px;"',
@@ -1604,7 +1642,7 @@ def check_preplan_reg_fields():
         "<a-range-picker v-else-if=\"f.type==='daterange'\" v-model:value=\"poPlanFiltersCur[f.key]\"",
         "fl.type==='daterange' ? [] : ''",
         "if(fl.type==='daterange'){",
-        "return String(rv||'') >= span[0] && String(rv||'') <= span[1];",
+        "if(s0 && sv < s0) return false;",
         # 人工录入入口与弹窗
         "activeMenu==='po-preplan'\" @click.stop=\"preRegOpenFor(record)\">登记",
         '<a-modal v-model:open="preRegOpen" title="登记 · 预计划"',
@@ -1656,7 +1694,7 @@ def check_pre_plan_mode():
         "cols.push({ title:'合计', dataIndex:'total', width:96, align:'right', fixed:'right' });",
         "id:'__PRE_TOTAL__'",
         ":columns=\"fcPreGenCols\" :data-source=\"fcPreGenRows\"",
-        ":scroll=\"{ x: 1386, y: 360 }\"",
+        ":scroll=\"{ x: 1352, y: 360 }\"",
         "fcPreGenCols, fcPreGenRows, fcPreGenRowClass,",
     ]
     stale = [
@@ -1712,7 +1750,7 @@ def check_atb_year_detail():
         "const raw = {}, step = {}, alloc = {}, final = {}, yearCells = {};",
         "const diff = Math.max(0, plan - net);",
         "for(let d=0; d<diff && nonzero.length; d++) alloc[nonzero[d % nonzero.length]] += 1;",
-        "toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,",
+        "toIdx:toIdx, calcOrig: fcPlanOrig(src, toIdx), calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,",
         "}, yearCells, polTrend(src, toIdx, fcBuyoutYears)));",
         # 列表年份列：第 X 年预测值（不是自然年份、也不是分摊后的计划值）
         "...Array.from({length:10},(_,k)=> ({ title:'第'+(k+1)+'年预测值', key:'y'+(k+1), dataIndex:'y'+(k+1), width:136, sorter:(a,b)=>a['y'+(k+1)]-b['y'+(k+1)] })),",
@@ -1722,7 +1760,8 @@ def check_atb_year_detail():
         "const atbDetailOpen = ref(false);",
         "const atbDetailCols = computed(()=>{",
         "const atbDetailRows = computed(()=>{",
-        "line('原始预测值', r.calcRaw)",
+        "line('原始预测值', r.calcOrig || r.calcRaw)",
+        "line('调整后预测值', r.calcRaw)",
         "line('扣减库存后', r.calcStep)",
         "line('取整差额分摊', r.calcAlloc)",
         "line('All Time Buy 各年计划值', r.calcFinal)",
@@ -3129,6 +3168,9 @@ def main():
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] 长周期-统一生成计划入口 {r['msg']}")
         r = check_bb_buyout_select()
+        all_ok = all_ok and r["ok"]
+        print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
+        r = check_fclong_order_int_orig()
         all_ok = all_ok and r["ok"]
         print(f"[{'✓' if r['ok'] else '✗'}] {r['key']} {r['msg']}")
         r = check_preplan_dual_hint()
