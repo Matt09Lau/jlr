@@ -4393,8 +4393,10 @@ mark {
             <div class="toolbar-row">
               <span class="svc-page-title">国产供应件报表</span>
               <span class="rpt-mini" style="margin-left:8px">数据截止 {{ dsrDataDate }}（每日 06:00 刷新）</span>
-              <div style="margin-left:auto">
-                <a-button type="primary" @click="dsrExport">⬇ 导出</a-button>
+              <span class="rpt-mini" style="margin-left:8px">主数据范围：配件主数据（采购组织=CJLR，非取消的配件；被取消：最新配件号 00000 开头）</span>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+                <span class="rpt-mini">导出为 2 个 sheet 页签：明细 / 按供应商汇总</span>
+                <a-button type="primary" title="导出 Excel：Sheet1「国产供应件明细」（36 列，对应 3.2 序号 1–36）+ Sheet2「按供应商汇总表」（12 列）" @click="dsrExport">⬇ 导出</a-button>
               </div>
             </div>
 
@@ -4416,22 +4418,37 @@ mark {
               </div>
             </section>
 
-            <section class="card">
-              <div style="display:flex;align-items:center;margin-bottom:10px">
-                <span style="font-weight:600">国产供应件明细</span>
-                <span class="rpt-mini" style="margin-left:8px">37 个字段 · 关键缺货行数 = MAX(3G / R / Region / CRC Meeting / CRC 400) · 示例 10 行 / 全量 1,286 行</span>
-                <span class="rpt-mini" style="margin-left:auto">排序：关键缺货行数 ↓ → 最大 BO Age ↓ → 延期 open po ↓ → 可用库存 ↑</span>
-              </div>
-              <a-table size="small" bordered :columns="dsrColumns" :data-source="dsrRows" :pagination="false"
-                :scroll="{x:4240}" row-key="code" :row-class-name="dsrRowClass" :locale="{emptyText:'暂无供应件数据'}">
-                <template #bodyCell="{column,record}">
-                  <template v-if="column.key==='key'">
-                    <b v-if="record.keyLines>0" style="color:#cf1322">{{ record.keyLines }}</b>
-                    <span v-else style="color:rgba(0,0,0,.35)">0</span>
-                  </template>
-                </template>
-              </a-table>
-            </section>
+            <a-tabs v-model:activeKey="dsrTab" size="small" type="card" style="margin-bottom:12px;">
+              <a-tab-pane key="detail" tab="明细表">
+                <section class="card">
+                  <div style="display:flex;align-items:center;margin-bottom:10px">
+                    <span style="font-weight:600">国产供应件明细</span>
+                    <span class="rpt-mini" style="margin-left:8px">36 个字段（对应 3.2 序号 1–36）· 关键缺货行数 = MAX(3G / R / Region / CRC Meeting / CRC 400) · 示例 10 行 / 全量 1,286 行</span>
+                    <span class="rpt-mini" style="margin-left:auto">排序：关键缺货行数 ↓ → 最大 BO Age ↓ → 延期 open po ↓ → 可用库存 ↑</span>
+                  </div>
+                  <a-table size="small" bordered :columns="dsrColumns" :data-source="dsrRows" :pagination="false"
+                    :scroll="{x:4330}" row-key="code" :row-class-name="dsrRowClass" :locale="{emptyText:'暂无供应件数据'}">
+                    <template #bodyCell="{column,record}">
+                      <template v-if="column.key==='key'">
+                        <b v-if="record.keyLines>0" style="color:#cf1322">{{ record.keyLines }}</b>
+                        <span v-else style="color:rgba(0,0,0,.35)">0</span>
+                      </template>
+                    </template>
+                  </a-table>
+                </section>
+              </a-tab-pane>
+              <a-tab-pane key="summary" tab="汇总表">
+                <section class="card">
+                  <div style="display:flex;align-items:center;margin-bottom:10px">
+                    <span style="font-weight:600">国产供应件汇总表（按供应商）</span>
+                    <span class="rpt-mini" style="margin-left:8px">按供应商代码 + 名称汇总 · 常规件 / 定制件分列统计 · 12 列 · 示例 {{ dsrSummaryRows.length }} 个供应商</span>
+                    <span class="rpt-mini" style="margin-left:auto">口径：常规件 BO = 预期库存.bo_qty（3.2 序号 18）；定制件 BO = Back Order Open MTO.Order qty；合计 = 常规件 + 定制件</span>
+                  </div>
+                  <a-table size="small" bordered :columns="dsrSummaryColumns" :data-source="dsrSummaryRows" :pagination="false"
+                    :scroll="{x:1760}" row-key="supCode" :locale="{emptyText:'暂无汇总数据'}"/>
+                </section>
+              </a-tab-pane>
+            </a-tabs>
           </template>
 
           <!-- ============ 报表 · 月度预测准确率 ============ -->
@@ -5866,7 +5883,8 @@ mark {
             <a-col :span="12"><a-form-item label="是否效期件"><a-select v-model:value="genEditRow.is_expiry_part" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="停产时间"><a-input v-model:value="genEditRow.eop_time" :maxlength="10" placeholder="如 2027" allow-clear/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="MPQ"><a-input-number v-model:value="genEditRow.mpq" :min="1" :precision="0" placeholder="最小包装量" style="width:100%"/></a-form-item></a-col>
-            <a-col :span="12"><a-form-item label="无法行驶"><a-select v-model:value="genEditRow.cannot_drive" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="无法行驶取值方式"><a-select v-model:value="genEditRow.cannot_drive_source" :options="[{value:'系统更新',label:'系统更新'},{value:'手工配置',label:'手工配置'}]" placeholder="默认系统更新" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="无法行驶标签"><a-select v-model:value="genEditRow.cannot_drive" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择（系统更新亦可手工修正）" style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="3C免办"><a-select v-model:value="genEditRow.free_3c" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="3C免办" allow-clear style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="国产件备注"><a-input v-model:value="genEditRow.domestic_remark" :maxlength="200" placeholder="国产件备注" allow-clear/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="备注2"><a-input v-model:value="genEditRow.remark_2" :maxlength="200" placeholder="备注2" allow-clear/></a-form-item></a-col>
@@ -5935,7 +5953,7 @@ mark {
         :description="'模板字段：配件号、人工调整可采购件。配件号须已存在于替代链；人工调整可采购件须存在于配件主数据，留空表示清除人工覆盖。不存在于配件主数据的行按失败返回，不写入。'"/>
       <a-alert v-if="activeMenu==='mat-ext'" style="margin-bottom:12px;" type="info" show-icon
         message="导入范围：配件扩展属性（按配件号唯一）"
-        :description="'模板字段：配件号 + 配件主数据字段 + 采购类别 + 一次性买断批次 + 有效ATB + 基础信息扩展字段（计划员、交付计划员、是否新件、停产车型年款、是否断供件、是否断点件、是否危险品、是否效期件、停产时间、MPQ、无法行驶、3C免办、国产件备注、备注2~6、进口国产切换、采购组织、是否一次性买断、是否一次性买断为是的时间）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
+        :description="'模板字段：配件号 + 配件主数据字段 + 采购类别 + 一次性买断批次 + 有效ATB + 基础信息扩展字段（计划员、交付计划员、是否新件、停产车型年款、是否断供件、是否断点件、是否危险品、是否效期件、停产时间、MPQ、无法行驶、无法行驶取值方式、3C免办、国产件备注、备注2~6、进口国产切换、采购组织、是否一次性买断、是否一次性买断为是的时间）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
       <a-alert v-if="activeMenu==='rpt-ext'" style="margin-bottom:12px;" type="info" show-icon
         message="导入范围：报表扩展信息（按配件号唯一）"
         :description="'模板字段：配件号 + 9 个人工维护字段（Runout Qualification、Action、Follow-ups、是否ETA、2 订单管控、Root cause、3 转进口、4 替代方案、5 调价）+ 10 个备用字段（一次性买断批次 / 有效ATB 在配件扩展属性维护）。配件号须存在于配件主数据；已存在则按模板列覆盖（空单元格不更新），不存在按失败返回。单次最多 1000 行。'"/>
@@ -6052,7 +6070,7 @@ dayjs.extend(dayjs_plugin_quarterOfYear);
 <script src="stocking-rules.js?v=20261026-create"></script>
 <script src="global-parameters.js?v=20261026-derived-service"></script>
 <script src="inventory-results.js?v=20261119-plan-v6"></script>
-<script src="inventory-strategy.js?v=20261119-purchase-simplify"></script>
+<script src="inventory-strategy.js?v=20261218-rr-required-all"></script>
 <script src="fallback-rule.js?v=20261125-dateparam"></script>
 <script>
 /* ================= 模拟数据（确定性随机，每次打开一致） ================= */
@@ -6585,6 +6603,24 @@ function partHasValidContract(code){
   });
 }
 
+/* ================= 无法行驶标签初始值（配件扩展属性） =================
+   base 值（工程号）：每 3 个连续配件共享一个，确保存在“同 base”配件组以演示系统更新规则①。
+   无法行驶取值方式默认“系统更新”；预设两个人工种子（手工配置 + 无法行驶=是）触发规则①同 base 传播与规则②激活替代链传播。 */
+(function initCannotDrive(){
+  const baseByCode={};
+  for(let i=0;i<matData.length;i+=3){
+    let h=2166136261; const s=matData[i].material_code;
+    for(let k=0;k<s.length;k++){ h^=s.charCodeAt(k); h=(h*16777619)>>>0; }
+    const base='EN'+String(10000+(h%89999));
+    for(let j=i;j<Math.min(i+3,matData.length);j++) baseByCode[matData[j].material_code]=base;
+  }
+  matData.forEach(m=>{ m.base=baseByCode[m.material_code]; m.cannot_drive='否'; m.cannot_drive_source='系统更新'; });
+  const seeds=[];
+  if(matData[0]) seeds.push(matData[0].material_code);
+  for(const r of replaceData){ const seg=(r.material_chain_segments||[]).find(s=>s.condition_type==='ZSSA'); if(seg){ seeds.push(seg.to); break; } }
+  seeds.filter(Boolean).forEach(code=>{ const m=matData.find(x=>x.material_code===code); if(m){ m.cannot_drive='是'; m.cannot_drive_source='手工配置'; } });
+})();
+
 /* ================= 通用页面定义（pageDefs，数据驱动） ================= */
 const matMasterDef = {
   isExtension:false, editable:true, detailTitle:'配件', idField:'material_code', scrollX:4000,
@@ -6637,7 +6673,9 @@ const matExtExtraColumns = [
   {title:'是否危险品', key:'is_dangerous_goods', dataIndex:'is_dangerous_goods', width:110, render:'tag', colorMap:{'是':'volcano','否':'default'}, editable:true},
   {title:'是否效期件', key:'is_expiry_part', dataIndex:'is_expiry_part', width:110, render:'tag', colorMap:{'是':'purple','否':'default'}, editable:true},
   {title:'停产时间', key:'eop_time', dataIndex:'eop_time', width:100, editable:true},
+  {title:'base值', key:'base', dataIndex:'base', width:110, editable:false},
   {title:'无法行驶', key:'cannot_drive', dataIndex:'cannot_drive', width:100, render:'tag', colorMap:{'是':'red','否':'default'}, editable:true},
+  {title:'无法行驶取值方式', key:'cannot_drive_source', dataIndex:'cannot_drive_source', width:150, render:'tag', colorMap:{'系统更新':'blue','手工配置':'orange'}, editable:true},
   {title:'3C免办', key:'free_3c', dataIndex:'free_3c', width:100, render:'tag', colorMap:{'是':'blue','否':'default'}, editable:true},
   {title:'国产件备注', key:'domestic_remark', dataIndex:'domestic_remark', width:170, ellipsis:true, editable:true},
   {title:'备注2', key:'remark_2', dataIndex:'remark_2', width:140, ellipsis:true, editable:true},
@@ -10948,7 +10986,7 @@ const app = createApp({
         old_material_code:'', manufacturer_part_no:'', manufacturer:'', product_hierarchy:'', common_part:'',
         volume:null, gross_weight:null, sales_org:'', sales_price:null, price_class:'',
         planner:'', delivery_planner:'', is_new_part:undefined, eop_model_year:'', is_cut_off_part:undefined, is_break_point_part:undefined,
-        is_dangerous_goods:undefined, is_expiry_part:undefined, eop_time:'', cannot_drive:undefined, free_3c:undefined,
+        is_dangerous_goods:undefined, is_expiry_part:undefined, eop_time:'', base:'', cannot_drive_source:'系统更新', cannot_drive:undefined, free_3c:undefined,
         domestic_remark:'', remark_2:'', remark_3:'', remark_4:'', remark_5:'', remark_6:'',
         import_local_switch:undefined, purchase_org:'', purchase_category:'', is_all_time_buy:undefined, all_time_buy_date:undefined,
         atb_batch:'', valid_atb:undefined, sync_data_time:'' };
@@ -12662,24 +12700,28 @@ const app = createApp({
     const svcPieCenter = '1,286';
 
     /* ================= 报表 · 国产供应件报表（演示数据，仅 UI 展示） ================= */
+    /* 主数据范围：配件主数据中采购组织=CJLR 且非被取消的配件（被取消：最新配件号为 00000 开头），与飞书 3.2 序号 3 一致 */
     const dsrDataDate = '2026-12-04 06:00';
+    const dsrTab = ref('detail');
     const dsrRows = [
-      { date:'2026-12-04', org:'CJLR', code:'28105123504', name:'前制动片总成', latest:'LR000001', wh:'CJDC', abc:'A', supCode:'BOSCH-SZ', supName:'博世汽车部件（苏州）', status:'1-提交', lt:'45', avg3m:'620', target:'900', avail:'180', bo:'420', maxAge:'96', keyLines:12, g3:'12', r:'8', region:'5', crcMeet:'3', crc400:'0', totalLines:'32', totalQty:'4,860', openPo:'3,120', asnPo:'2,680', delayPo:'1,140', d30:'420', d60:'380', d90:'210', d90p:'130', note1:'MPL', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', latest:'LR000002', wh:'CJV1', abc:'B', supCode:'MANN-SH', supName:'曼胡默尔（上海）', status:'3-切换', lt:'38', avg3m:'310', target:'480', avail:'95', bo:'260', maxAge:'71', keyLines:6, g3:'6', r:'4', region:'3', crcMeet:'2', crc400:'1', totalLines:'17', totalQty:'2,140', openPo:'1,680', asnPo:'1,450', delayPo:'620', d30:'260', d60:'210', d90:'100', d90p:'50', note1:'MPL', note2:'产能不足', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', latest:'LR062542', wh:'CJDC', abc:'A', supCode:'BREMBO-NJ', supName:'布雷博（南京）', status:'2-审批', lt:'42', avg3m:'420', target:'600', avail:'260', bo:'140', maxAge:'55', keyLines:4, g3:'4', r:'3', region:'2', crcMeet:'1', crc400:'0', totalLines:'14', totalQty:'2,980', openPo:'2,210', asnPo:'1,860', delayPo:'540', d30:'300', d60:'150', d90:'90', d90p:'0', note1:'MPL', note2:'需求波动', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', latest:'LR071495', wh:'CN00', abc:'B', supCode:'ZF-SH', supName:'采埃孚（上海）', status:'1-提交', lt:'60', avg3m:'180', target:'320', avail:'60', bo:'210', maxAge:'88', keyLines:3, g3:'3', r:'2', region:'1', crcMeet:'1', crc400:'0', totalLines:'13', totalQty:'1,420', openPo:'1,150', asnPo:'880', delayPo:'390', d30:'180', d60:'120', d90:'50', d90p:'40', note1:'JH', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR019883', name:'火花塞（单支）', latest:'LR019884', wh:'CN01', abc:'C', supCode:'NGK-SH', supName:'NGK（上海）', status:'2-审批', lt:'52', avg3m:'120', target:'200', avail:'40', bo:'120', maxAge:'64', keyLines:2, g3:'2', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'8', totalQty:'760', openPo:'640', asnPo:'420', delayPo:'260', d30:'90', d60:'80', d90:'50', d90p:'40', note1:'JH', note2:'产能不足', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', latest:'LR011124', wh:'CJDC', abc:'A', supCode:'MAHLE-SH', supName:'马勒（上海）', status:'3-切换', lt:'35', avg3m:'760', target:'1,100', avail:'420', bo:'90', maxAge:'33', keyLines:2, g3:'2', r:'1', region:'1', crcMeet:'0', crc400:'0', totalLines:'11', totalQty:'5,640', openPo:'3,960', asnPo:'3,420', delayPo:'410', d30:'250', d60:'160', d90:'0', d90p:'0', note1:'MPL', note2:'质量召回', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR014376', name:'发电机传动带', latest:'LR014377', wh:'CN02', abc:'C', supCode:'GATES-SZ', supName:'盖茨（苏州）', status:'1-提交', lt:'40', avg3m:'90', target:'160', avail:'88', bo:'30', maxAge:'22', keyLines:1, g3:'1', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'6', totalQty:'860', openPo:'700', asnPo:'660', delayPo:'90', d30:'60', d60:'30', d90:'0', d90p:'0', note1:'JH', note2:'', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'2328123472', name:'火花塞（单支）', latest:'2328123473', wh:'CJV2', abc:'C', supCode:'DENSO-TJ', supName:'电装（天津）', status:'1-提交', lt:'50', avg3m:'140', target:'220', avail:'130', bo:'25', maxAge:'18', keyLines:1, g3:'1', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'9', totalQty:'980', openPo:'760', asnPo:'700', delayPo:'210', d30:'120', d60:'90', d90:'0', d90p:'0', note1:'MPL', note2:'需求波动', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR095742', name:'燃油泵总成', latest:'LR095743', wh:'CJV0', abc:'B', supCode:'PIERBURG-NB', supName:'皮尔博格（宁波）', status:'2-审批', lt:'55', avg3m:'75', target:'140', avail:'20', bo:'95', maxAge:'47', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'5', totalQty:'620', openPo:'480', asnPo:'450', delayPo:'80', d30:'50', d60:'30', d90:'0', d90p:'0', note1:'MPL', note2:'物流问题', note3:'', note4:'', note5:'', note6:'' },
-      { date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', latest:'LR098764', wh:'CJV3', abc:'B', supCode:'VALEO-WL', supName:'法雷奥（温岭）', status:'3-切换', lt:'30', avg3m:'240', target:'360', avail:'300', bo:'12', maxAge:'12', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'7', totalQty:'1,860', openPo:'1,240', asnPo:'1,180', delayPo:'120', d30:'80', d60:'40', d90:'0', d90p:'0', note1:'MPL', note2:'', note3:'', note4:'', note5:'', note6:'' },
+      { date:'2026-12-04', org:'CJLR', code:'28105123504', name:'前制动片总成', partType:'定制件', isLatest:'是', latest:'28105123504', wh:'CJDC', abc:'A', supCode:'BOSCH-SZ', supName:'博世汽车部件（苏州）', status:'1-提交', lt:'45', avg3m:'620', target:'900', avail:'180', level:'低于再订购点', bo:'420', maxAge:'96', keyLines:12, g3:'—', r:'—', region:'12', crcMeet:'8', crc400:'3', totalLines:'23', openPo:'3,120', asnPo:'2,680', delayPo:'1,140', d30:'420', d60:'380', d90:'210', d90p:'130', owner:'MPL', issue:'物流问题', follow:'已安排加急空运，预计 12/26 到货' },
+      { date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', partType:'常规件', isLatest:'是', latest:'02C2P25272', wh:'CJV1', abc:'B', supCode:'MANN-SH', supName:'曼胡默尔（上海）', status:'3-切换', lt:'38', avg3m:'310', target:'480', avail:'95', level:'低于再订购点', bo:'260', maxAge:'71', keyLines:6, g3:'6', r:'4', region:'3', crcMeet:'2', crc400:'1', totalLines:'17', openPo:'1,680', asnPo:'1,450', delayPo:'620', d30:'260', d60:'210', d90:'100', d90p:'50', owner:'MPL', issue:'产能不足', follow:'供应商扩产中，12/28 恢复供货' },
+      { date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', partType:'常规件', isLatest:'否', latest:'LR062542', wh:'CJDC', abc:'A', supCode:'BREMBO-NJ', supName:'布雷博（南京）', status:'2-审批', lt:'', avg3m:'420', target:'', avail:'260', level:'—', bo:'140', maxAge:'55', keyLines:4, g3:'4', r:'3', region:'2', crcMeet:'1', crc400:'0', totalLines:'14', openPo:'2,210', asnPo:'1,860', delayPo:'540', d30:'300', d60:'150', d90:'90', d90p:'0', owner:'MPL', issue:'需求波动', follow:'与计划部门复核需求，下周调整预测' },
+      { date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', partType:'常规件', isLatest:'是', latest:'LR071494', wh:'CN00', abc:'B', supCode:'ZF-SH', supName:'采埃孚（上海）', status:'1-提交', lt:'60', avg3m:'180', target:'320', avail:'60', level:'低于再订购点', bo:'210', maxAge:'88', keyLines:3, g3:'3', r:'2', region:'1', crcMeet:'1', crc400:'0', totalLines:'13', openPo:'1,150', asnPo:'880', delayPo:'390', d30:'180', d60:'120', d90:'50', d90p:'40', owner:'JH', issue:'物流问题', follow:'已切换备用物流商，在途 12/25 到仓' },
+      { date:'2026-12-04', org:'CJLR', code:'LR019883', name:'火花塞（单支）', partType:'常规件', isLatest:'是', latest:'LR019883', wh:'CN01', abc:'C', supCode:'NGK-SH', supName:'NGK（上海）', status:'2-审批', lt:'52', avg3m:'120', target:'200', avail:'40', level:'低于再订购点', bo:'120', maxAge:'64', keyLines:2, g3:'2', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'8', openPo:'640', asnPo:'420', delayPo:'260', d30:'90', d60:'80', d90:'50', d90p:'40', owner:'JH', issue:'产能不足', follow:'供应商增加班次，预计 2027/01 缓解' },
+      { date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', partType:'定制件', isLatest:'是', latest:'LR011123', wh:'CJDC', abc:'A', supCode:'MAHLE-SH', supName:'马勒（上海）', status:'3-切换', lt:'35', avg3m:'760', target:'1,100', avail:'1,320', level:'可用＞目标库存', bo:'90', maxAge:'33', keyLines:2, g3:'—', r:'—', region:'2', crcMeet:'1', crc400:'0', totalLines:'3', openPo:'3,960', asnPo:'3,420', delayPo:'410', d30:'250', d60:'160', d90:'0', d90p:'0', owner:'MPL', issue:'质量召回', follow:'质量问题整改中，定制件排产待确认' },
+      { date:'2026-12-04', org:'CJLR', code:'LR014376', name:'发电机传动带', partType:'常规件', isLatest:'否', latest:'LR014377', wh:'CN02', abc:'C', supCode:'GATES-SZ', supName:'盖茨（苏州）', status:'1-提交', lt:'', avg3m:'90', target:'', avail:'88', level:'—', bo:'30', maxAge:'22', keyLines:1, g3:'1', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'6', openPo:'700', asnPo:'660', delayPo:'90', d30:'60', d60:'30', d90:'0', d90p:'0', owner:'JH', issue:'', follow:'' },
+      { date:'2026-12-04', org:'CJLR', code:'2328123472', name:'火花塞（单支）', partType:'定制件', isLatest:'否', latest:'2328123473', wh:'CJV2', abc:'C', supCode:'DENSO-TJ', supName:'电装（天津）', status:'1-提交', lt:'', avg3m:'140', target:'', avail:'130', level:'—', bo:'25', maxAge:'18', keyLines:1, g3:'—', r:'—', region:'1', crcMeet:'0', crc400:'0', totalLines:'1', openPo:'760', asnPo:'700', delayPo:'210', d30:'120', d60:'90', d90:'0', d90p:'0', owner:'MPL', issue:'需求波动', follow:'定制件已排产，预计 12/30 交付' },
+      { date:'2026-12-04', org:'CJLR', code:'LR095742', name:'燃油泵总成', partType:'常规件', isLatest:'是', latest:'LR095742', wh:'CJV0', abc:'B', supCode:'PIERBURG-NB', supName:'皮尔博格（宁波）', status:'2-审批', lt:'55', avg3m:'75', target:'140', avail:'20', level:'低于再订购点', bo:'95', maxAge:'47', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'5', openPo:'480', asnPo:'450', delayPo:'80', d30:'50', d60:'30', d90:'0', d90p:'0', owner:'MPL', issue:'物流问题', follow:'已督促发货，等待承运商确认' },
+      { date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', partType:'常规件', isLatest:'是', latest:'LR098763', wh:'CJV3', abc:'B', supCode:'VALEO-WL', supName:'法雷奥（温岭）', status:'3-切换', lt:'30', avg3m:'240', target:'360', avail:'300', level:'目标～再订购点', bo:'12', maxAge:'12', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'7', openPo:'1,240', asnPo:'1,180', delayPo:'120', d30:'80', d60:'40', d90:'0', d90p:'0', owner:'MPL', issue:'', follow:'' },
     ];
     const dsrColumns = [
       { title:'数据日期', dataIndex:'date', width:105 },
       { title:'销售组织', dataIndex:'org', width:95 },
       { title:'配件号', dataIndex:'code', key:'code', width:130 },
       { title:'配件名称', dataIndex:'name', width:150 },
+      { title:'配件类型', dataIndex:'partType', width:90 },
+      { title:'是否最新配件', dataIndex:'isLatest', width:105 },
       { title:'最新替代件号', dataIndex:'latest', width:125 },
       { title:'收货仓库', dataIndex:'wh', width:100 },
       { title:'ABC分类', dataIndex:'abc', width:90 },
@@ -12690,6 +12732,7 @@ const app = createApp({
       { title:'近3个月销量均值', dataIndex:'avg3m', width:135, align:'right' },
       { title:'目标库存', dataIndex:'target', width:100, align:'right' },
       { title:'可用库存', dataIndex:'avail', width:100, align:'right' },
+      { title:'库存水平', dataIndex:'level', width:130 },
       { title:'BO', dataIndex:'bo', width:85, align:'right' },
       { title:'最大BO Age', dataIndex:'maxAge', width:110, align:'right' },
       { title:'关键缺货行数', dataIndex:'keyLines', key:'key', width:115, align:'right' },
@@ -12699,7 +12742,6 @@ const app = createApp({
       { title:'CRC Meeting Lines', dataIndex:'crcMeet', width:135, align:'right' },
       { title:'CRC 400 Lines', dataIndex:'crc400', width:120, align:'right' },
       { title:'Total Lines', dataIndex:'totalLines', width:105, align:'right' },
-      { title:'Total Quantity', dataIndex:'totalQty', width:120, align:'right' },
       { title:'open po', dataIndex:'openPo', width:100, align:'right' },
       { title:'有ASN的open po', dataIndex:'asnPo', width:145, align:'right' },
       { title:'延期open po', dataIndex:'delayPo', width:115, align:'right' },
@@ -12707,18 +12749,42 @@ const app = createApp({
       { title:'延期31-60天open po', dataIndex:'d60', width:155, align:'right' },
       { title:'延期61-90天open po', dataIndex:'d90', width:155, align:'right' },
       { title:'延期大于90天open po', dataIndex:'d90p', width:160, align:'right' },
-      { title:'备注1', dataIndex:'note1', width:90 },
-      { title:'备注2', dataIndex:'note2', width:100 },
-      { title:'备注3', dataIndex:'note3', width:90 },
-      { title:'备注4', dataIndex:'note4', width:90 },
-      { title:'备注5', dataIndex:'note5', width:90 },
-      { title:'备注6', dataIndex:'note6', width:90 },
+      { title:'Owner', dataIndex:'owner', width:80 },
+      { title:'问题类型', dataIndex:'issue', width:100 },
+      { title:'最新跟进措施', dataIndex:'follow', width:260 },
+    ];
+    /* 国产供应件汇总表（按供应商维度）：常规件 / 定制件分列，合计 = 常规件 + 定制件；最新跟进措施按供应商取配件主数据.最新跟进措施（备注4）；导出时作为 Excel 第二个 sheet 页签 */
+    const dsrSummaryRows = [
+      { supCode:'BOSCH-SZ',   supName:'博世汽车部件（苏州）', owner:'MPL', issue:'物流问题', follow:'已安排加急空运，预计 12/26 到货', regBo:'560', totalBo:'700', regMaxAge:'96', regRegion:'5', regCrc400:'2', mtoBo:'140', mtoMaxAge:'48' },
+      { supCode:'MANN-SH',    supName:'曼胡默尔（上海）',     owner:'MPL', issue:'产能不足', follow:'供应商扩产中，12/28 恢复供货', regBo:'260', totalBo:'260', regMaxAge:'71', regRegion:'3', regCrc400:'1', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'ZF-SH',      supName:'采埃孚（上海）',       owner:'JH',  issue:'物流问题', follow:'已切换备用物流商，在途 12/25 到仓', regBo:'210', totalBo:'210', regMaxAge:'88', regRegion:'1', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'BREMBO-NJ',  supName:'布雷博（南京）',       owner:'MPL', issue:'需求波动', follow:'与计划部门复核需求，下周调整预测', regBo:'140', totalBo:'140', regMaxAge:'55', regRegion:'2', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'NGK-SH',     supName:'NGK（上海）',          owner:'JH',  issue:'产能不足', follow:'供应商增加班次，预计 2027/01 缓解', regBo:'120', totalBo:'120', regMaxAge:'64', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'PIERBURG-NB',supName:'皮尔博格（宁波）',     owner:'MPL', issue:'物流问题', follow:'已督促发货，等待承运商确认', regBo:'95',  totalBo:'95',  regMaxAge:'47', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'MAHLE-SH',   supName:'马勒（上海）',         owner:'MPL', issue:'质量召回', follow:'质量问题整改中，定制件排产待确认', regBo:'90',  totalBo:'210', regMaxAge:'33', regRegion:'1', regCrc400:'0', mtoBo:'120', mtoMaxAge:'29' },
+      { supCode:'GATES-SZ',   supName:'盖茨（苏州）',         owner:'JH',  issue:'',        follow:'', regBo:'30',  totalBo:'30',  regMaxAge:'22', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+      { supCode:'DENSO-TJ',   supName:'电装（天津）',         owner:'MPL', issue:'需求波动', follow:'定制件已排产，预计 12/30 交付', regBo:'25',  totalBo:'95',  regMaxAge:'18', regRegion:'0', regCrc400:'0', mtoBo:'70',  mtoMaxAge:'42' },
+      { supCode:'VALEO-WL',   supName:'法雷奥（温岭）',       owner:'MPL', issue:'',        follow:'', regBo:'12',  totalBo:'12',  regMaxAge:'12', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
+    ];
+    const dsrSummaryColumns = [
+      { title:'供应商代码', dataIndex:'supCode', width:125 },
+      { title:'供应商名称', dataIndex:'supName', width:180 },
+      { title:'Owner', dataIndex:'owner', width:80 },
+      { title:'问题类型', dataIndex:'issue', width:100 },
+      { title:'最新跟进措施', dataIndex:'follow', width:260 },
+      { title:'常规件BO数量', dataIndex:'regBo', width:120, align:'right' },
+      { title:'汇总范围内BO数量合计', dataIndex:'totalBo', width:160, align:'right' },
+      { title:'常规件最大BO Age', dataIndex:'regMaxAge', width:140, align:'right' },
+      { title:'常规件Region Lines', dataIndex:'regRegion', width:150, align:'right' },
+      { title:'常规件CRC 400 Lines', dataIndex:'regCrc400', width:150, align:'right' },
+      { title:'定制件BO数量', dataIndex:'mtoBo', width:120, align:'right' },
+      { title:'定制件最大BO Age', dataIndex:'mtoMaxAge', width:140, align:'right' },
     ];
     const dsrOrgOptions = [{ value:'CJLR', label:'CJLR' }, { value:'JLR', label:'JLR' }, { value:'GLR', label:'GLR' }];
     const dsrDateOptions = [{ value:'2026-12-04', label:'2026-12-04（最新）' }, { value:'2026-12-03', label:'2026-12-03' }, { value:'2026-12-02', label:'2026-12-02' }];
     const dsrStatusOptions = [{ value:'1', label:'1-提交' }, { value:'2', label:'2-审批' }, { value:'3', label:'3-切换' }];
     const dsrYesNoOptions = [{ value:'是', label:'是' }, { value:'否', label:'否' }];
-    function dsrExport(){ msg('已导出 1,286 行国产供应件明细（设计稿示意）', 'success'); }
+    function dsrExport(){ msg('已导出 Excel：2 个 sheet 页签 —— Sheet1「国产供应件明细」（36 列，对应 3.2 序号 1–36，1,286 行）+ Sheet2「按供应商汇总表」（12 列，'+dsrSummaryRows.length+' 个供应商，设计稿示意）', 'success'); }
     function dsrReset(){ msg('筛选条件已重置', 'success'); }
     function dsrRowClass(r){ return r.keyLines > 0 ? 'rpt-row-critical' : ''; }
 
@@ -15069,7 +15135,7 @@ const app = createApp({
       atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
-      dsrDataDate, dsrRows, dsrColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
+      dsrDataDate, dsrTab, dsrRows, dsrColumns, dsrSummaryRows, dsrSummaryColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
       dsrExport, dsrReset, dsrRowClass,
       saDataDate, saRows, saColumns, saDateOptions, saOrgOptions, saWhOptions, saWarnOptions, saTagOptions,
       saFilters, saViewRows, saStat, saQuery, saReset, saExport, saRowClass,
