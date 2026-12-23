@@ -41,6 +41,16 @@ console.log('ROW0 fields', JSON.stringify({
   tagNote: row0[headers.indexOf('标签说明')],
   w12: row0[headers.indexOf('未来第12周预测')]
 }));
+const allRows = await Promise.all((await rows.all()).map(async tr => {
+  const tds = (await tr.locator('td').allInnerTexts()).map(s => s.trim());
+  return { code: tds[headers.indexOf('配件号')], expM: tds[headers.indexOf('预期库存月数')],
+    expD: tds[headers.indexOf('预期库存天数')], availM: tds[headers.indexOf('可用月数')],
+    availD: tds[headers.indexOf('可用天数')], tag: tds[headers.indexOf('库存标签')],
+    tagNote: tds[headers.indexOf('标签说明')] };
+}));
+const zeroSales = allRows.filter(r => r.expM === '-1');
+console.log('MINUS1_ROWS', zeroSales.length, JSON.stringify(zeroSales));
+console.log('TAGNOTE_VALUES', JSON.stringify([...new Set(allRows.map(r => r.tagNote))]));
 await p.screenshot({ path: OUT + 'stock_alert_review_20261222.png', fullPage: true });
 
 // 筛选项测试（是否过剩 = 是）
