@@ -93,10 +93,7 @@ for row in rows:
         for mat, prefix in mats:
             cells = [veh, eng, mat, desc, desc_cn, cls, parent, vin]
             for my in MY_COLS:
-                if my == "22MY":
-                    cells.append("")
-                else:
-                    cells.append("Y" if my in my_set else "")
+                cells.append("Y" if my in my_set else "")
             cells += [plant, base_val]
             out_lines.append("\t".join(cells))
             stats["by_vehicle"][veh] = stats["by_vehicle"].get(veh, 0) + 1
