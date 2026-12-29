@@ -6494,7 +6494,11 @@ function makeChainSegments(...codes){
     const cond = rnd()<0.75 ? 'ZSSA' : 'ZSSS';
     const from = codes[i] || codes[0];
     const to = codes[i+1] || codes[0];
-    segs.push({ from, to, condition_type: cond, condition_label: cond==='ZSSA'?'已激活':'未激活' });
+    /* Supersession.Valid From（替换关系.生效日期）：演示数据覆盖超过一年与未超过一年 */
+    const validFrom = rnd()<0.6
+      ? (rint(2021,2025) + '-' + pad2(rint(1,12)) + '-' + pad2(rint(1,28)))
+      : ('2026-' + pad2(rint(1,10)) + '-' + pad2(rint(1,28)));
+    segs.push({ from, to, condition_type: cond, condition_label: cond==='ZSSA'?'已激活':'未激活', valid_from: validFrom });
   }
   return segs;
 }
@@ -6520,6 +6524,14 @@ partPool.forEach(p=>{
 function partHasValidContract(code){
   const list = contractByPart[code] || [];
   return list.some(c=> c.date_of_document <= CONTRACT_TODAY && (!c.valid_to || c.valid_to >= CONTRACT_TODAY));
+}
+/* 替代是否超过一年：当前时间（设计稿演示基准日 CONTRACT_TODAY） − 替代时间 > 1 年 → 是，否则 → 否 */
+function isReplaceOverOneYear(validFrom){
+  if(!validFrom) return '否';
+  const [y,m,d] = validFrom.split('-').map(Number);
+  const anniversary = new Date(y, m-1, d); anniversary.setFullYear(y + 1);
+  const [ty,tm,td] = CONTRACT_TODAY.split('-').map(Number);
+  return anniversary < new Date(ty, tm-1, td) ? '是' : '否';
 }
 {
   /* 先按 2~4 个件组装出完整的替代链，再为链上每个零件各生成一行，
@@ -6549,11 +6561,14 @@ function partHasValidContract(code){
       const latest = chain[k];
       /* 最新可采购件：取激活链链尾（即本行最新配件号）判断有效合同；无有效合同则为空，不向上回溯 */
       const purchasable = partHasValidContract(latest) ? latest : '';
+      const validFrom = segments[Math.min(ni, segments.length - 1)].valid_from;
       seq++;
       replaceData.push({
         id: 'R' + seq,
         material_code: node,
         new_material_code: latest,
+        valid_from: validFrom,
+        is_over_one_year: isReplaceOverOneYear(validFrom),
         material_chain_segments: segments,
         latest_purchasable_material_code: purchasable,
         manual_purchasable_material_code: manual,
@@ -6712,10 +6727,12 @@ const partSupplierDef = {
   data: partSupplierData,
 };
 const replaceDef = {
-  isExtension:false, detailTitle:'替代链', idField:'material_code', scrollX:1480, noExport:true,
+  isExtension:false, detailTitle:'替代链', idField:'material_code', scrollX:1760, noExport:true,
   columns:[
     {title:'配件号', key:'material_code', dataIndex:'material_code', width:145, fixed:'left', render:'link', sorter:(a,b)=>a.material_code.localeCompare(b.material_code)},
     {title:'最新配件号', key:'new_material_code', dataIndex:'new_material_code', width:145, sorter:(a,b)=>a.new_material_code.localeCompare(b.new_material_code)},
+    {title:'替代时间', key:'valid_from', dataIndex:'valid_from', width:130, sorter:(a,b)=>String(a.valid_from).localeCompare(String(b.valid_from))},
+    {title:'替代是否超过一年', key:'is_over_one_year', dataIndex:'is_over_one_year', width:150, render:'tag', colorMap:{'是':'orange','否':'default'}, sorter:(a,b)=>String(a.is_over_one_year).localeCompare(String(b.is_over_one_year))},
     {title:'物料替代链', key:'material_chain', dataIndex:'material_chain_segments', width:560, render:'chain'},
     {title:'最新可采购件', key:'latest_purchasable_material_code', dataIndex:'latest_purchasable_material_code', width:150},
     {title:'人工调整可采购件', key:'manual_purchasable_material_code', dataIndex:'manual_purchasable_material_code', width:165},
@@ -6725,6 +6742,7 @@ const replaceDef = {
   filters:[
     {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
     {key:'newcode', label:'最新配件号', type:'input', field:'new_material_code', placeholder:'最新配件号'},
+    {key:'overyear', label:'替代是否超过一年', type:'select', field:'is_over_one_year', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
   ],
   detailExtra:[
     {key:'creator', title:'创建人', dataIndex:'creator_name'},
