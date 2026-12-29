@@ -6525,13 +6525,12 @@ function partHasValidContract(code){
   const list = contractByPart[code] || [];
   return list.some(c=> c.date_of_document <= CONTRACT_TODAY && (!c.valid_to || c.valid_to >= CONTRACT_TODAY));
 }
-/* 替代是否超过一年：当前时间（设计稿演示基准日 CONTRACT_TODAY） − 替代时间 > 1 年 → 是，否则 → 否 */
+/* 替代是否超过一年：当前时间（设计稿演示基准日 CONTRACT_TODAY） − 替代时间 ＞ 365 天 → 是，否则 → 否 */
 function isReplaceOverOneYear(validFrom){
-  if(!validFrom) return '否';
+  if(!validFrom) return '';
   const [y,m,d] = validFrom.split('-').map(Number);
-  const anniversary = new Date(y, m-1, d); anniversary.setFullYear(y + 1);
   const [ty,tm,td] = CONTRACT_TODAY.split('-').map(Number);
-  return anniversary < new Date(ty, tm-1, td) ? '是' : '否';
+  return (new Date(ty, tm-1, td) - new Date(y, m-1, d)) > 365 * 86400000 ? '是' : '否';
 }
 {
   /* 先按 2~4 个件组装出完整的替代链，再为链上每个零件各生成一行，
@@ -6731,11 +6730,11 @@ const replaceDef = {
   columns:[
     {title:'配件号', key:'material_code', dataIndex:'material_code', width:145, fixed:'left', render:'link', sorter:(a,b)=>a.material_code.localeCompare(b.material_code)},
     {title:'最新配件号', key:'new_material_code', dataIndex:'new_material_code', width:145, sorter:(a,b)=>a.new_material_code.localeCompare(b.new_material_code)},
-    {title:'替代时间', key:'valid_from', dataIndex:'valid_from', width:130, sorter:(a,b)=>String(a.valid_from).localeCompare(String(b.valid_from))},
-    {title:'替代是否超过一年', key:'is_over_one_year', dataIndex:'is_over_one_year', width:150, render:'tag', colorMap:{'是':'orange','否':'default'}, sorter:(a,b)=>String(a.is_over_one_year).localeCompare(String(b.is_over_one_year))},
     {title:'物料替代链', key:'material_chain', dataIndex:'material_chain_segments', width:560, render:'chain'},
     {title:'最新可采购件', key:'latest_purchasable_material_code', dataIndex:'latest_purchasable_material_code', width:150},
     {title:'人工调整可采购件', key:'manual_purchasable_material_code', dataIndex:'manual_purchasable_material_code', width:165},
+    {title:'替代时间', key:'valid_from', dataIndex:'valid_from', width:130, sorter:(a,b)=>String(a.valid_from).localeCompare(String(b.valid_from))},
+    {title:'替代是否超过一年', key:'is_over_one_year', dataIndex:'is_over_one_year', width:150, render:'tag', colorMap:{'是':'orange','否':'default'}, sorter:(a,b)=>String(a.is_over_one_year).localeCompare(String(b.is_over_one_year))},
     {title:'更新时间', key:'update_time', dataIndex:'update_time', width:165, sorter:(a,b)=>a.update_time.localeCompare(b.update_time)},
     {title:'操作', key:'action', width:80, fixed:'right'},
   ],
