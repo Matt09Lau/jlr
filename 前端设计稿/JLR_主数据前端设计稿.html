@@ -4700,20 +4700,36 @@ mark {
             </section>
 
             <section class="card">
-              <a-table size="small" bordered :columns="naColumns" :data-source="naViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:5814}">
+              <a-table size="small" bordered :columns="naColumns" :data-source="naViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:6910}">
                 <template #bodyCell="{column,record}">
                   <template v-if="column.key==='naWarn'">
-                    <span :class="record.f44==='高库存预警'?'sa-warn-high':(record.f44==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f44 }}</span>
+                    <span :class="record.f53==='高库存预警'?'sa-warn-high':(record.f53==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f53 }}</span>
                   </template>
                   <template v-else-if="column.key==='naAvailWarn'">
-                    <span :class="record.f45==='高库存预警'?'sa-warn-high':(record.f45==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f45 }}</span>
+                    <span :class="record.f54==='高库存预警'?'sa-warn-high':(record.f54==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f54 }}</span>
                   </template>
                   <template v-else-if="column.key==='naTag'">
-                    <span :class="record.f42==='呆滞'?'sa-tag-dull':(record.f42==='过剩'?'sa-tag-part':'sa-tag-normal')">{{ record.f42 }}</span>
+                    <span :class="record.f51==='呆滞'?'sa-tag-dull':(record.f51==='过剩'?'sa-tag-part':'sa-tag-normal')">{{ record.f51 }}</span>
+                  </template>
+                  <template v-else-if="column.key==='naOp'">
+                    <span class="link-btn" @click="naOpenTrend(record)">查看趋势图</span>
                   </template>
                 </template>
               </a-table>
             </section>
+
+            <a-modal v-model:open="naTrendOpen" title="查看趋势图·全网级库存短缺与过量预警" :width="720" :footer="null" centered destroy-on-close>
+              <template v-if="naTrendRow">
+                <a-descriptions bordered size="small" :column="2" style="margin-bottom:16px;">
+                  <a-descriptions-item label="配件号">{{ naTrendRow.f3 }}</a-descriptions-item>
+                  <a-descriptions-item label="配件名称">{{ naTrendRow.f6 }}</a-descriptions-item>
+                  <a-descriptions-item label="仓库">{{ naTrendRow.f1 }}</a-descriptions-item>
+                  <a-descriptions-item label="过去10年需求合计">{{ naTrendTotal(naTrendRow) }}</a-descriptions-item>
+                </a-descriptions>
+              </template>
+              <div id="naTrendChart" class="rpt-chart" style="height:320px;"></div>
+              <div class="jlrs-modal-footer"><a-button type="primary" @click="naTrendOpen=false">关闭</a-button></div>
+            </a-modal>
           </template>
           <!-- ============ 需求预测 / 参考零件需求预测（参考件预测流程） ============ -->
           <template v-else-if="activeMenu==='fc-new' || (activeMenu==='fc-new-draft' && draftEnabled.value)">
@@ -12768,9 +12784,9 @@ const app = createApp({
     function saQuery(){ msg('查询完成，命中 '+saViewRows.value.length+' 行（设计稿示意）','success'); }
     function saReset(){ saFilters.org=undefined; saFilters.part=''; saFilters.latest=''; saFilters.veh=undefined; saFilters.cat1=undefined; saFilters.cat2=undefined; saFilters.wh=undefined; saFilters.abc=undefined; saFilters.warn=undefined; saFilters.availWarn=undefined; saFilters.tag=undefined; saFilters.isDull=undefined; saFilters.isExcess=undefined; saFilters.activity=undefined; saFilters.excessMin=undefined; saFilters.dullMin=undefined; saFilters.tagNote=undefined; saFilters.isNew36=undefined; saFilters.isAtb=undefined; msg('筛选条件已重置','success'); }
     function saExport(){ msg('已导出 '+saViewRows.value.length+' 行、56 列分仓级库存短缺与过量预警明细（设计稿示意）','success'); }
-    /* ================= 报表 · 全网级库存短缺与过量预警（48 列，仓网 CJDC / GB09 / CN00） ================= */
-    const naRows = [{"rk":"n1","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR062541","f4":"W712632S300","f5":"(W712632","f6":"密封环","f7":"LR062541","f8":"L550","f9":"—","f10":1280,"f11":10,"f12":9,"f13":8,"f14":9.3,"f15":1200,"f16":800,"f17":120,"f18":150,"f19":40,"f20":460,"f21":50,"f22":10,"f23":540,"f24":48.12,"f25":1443.59,"f26":40.01,"f27":1200.25,"f28":"2026/07/20","f29":40,"f30":300,"f31":200,"f32":600,"f33":100,"f34":"否","f35":"是","f36":"否","f37":50,"f38":"否","f39":0,"f40":"是","f41":310,"f42":"过剩","f43":"过去36个月有需求","f44":"高库存预警","f45":"高库存预警","f46":0.45,"f47":0},{"rk":"n2","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR071494","f4":"5H2219G437CA","f5":"(19G437","f6":"车身密封贴片","f7":"LR071494","f8":"L538","f9":"—","f10":640,"f11":0,"f12":0,"f13":0,"f14":0,"f15":0,"f16":0,"f17":0,"f18":0,"f19":0,"f20":100,"f21":10,"f22":0,"f23":110,"f24":-1,"f25":-1,"f26":-1,"f27":-1,"f28":"","f29":0,"f30":300,"f31":200,"f32":600,"f33":100,"f34":"否","f35":"否","f36":"否","f37":50,"f38":"是","f39":100,"f40":"否","f41":0,"f42":"呆滞","f43":"过去36个月无需求","f44":"低库存预警","f45":"低库存预警","f46":0.27,"f47":27},{"rk":"n3","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR062541","f4":"W712632S300","f5":"(W712632","f6":"密封环","f7":"LR062541","f8":"L550","f9":"—","f10":1280,"f11":10,"f12":9,"f13":8,"f14":9.3,"f15":1200,"f16":800,"f17":120,"f18":150,"f19":5,"f20":10,"f21":0,"f22":0,"f23":15,"f24":0.65,"f25":19.38,"f26":0.43,"f27":12.92,"f28":"2026/07/20","f29":5,"f30":300,"f31":200,"f32":600,"f33":100,"f34":"否","f35":"是","f36":"否","f37":50,"f38":"否","f39":0,"f40":"否","f41":0,"f42":"正常","f43":"X540未量产","f44":"低库存预警","f45":"低库存预警","f46":0.45,"f47":0},{"rk":"n4","f0":"2026/07/04","f1":"GB09","f2":"JLR","f3":"LR018842","f4":"8H2291D437AA","f5":"(8H2291","f6":"前减振器","f7":"LR018842","f8":"L462","f9":"—","f10":920,"f11":12,"f12":11,"f13":10,"f14":11.1,"f15":950,"f16":600,"f17":110,"f18":260,"f19":25,"f20":120,"f21":15,"f22":5,"f23":155,"f24":8.42,"f25":252.6,"f26":6.53,"f27":195.9,"f28":"2026/07/25","f29":25,"f30":220,"f31":150,"f32":450,"f33":80,"f34":"否","f35":"否","f36":"否","f37":50,"f38":"否","f39":0,"f40":"否","f41":0,"f42":"正常","f43":"正常","f44":"预期库存正常","f45":"预期库存正常","f46":0.62,"f47":0},{"rk":"n5","f0":"2026/07/04","f1":"CN00","f2":"CJLR","f3":"LR093317","f4":"9B3317C254AB","f5":"(9B3317","f6":"空调滤清器","f7":"LR093317","f8":"X760","f9":"—","f10":1500,"f11":6,"f12":5,"f13":4,"f14":4.9,"f15":480,"f16":300,"f17":48,"f18":180,"f19":10,"f20":320,"f21":20,"f22":0,"f23":350,"f24":42.5,"f25":1275.0,"f26":38.87,"f27":1166.1,"f28":"2026/08/02","f29":10,"f30":180,"f31":120,"f32":400,"f33":60,"f34":"否","f35":"否","f36":"否","f37":50,"f38":"否","f39":0,"f40":"是","f41":140,"f42":"过剩","f43":"需求下降","f44":"高库存预警","f45":"高库存预警","f46":0.18,"f47":0}];
-    const naColumns = [{"title":"数据日期","dataIndex":"f0","width":105,"fixed":"left"},{"title":"仓库","dataIndex":"f1","width":84,"fixed":"left"},{"title":"采购组织","dataIndex":"f2","width":88,"fixed":"left"},{"title":"配件号","dataIndex":"f3","width":122,"fixed":"left"},{"title":"通用件号","dataIndex":"f4","width":124},{"title":"基础件号","dataIndex":"f5","width":124},{"title":"配件名称","dataIndex":"f6","width":160},{"title":"最新替代件号","dataIndex":"f7","width":122},{"title":"车型","dataIndex":"f8","width":78},{"title":"停产时间","dataIndex":"f9","width":100},{"title":"有效保有量","dataIndex":"f10","width":105,"align":"right"},{"title":"过去3个月月均销量","dataIndex":"f11","width":124,"align":"right"},{"title":"过去6个月月均销量","dataIndex":"f12","width":124,"align":"right"},{"title":"过去12个月月均销量","dataIndex":"f13","width":124,"align":"right"},{"title":"过去1年加权月均销量","dataIndex":"f14","width":124,"align":"right"},{"title":"过去10年需求","dataIndex":"f15","width":124,"align":"right"},{"title":"未来10年总需求","dataIndex":"f16","width":124,"align":"right"},{"title":"过去12个月需求","dataIndex":"f17","width":124,"align":"right"},{"title":"过去36个月需求","dataIndex":"f18","width":124,"align":"right"},{"title":"全网未交订单数量","dataIndex":"f19","width":124,"align":"right"},{"title":"全网可用库存数量","dataIndex":"f20","width":124,"align":"right"},{"title":"全网库间在途数量","dataIndex":"f21","width":124,"align":"right"},{"title":"全网缺货数量","dataIndex":"f22","width":124,"align":"right"},{"title":"全网预期库存数量","dataIndex":"f23","width":124,"align":"right"},{"title":"预期库存月数","dataIndex":"f24","width":124,"align":"right"},{"title":"预期库存天数","dataIndex":"f25","width":124,"align":"right"},{"title":"可用月数","dataIndex":"f26","width":124,"align":"right"},{"title":"可用天数","dataIndex":"f27","width":124,"align":"right"},{"title":"预计最快到货日期","dataIndex":"f28","width":124},{"title":"预计最快到货数量","dataIndex":"f29","width":124,"align":"right"},{"title":"最新件目标库存","dataIndex":"f30","width":124,"align":"right"},{"title":"最新件订购点","dataIndex":"f31","width":124,"align":"right"},{"title":"最新件最高风控线","dataIndex":"f32","width":124,"align":"right"},{"title":"最新件最低风控线","dataIndex":"f33","width":124,"align":"right"},{"title":"是否有活动","dataIndex":"f34","width":124},{"title":"36个月内新件","dataIndex":"f35","width":124},{"title":"是否一次买断","dataIndex":"f36","width":124},{"title":"最小订购量","dataIndex":"f37","width":124,"align":"right"},{"title":"是否呆滞","dataIndex":"f38","width":124},{"title":"呆滞数量","dataIndex":"f39","width":124,"align":"right"},{"title":"是否过剩","dataIndex":"f40","width":124},{"title":"过剩数量","dataIndex":"f41","width":124,"align":"right"},{"title":"库存标签","dataIndex":"f42","width":100,"key":"naTag"},{"title":"标签说明","dataIndex":"f43","width":200,"key":"naTagNote"},{"title":"预期库存预警","dataIndex":"f44","width":118,"key":"naWarn"},{"title":"可用预警","dataIndex":"f45","width":118,"key":"naAvailWarn"},{"title":"入库单价","dataIndex":"f46","width":90,"align":"right"},{"title":"呆滞库存金额","dataIndex":"f47","width":112,"align":"right"}];
+    /* ================= 报表 · 全网级库存短缺与过量预警（57 列，仓网 CJDC / GB09 / CN00） ================= */
+    const naRows = [{"rk":"n1","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR062541","f4":"W712632S300","f5":"(W712632","f6":"密封环","f7":"LR062541","f8":"L550","f9":"—","f10":1280,"f11":10,"f12":9,"f13":8,"f14":9.3,"f15":118,"f16":125,"f17":120,"f18":132,"f19":115,"f20":128,"f21":121,"f22":119,"f23":112,"f24":110,"f25":800,"f26":120,"f27":150,"f28":40,"f29":460,"f30":50,"f31":10,"f32":540,"f33":48.12,"f34":1443.59,"f35":40.01,"f36":1200.25,"f37":"2026/07/20","f38":40,"f39":300,"f40":200,"f41":600,"f42":100,"f43":"否","f44":"是","f45":"否","f46":50,"f47":"否","f48":0,"f49":"是","f50":310,"f51":"过剩","f52":"过去36个月有需求","f53":"高库存预警","f54":"高库存预警","f55":0.45,"f56":0},{"rk":"n2","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR071494","f4":"5H2219G437CA","f5":"(19G437","f6":"车身密封贴片","f7":"LR071494","f8":"L538","f9":"—","f10":640,"f11":0,"f12":0,"f13":0,"f14":0,"f15":0,"f16":0,"f17":0,"f18":0,"f19":0,"f20":0,"f21":0,"f22":0,"f23":0,"f24":0,"f25":0,"f26":0,"f27":0,"f28":0,"f29":100,"f30":10,"f31":0,"f32":110,"f33":-1,"f34":-1,"f35":-1,"f36":-1,"f37":"","f38":0,"f39":300,"f40":200,"f41":600,"f42":100,"f43":"否","f44":"否","f45":"否","f46":50,"f47":"是","f48":100,"f49":"否","f50":0,"f51":"呆滞","f52":"过去36个月无需求","f53":"低库存预警","f54":"低库存预警","f55":0.27,"f56":27},{"rk":"n3","f0":"2026/07/04","f1":"CJDC","f2":"CJLR","f3":"LR062541","f4":"W712632S300","f5":"(W712632","f6":"密封环","f7":"LR062541","f8":"L550","f9":"—","f10":1280,"f11":10,"f12":9,"f13":8,"f14":9.3,"f15":118,"f16":125,"f17":120,"f18":132,"f19":115,"f20":128,"f21":121,"f22":119,"f23":112,"f24":110,"f25":800,"f26":120,"f27":150,"f28":5,"f29":10,"f30":0,"f31":0,"f32":15,"f33":0.65,"f34":19.38,"f35":0.43,"f36":12.92,"f37":"2026/07/20","f38":5,"f39":300,"f40":200,"f41":600,"f42":100,"f43":"否","f44":"是","f45":"否","f46":50,"f47":"否","f48":0,"f49":"否","f50":0,"f51":"正常","f52":"X540未量产","f53":"低库存预警","f54":"低库存预警","f55":0.45,"f56":0},{"rk":"n4","f0":"2026/07/04","f1":"GB09","f2":"JLR","f3":"LR018842","f4":"8H2291D437AA","f5":"(8H2291","f6":"前减振器","f7":"LR018842","f8":"L462","f9":"—","f10":920,"f11":12,"f12":11,"f13":10,"f14":11.1,"f15":95,"f16":100,"f17":90,"f18":105,"f19":88,"f20":102,"f21":96,"f22":94,"f23":91,"f24":89,"f25":600,"f26":110,"f27":260,"f28":25,"f29":120,"f30":15,"f31":5,"f32":155,"f33":8.42,"f34":252.6,"f35":6.53,"f36":195.9,"f37":"2026/07/25","f38":25,"f39":220,"f40":150,"f41":450,"f42":80,"f43":"否","f44":"否","f45":"否","f46":50,"f47":"否","f48":0,"f49":"否","f50":0,"f51":"正常","f52":"正常","f53":"预期库存正常","f54":"预期库存正常","f55":0.62,"f56":0},{"rk":"n5","f0":"2026/07/04","f1":"CN00","f2":"CJLR","f3":"LR093317","f4":"9B3317C254AB","f5":"(9B3317","f6":"空调滤清器","f7":"LR093317","f8":"X760","f9":"—","f10":1500,"f11":6,"f12":5,"f13":4,"f14":4.9,"f15":45,"f16":50,"f17":42,"f18":55,"f19":40,"f20":52,"f21":48,"f22":46,"f23":51,"f24":51,"f25":300,"f26":48,"f27":180,"f28":10,"f29":320,"f30":20,"f31":0,"f32":350,"f33":42.5,"f34":1275.0,"f35":38.87,"f36":1166.1,"f37":"2026/08/02","f38":10,"f39":180,"f40":120,"f41":400,"f42":60,"f43":"否","f44":"否","f45":"否","f46":50,"f47":"否","f48":0,"f49":"是","f50":140,"f51":"过剩","f52":"需求下降","f53":"高库存预警","f54":"高库存预警","f55":0.18,"f56":0}];
+    const naColumns = [{"title":"数据日期","dataIndex":"f0","width":105,"fixed":"left"},{"title":"仓库","dataIndex":"f1","width":84,"fixed":"left"},{"title":"采购组织","dataIndex":"f2","width":88,"fixed":"left"},{"title":"配件号","dataIndex":"f3","width":122,"fixed":"left"},{"title":"通用件号","dataIndex":"f4","width":124},{"title":"基础件号","dataIndex":"f5","width":124},{"title":"配件名称","dataIndex":"f6","width":160},{"title":"最新替代件号","dataIndex":"f7","width":122},{"title":"车型","dataIndex":"f8","width":78},{"title":"停产时间","dataIndex":"f9","width":100},{"title":"有效保有量","dataIndex":"f10","width":105,"align":"right"},{"title":"过去3个月月均销量","dataIndex":"f11","width":124,"align":"right"},{"title":"过去6个月月均销量","dataIndex":"f12","width":124,"align":"right"},{"title":"过去12个月月均销量","dataIndex":"f13","width":124,"align":"right"},{"title":"过去1年加权月均销量","dataIndex":"f14","width":124,"align":"right"},{"title":"过去第1年需求","dataIndex":"f15","width":112,"align":"right"},{"title":"过去第2年需求","dataIndex":"f16","width":112,"align":"right"},{"title":"过去第3年需求","dataIndex":"f17","width":112,"align":"right"},{"title":"过去第4年需求","dataIndex":"f18","width":112,"align":"right"},{"title":"过去第5年需求","dataIndex":"f19","width":112,"align":"right"},{"title":"过去第6年需求","dataIndex":"f20","width":112,"align":"right"},{"title":"过去第7年需求","dataIndex":"f21","width":112,"align":"right"},{"title":"过去第8年需求","dataIndex":"f22","width":112,"align":"right"},{"title":"过去第9年需求","dataIndex":"f23","width":112,"align":"right"},{"title":"过去第10年需求","dataIndex":"f24","width":112,"align":"right"},{"title":"未来10年总需求","dataIndex":"f25","width":124,"align":"right"},{"title":"过去12个月需求","dataIndex":"f26","width":124,"align":"right"},{"title":"过去36个月需求","dataIndex":"f27","width":124,"align":"right"},{"title":"全网未交订单数量","dataIndex":"f28","width":124,"align":"right"},{"title":"全网可用库存数量","dataIndex":"f29","width":124,"align":"right"},{"title":"全网库间在途数量","dataIndex":"f30","width":124,"align":"right"},{"title":"全网缺货数量","dataIndex":"f31","width":124,"align":"right"},{"title":"全网预期库存数量","dataIndex":"f32","width":124,"align":"right"},{"title":"预期库存月数","dataIndex":"f33","width":124,"align":"right"},{"title":"预期库存天数","dataIndex":"f34","width":124,"align":"right"},{"title":"可用月数","dataIndex":"f35","width":124,"align":"right"},{"title":"可用天数","dataIndex":"f36","width":124,"align":"right"},{"title":"预计最快到货日期","dataIndex":"f37","width":124},{"title":"预计最快到货数量","dataIndex":"f38","width":124,"align":"right"},{"title":"最新件目标库存","dataIndex":"f39","width":124,"align":"right"},{"title":"最新件订购点","dataIndex":"f40","width":124,"align":"right"},{"title":"最新件最高风控线","dataIndex":"f41","width":124,"align":"right"},{"title":"最新件最低风控线","dataIndex":"f42","width":124,"align":"right"},{"title":"是否有活动","dataIndex":"f43","width":124},{"title":"36个月内新件","dataIndex":"f44","width":124},{"title":"是否一次买断","dataIndex":"f45","width":124},{"title":"最小订购量","dataIndex":"f46","width":124,"align":"right"},{"title":"是否呆滞","dataIndex":"f47","width":124},{"title":"呆滞数量","dataIndex":"f48","width":124,"align":"right"},{"title":"是否过剩","dataIndex":"f49","width":124},{"title":"过剩数量","dataIndex":"f50","width":124,"align":"right"},{"title":"库存标签","dataIndex":"f51","width":100,"key":"naTag"},{"title":"标签说明","dataIndex":"f52","width":200},{"title":"预期库存预警","dataIndex":"f53","width":118,"key":"naWarn"},{"title":"可用预警","dataIndex":"f54","width":118,"key":"naAvailWarn"},{"title":"入库单价","dataIndex":"f55","width":90,"align":"right"},{"title":"呆滞库存金额","dataIndex":"f56","width":112,"align":"right"},{"title":"操作","key":"naOp","width":100,"fixed":"right"}];
     const naWhOptions = ['CJDC','GB09','CN00'].map(v=>({value:v,label:v}));
     const naTagOptions = [{value:'正常',label:'正常'},{value:'呆滞',label:'呆滞'},{value:'过剩',label:'过剩'}];
     const naTagNoteOptions = [{value:'正常',label:'正常'},{value:'过去36个月无需求',label:'过去36个月无需求'},{value:'被替代,过去36个月无需求',label:'被替代,过去36个月无需求'},{value:'需求下降',label:'需求下降'},{value:'最小采购量限制',label:'最小采购量限制'},{value:'被替代,过去36个月有需求',label:'被替代,过去36个月有需求'},{value:'过去36个月有需求',label:'过去36个月有需求'},{value:'X540未量产',label:'X540未量产'}];
@@ -12785,17 +12801,17 @@ const app = createApp({
         if(naFilters.org && r.f2!==naFilters.org) return false;
         if(naFilters.veh && r.f8!==naFilters.veh) return false;
         if(naFilters.wh && r.f1!==naFilters.wh) return false;
-        if(naFilters.warn && r.f44!==naFilters.warn) return false;
-        if(naFilters.availWarn && r.f45!==naFilters.availWarn) return false;
-        if(naFilters.tag && r.f42!==naFilters.tag) return false;
-        if(naFilters.tagNote && r.f43!==naFilters.tagNote) return false;
-        if(naFilters.isDull!==undefined && naFilters.isDull!==null && naFilters.isDull!=='' && r.f38!==naFilters.isDull) return false;
-        if(naFilters.isExcess!==undefined && naFilters.isExcess!==null && naFilters.isExcess!=='' && r.f40!==naFilters.isExcess) return false;
-        if(naFilters.activity!==undefined && naFilters.activity!==null && naFilters.activity!=='' && r.f34!==naFilters.activity) return false;
-        if(naFilters.isNew36!==undefined && naFilters.isNew36!==null && naFilters.isNew36!=='' && r.f35!==naFilters.isNew36) return false;
-        if(naFilters.isAtb!==undefined && naFilters.isAtb!==null && naFilters.isAtb!=='' && r.f36!==naFilters.isAtb) return false;
-        if(naFilters.dullMin!==undefined && naFilters.dullMin!==null && naFilters.dullMin!=='' && Number(r.f39)<Number(naFilters.dullMin)) return false;
-        if(naFilters.excessMin!==undefined && naFilters.excessMin!==null && naFilters.excessMin!=='' && Number(r.f41)<Number(naFilters.excessMin)) return false;
+        if(naFilters.warn && r.f53!==naFilters.warn) return false;
+        if(naFilters.availWarn && r.f54!==naFilters.availWarn) return false;
+        if(naFilters.tag && r.f51!==naFilters.tag) return false;
+        if(naFilters.tagNote && r.f52!==naFilters.tagNote) return false;
+        if(naFilters.isDull!==undefined && naFilters.isDull!==null && naFilters.isDull!=='' && r.f47!==naFilters.isDull) return false;
+        if(naFilters.isExcess!==undefined && naFilters.isExcess!==null && naFilters.isExcess!=='' && r.f49!==naFilters.isExcess) return false;
+        if(naFilters.activity!==undefined && naFilters.activity!==null && naFilters.activity!=='' && r.f43!==naFilters.activity) return false;
+        if(naFilters.isNew36!==undefined && naFilters.isNew36!==null && naFilters.isNew36!=='' && r.f44!==naFilters.isNew36) return false;
+        if(naFilters.isAtb!==undefined && naFilters.isAtb!==null && naFilters.isAtb!=='' && r.f45!==naFilters.isAtb) return false;
+        if(naFilters.dullMin!==undefined && naFilters.dullMin!==null && naFilters.dullMin!=='' && Number(r.f48)<Number(naFilters.dullMin)) return false;
+        if(naFilters.excessMin!==undefined && naFilters.excessMin!==null && naFilters.excessMin!=='' && Number(r.f50)<Number(naFilters.excessMin)) return false;
         if(parts.length && !parts.includes(r.f3)) return false;
         if(latestParts.length && !latestParts.includes(r.f7)) return false;
         return true;
@@ -12803,7 +12819,32 @@ const app = createApp({
     });
     function naQuery(){ msg('查询完成，命中 '+naViewRows.value.length+' 行（设计稿示意）','success'); }
     function naReset(){ naFilters.org=undefined; naFilters.part=''; naFilters.latest=''; naFilters.veh=undefined; naFilters.wh=undefined; naFilters.warn=undefined; naFilters.availWarn=undefined; naFilters.tag=undefined; naFilters.tagNote=undefined; naFilters.isDull=undefined; naFilters.dullMin=undefined; naFilters.isExcess=undefined; naFilters.excessMin=undefined; naFilters.activity=undefined; naFilters.isNew36=undefined; naFilters.isAtb=undefined; msg('筛选条件已重置','success'); }
-    function naExport(){ msg('已导出 '+naViewRows.value.length+' 行、48 列全网级库存短缺与过量预警明细（设计稿示意）','success'); }
+    function naExport(){ msg('已导出 '+naViewRows.value.length+' 行、57 列全网级库存短缺与过量预警明细（设计稿示意）','success'); }
+
+    const naTrendOpen = ref(false);
+    const naTrendRow = ref(null);
+    let naTrendChart = null;
+    function naTrendYears(){ return Array.from({length:10},(_,i)=>String(2016+i)); }
+    function naTrendData(rec){ return naTrendYears().map((y,i)=>Number(rec['f'+(15+i)]||0)); }
+    function naTrendTotal(rec){ return naTrendData(rec).reduce((a,b)=>a+b,0); }
+    function naTrendOption(rec){
+      return {
+        color:['#3A7CA5'],
+        tooltip:{ trigger:'axis', valueFormatter:v=> v==null ? '-' : v },
+        grid:{ left:56, right:24, top:28, bottom:44 },
+        xAxis:{ type:'category', data:naTrendYears(), boundaryGap:false, axisLabel:{ fontSize:11, color:'#595959' }, axisLine:{ lineStyle:{ color:'#d9d9d9' } } },
+        yAxis:{ type:'value', name:'需求', nameTextStyle:{ fontSize:11, color:'#595959' }, splitLine:{ lineStyle:{ color:'#eef1f5' } }, axisLabel:{ fontSize:11, color:'#595959' } },
+        series:[{ type:'line', smooth:false, symbol:'circle', symbolSize:7, data:naTrendData(rec), lineStyle:{ width:2.5, color:'#3A7CA5' }, itemStyle:{ color:'#E08347' }, areaStyle:{ color:'rgba(58,124,165,0.08)' } }]
+      };
+    }
+    function naInitTrendChart(tries){
+      if(!naTrendOpen.value || !naTrendRow.value) return;
+      const el = document.getElementById('naTrendChart');
+      if(!el || el.clientWidth<=0){ if((tries||0)<15) setTimeout(()=>naInitTrendChart((tries||0)+1),60); return; }
+      try{ if(naTrendChart) naTrendChart.dispose(); naTrendChart = echarts.init(el); naTrendChart.setOption(naTrendOption(naTrendRow.value)); }catch(e){}
+    }
+    function naOpenTrend(record){ naTrendRow.value = record; naTrendOpen.value = true; setTimeout(()=>naInitTrendChart(0),140); }
+    watch(naTrendOpen, v=>{ if(!v && naTrendChart){ try{ naTrendChart.dispose(); }catch(e){} naTrendChart = null; } });
 
 
     /* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
@@ -15073,7 +15114,7 @@ const app = createApp({
       dsrExport, dsrReset, dsrRowClass,
       saDataDate, saRows, saColumns, saOrgOptions, saWhOptions, saVehOptions, saCat1Options, saCat2Options, saAbcOptions, saActivityOptions, saWarnOptions, saTagOptions, saTagNoteOptions, saPartCount, saLatestCount,
       saFilters, saViewRows, saStat, saQuery, saReset, saExport,
-      naRows, naColumns, naWhOptions, naTagOptions, naTagNoteOptions, naPartCount, naLatestCount,      naFilters, naViewRows, naQuery, naReset, naExport,
+      naRows, naColumns, naWhOptions, naTagOptions, naTagNoteOptions, naPartCount, naLatestCount,      naFilters, naViewRows, naQuery, naReset, naExport, naTrendOpen, naTrendRow, naOpenTrend, naTrendTotal,
       accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,
       accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev, accWeekLatestVer,
       accBenchmark, accPassLine, accStatMin, accBenchOptions,
