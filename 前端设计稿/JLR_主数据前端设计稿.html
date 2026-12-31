@@ -473,7 +473,7 @@ mark {
   /* ---- 服务水平 Dashboard ---- */
   .svc-page-title{font-weight:600;font-size:15px;color:#1f1f1f;}
 
-  /* ===== 报表 · 库存短缺与过量预警 ===== */
+  /* ===== 报表 · 分仓级库存短缺与过量预警 ===== */
   .sa-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
   .sa-kpi{background:#fff;border:1px solid #f0f0f0;border-radius:8px;padding:12px 14px;min-width:0;}
   .sa-kpi-t{font-size:12px;color:#8c8c8c;}
@@ -633,6 +633,7 @@ mark {
   .jlrs-link-btn{padding-left:10px;vertical-align:middle;}
   .jlrs-sec{font-size:13px;font-weight:600;color:#1f1f1f;margin:4px 0 12px;}
   .fc-bridge-total-row>td{background:#fafafa !important;font-weight:600;border-top:1px solid #d9d9d9;}
+  .fc-pre-hit-row>td{background:#fffbe6 !important;}
   .fc-bridge-cur-th{background:#e6f4ff !important;color:#1677ff !important;}
   .bt-split-bar{display:flex;height:26px;border-radius:4px;overflow:hidden;border:1px solid #e6e6e6;}
   .bt-seg{font-size:12px;color:#fff;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;}
@@ -3117,22 +3118,24 @@ mark {
               <div class="toolbar-row">
                 <a-button v-if="!activeDef.noExport" type="primary" @click="genExportCsv(false)">⬇ 导出</a-button>
                 <a-button v-if="!activeDef.noExport" :type="activeMenu.startsWith('inv-')?'primary':'link'" :style="activeMenu.startsWith('inv-')?{}:{padding:0}" @click="genExportCsv(true)">全量导出</a-button>
+                <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-long'" @click="fcBatchImportOpen=true">⬆ 批量导入调整</a-button>
+                <a-tooltip v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :title="fcBatchBtnTitle">
+                  <span style="display:inline-block;"><a-button :disabled="!fcLongBatchTargets.length" @click="fcLongBatchM.open=true">批量圆整{{ fcBatchHasSel ? '（' + fcBatchSelIds.length + '）' : '' }}</a-button></span>
+                </a-tooltip>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
+                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
                 <a-button v-if="isFcLongBuyoutDraft" @click="lcOpenCoeffModal">系数调整</a-button>
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && !fcEditMode" @click="fcEditMode=true">编辑</a-button>
                 <a-button v-if="isFcLongBuyout && activeMenu!=='fc-long' && fcEditMode" type="primary" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" @click="fcSaveForecast">保存</a-button>
                 <a-button v-if="activeMenu==='fc-buyout' || (activeMenu==='fc-buyout-draft' && draftEnabled.value)" @click="fcAllTimeOpen=true">生成All time buy计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSel.length || !fcLongSelApproved" @click="fcGenPlanOpen=true;fcGenPlanDone=false;fcGenPlanType='';fcBridgeYearsN=null" title="须所选配件均审批通过后方可生成">生成计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" :disabled="!fcLongSelApproved" @click="fcLongPreAll=false;fcPreOpen=true;fcPreDone=false" title="须所选配件均审批通过；预计划仅供供应商数据同步，不生成实际计划">生成预计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' && fcLongTab==='已审批'" @click="fcLongPreAll=true;fcPreOpen=true;fcPreDone=false" title="无需勾选，直接对全部已审批零件生成预计划">全量生成预计划</a-button>
-                <a-button v-if="activeMenu==='fc-long' || (activeMenu==='fc-long-draft' && draftEnabled.value)" :disabled="!fcBatchSelIds.length" @click="fcLongBatchM.open=true">批量圆整（{{ fcBatchSelIds.length }}）</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='待审批'" :disabled="!fcLongSel.length" @click="fcLongApproveAll=false;fcLongApproveOpen=true" title="须先勾选零件，仅对选中的待审批零件审批">审批</a-button>
                 <a-button v-if="activeMenu==='fc-long' && fcLongTab==='待审批'" @click="fcLongApproveAll=true;fcLongApproveOpen=true" title="无需勾选，直接对全部待审批零件审批">全量审批</a-button>
                 <a-button v-if="activeMenu==='fc-regular' || activeMenu==='fc-wh-regular'" @click="fcGenRegularPo">生成采购计划</a-button>
                 <a-button v-if="activeMenu==='fc-regular'" data-act="fc-export-all-models" @click="fcExportAllModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='fc-wh-regular'" data-act="fc-wh-export-all-models" @click="fcExportWhModels">导出全部模型数据</a-button>
-                <a-button v-if="activeMenu==='fc-long'" data-act="fc-long-export-all-models" @click="fcExportAllLongModels">导出全部模型数据</a-button>
                 <a-button v-if="activeMenu==='mat-ext'" type="primary" @click="matExtOpenAdd">＋ 新增</a-button>
                 <a-button v-if="activeMenu==='rpt-ext'" type="primary" @click="rptExtOpenAdd">＋ 新增</a-button>
                 <a-button v-if="activeDef.isExtension && !activeDef.noImport" type="default" @click="genImportOpen=true">⬆ 导入</a-button>
@@ -3447,9 +3450,10 @@ mark {
             </a-modal>
 
             <!-- 长周期：批量圆整 - 稀疏件圆整策略弹窗 -->
-            <a-modal v-model:open="fcLongBatchM.open" title="批量调整" :width="580" :footer="null" :mask-closable="false">
+            <a-modal v-model:open="fcLongBatchM.open" title="批量圆整 · 稀疏件圆整策略" :width="580" :footer="null" :mask-closable="false">
               <div style="margin-bottom:14px;color:#595959;font-size:13px;line-height:1.7;">
-                本次共选中 <b style="color:#1677ff;">{{ fcLongBatchTargets.length }}</b> 个配件。
+                <template v-if="fcBatchHasSel">已选 <b style="color:#1677ff;">{{ fcLongBatchTargets.length }}</b> 个零件：本次仅对已勾选的零件执行批量圆整。</template>
+                <template v-else>未勾选零件：当前查询条件下共 <b style="color:#1677ff;">{{ fcLongBatchTargets.length }}</b> 个零件，本次对全部执行批量圆整（不受分页与当前页影响）。</template>
               </div>
               <a-form layout="vertical">
                 <a-form-item label="策略名称" required>
@@ -3513,8 +3517,8 @@ mark {
                 <a-form layout="vertical">
                   <a-form-item label="计划类型" required>
                     <a-radio-group v-model:value="fcGenPlanType" button-style="solid" @change="fcGenPlanDone=false">
-                      <a-radio-button value="atb">All Time Buy</a-radio-button>
                       <a-radio-button value="bb">Bridge Buy</a-radio-button>
+                      <a-radio-button value="atb">All Time Buy</a-radio-button>
                     </a-radio-group>
                   </a-form-item>
                 </a-form>
@@ -3597,11 +3601,10 @@ mark {
             <!-- 长周期预测报表：生成预计划（仅同步供应商数据，不生成实际计划） -->
             <a-modal v-model:open="fcPreOpen" :title="(fcLongPreAll?'全量生成预计划':'生成预计划') + ' · 长周期预测报表'" :width="1200" :footer="null" :mask-closable="false">
               <template v-if="!fcPreDone">
-                <a-alert type="info" show-icon style="margin-bottom:12px;"
-                  :message="fcPreDesc + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划仅用于供应商数据同步，不实际生成采购 / 调拨计划，不进入审批与执行流程。'"/>
+                <a-alert type="info" show-icon style="margin-bottom:12px;" :message="fcPreIgnoreMsg"/>
                 <a-table :columns="fcPreGenCols" :data-source="fcPreGenRows" row-key="id"
                   :pagination="false" size="small" bordered :row-class-name="fcPreGenRowClass"
-                  :scroll="{ x: 1386, y: 360 }"
+                  :scroll="{ x: 1352, y: 360 }"
                   :locale="{emptyText: fcLongPreAll?'暂无已审批通过的配件可生成预计划':'请先在长周期预测报表中勾选已审批通过的配件'}"/>
                 <div class="jlrs-modal-footer">
                   <a-button @click="fcPreOpen=false;fcLongPreAll=false">取 消</a-button>
@@ -4737,33 +4740,39 @@ mark {
 
 
 
-          <!-- ============ 报表 · 库存短缺与过量预警 ============ -->
+          <!-- ============ 报表 · 分仓级库存短缺与过量预警 ============ -->
           <template v-else-if="activeMenu==='stock-alert'">
             <div class="toolbar-row">
-              <span class="svc-page-title">库存短缺与过量预警</span>
+              <span class="svc-page-title">分仓级库存短缺与过量预警</span>
               <span class="rpt-mini" style="margin-left:8px">数据截止 {{ saDataDate }}</span>
               <div style="margin-left:auto">
                 <a-button type="primary" @click="saExport">⬇ 导出</a-button>
               </div>
             </div>
 
-            <!-- 统计卡：按当前筛选结果统计 -->
-            <div class="sa-kpis">
-              <div class="sa-kpi"><div class="sa-kpi-t">短缺配件数</div><div class="sa-kpi-n warn">{{ saStat.short }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">过量配件数</div><div class="sa-kpi-n warn">{{ saStat.over }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.dull }}</div></div>
-              <div class="sa-kpi"><div class="sa-kpi-t">部分呆滞配件数</div><div class="sa-kpi-n info">{{ saStat.part }}</div></div>
-            </div>
-
             <section class="card">
               <div class="filter-row">
-                <div class="filter-items">
-                  <div class="f-item"><span class="f-label">数据日期</span><a-select v-model:value="saFilters.date" placeholder="最新" style="width:150px" allow-clear :options="saDateOptions"/></div>
-                  <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="saFilters.org" placeholder="全部" style="width:120px" allow-clear :options="saOrgOptions"/></div>
-                  <div class="f-item"><span class="f-label">配件号</span><a-textarea v-model:value="saFilters.part" placeholder="批量：换行 / 逗号 / 分号 / Tab 分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:230px"/></div>
-                  <div class="f-item"><span class="f-label">仓库</span><a-select v-model:value="saFilters.wh" placeholder="全部" style="width:130px" allow-clear :options="saWhOptions"/></div>
-                  <div class="f-item"><span class="f-label">预警类型</span><a-select v-model:value="saFilters.warn" placeholder="全部" style="width:150px" allow-clear :options="saWarnOptions"/></div>
-                  <div class="f-item"><span class="f-label">库存标签</span><a-select v-model:value="saFilters.tag" placeholder="全部" style="width:140px" allow-clear :options="saTagOptions"/></div>
+                <div class="filter-items" style="gap:10px 16px">
+                  <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="saFilters.org" placeholder="全部" style="width:100px" allow-clear :options="saOrgOptions"/></div>
+                  <div class="f-item"><span class="f-label">配件号</span><a-textarea v-model:value="saFilters.part" placeholder="批量：换行 / 逗号 / 分号 / Tab" :auto-size="{ minRows:1, maxRows:1 }" style="width:222px"/><span v-if="saPartCount" class="rpt-mini" style="margin-left:0">已录入 {{ saPartCount }}</span></div>
+                  <div class="f-item"><span class="f-label">最新替代件号</span><a-textarea v-model:value="saFilters.latest" placeholder="批量：换行 / 逗号 / 分号 / Tab" :auto-size="{ minRows:1, maxRows:1 }" style="width:222px"/><span v-if="saLatestCount" class="rpt-mini" style="margin-left:0">已录入 {{ saLatestCount }}</span></div>
+                  <div class="f-item"><span class="f-label">车型</span><a-select v-model:value="saFilters.veh" placeholder="全部" style="width:96px" allow-clear :options="saVehOptions"/></div>
+                  <div class="f-item"><span class="f-label">一级分类</span><a-select v-model:value="saFilters.cat1" placeholder="全部" style="width:116px" allow-clear :options="saCat1Options"/></div>
+                  <div class="f-item"><span class="f-label">二级分类</span><a-select v-model:value="saFilters.cat2" placeholder="全部" style="width:106px" allow-clear :options="saCat2Options"/></div>
+                  <div class="f-item"><span class="f-label">仓库</span><a-select v-model:value="saFilters.wh" placeholder="全部" style="width:96px" allow-clear :options="saWhOptions"/></div>
+                  <div class="f-item"><span class="f-label">分仓ABC分类</span><a-select v-model:value="saFilters.abc" placeholder="全部" style="width:88px" allow-clear :options="saAbcOptions"/></div>
+                  <div class="f-item"><span class="f-label">预期库存预警</span><a-select v-model:value="saFilters.warn" placeholder="全部" style="width:134px" allow-clear :options="saWarnOptions"/></div>
+                  <div class="f-item"><span class="f-label">可用预警</span><a-select v-model:value="saFilters.availWarn" placeholder="全部" style="width:134px" allow-clear :options="saWarnOptions"/></div>
+                  <div class="f-item"><span class="f-label">库存标签</span><a-select v-model:value="saFilters.tag" placeholder="全部" style="width:112px" allow-clear :options="saTagOptions"/></div>
+                  <div class="f-item"><span class="f-label">是否呆滞</span><a-select v-model:value="saFilters.isDull" placeholder="全部" style="width:88px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">呆滞数量 ≥</span><a-input-number v-model:value="saFilters.dullMin" :min="0" :precision="0" placeholder="不限" style="width:92px"/></div>
+                  <div class="f-item"><span class="f-label">是否过剩</span><a-select v-model:value="saFilters.isExcess" placeholder="全部" style="width:112px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">是否有活动</span><a-select v-model:value="saFilters.activity" placeholder="全部" style="width:88px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">过剩数量 ≥</span><a-input-number v-model:value="saFilters.excessMin" :min="0" :precision="0" placeholder="不限" style="width:92px"/></div>
+                  <div class="f-item"><span class="f-label">标签说明</span><a-select v-model:value="saFilters.tagNote" placeholder="全部" style="width:220px" allow-clear :options="saTagNoteOptions"/></div>
+                  <div class="f-item"><span class="f-label">替代是否超过一年</span><a-select v-model:value="saFilters.overOneYear" placeholder="全部" style="width:130px" allow-clear :options="naOverOptions"/></div>
+                  <div class="f-item"><span class="f-label">36个月内新件</span><a-select v-model:value="saFilters.isNew36" placeholder="全部" style="width:112px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">是否一次买断</span><a-select v-model:value="saFilters.isAtb" placeholder="全部" style="width:112px" allow-clear :options="saActivityOptions"/></div>
                 </div>
                 <div class="filter-actions">
                   <a-button type="primary" @click="saQuery">查询</a-button>
@@ -4774,25 +4783,133 @@ mark {
             </section>
 
             <section class="card">
-              <div style="display:flex;align-items:center;margin-bottom:10px">
-                <span style="font-weight:600">库存短缺与过量预警明细</span>
-                <span class="rpt-mini" style="margin-left:8px">43 个字段 · 当前 {{ saViewRows.length }} 行 · 默认按库存过量数量 ↓</span>
-                <span class="rpt-mini" style="margin-left:auto">红色＝高库存预警　绿色＝低库存预警</span>
-              </div>
-              <a-table size="small" bordered :columns="saColumns" :data-source="saViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:4200}" :row-class-name="saRowClass">
+              <a-table size="small" bordered :columns="saColumns" :data-source="saViewRows" :pagination="{ pageSize:15, showSizeChanger:true, pageSizeOptions:['15','30','50'] }" row-key="rk" :scroll="{x:7380}">
                 <template #bodyCell="{column,record}">
-                  <template v-if="column.key==='warn'">
+                  <template v-if="column.key==='saChain'">
+                    <div v-if="saChainSegs(record).length" class="chain-wrap">
+                      <template v-for="(seg,idx) in saChainSegs(record)" :key="'sa-seg-'+idx">
+                        <span v-if="idx===0" class="chain-node" :class="{off: !seg.active}">{{ seg.from }}</span>
+                        <span class="chain-arrow">
+                          <svg width="26" height="10" viewBox="0 0 26 10">
+                            <line x1="0" y1="5" x2="19" y2="5" stroke-width="1.5"
+                              :stroke="seg.active ? '#52c41a' : '#bfbfbf'"
+                              :stroke-dasharray="seg.active ? 'none' : '3 2'"/>
+                            <polyline points="19,1.5 24.5,5 19,8.5" fill="none" stroke-width="1.5"
+                              stroke-linecap="round" stroke-linejoin="round"
+                              :stroke="seg.active ? '#52c41a' : '#bfbfbf'"/>
+                          </svg>
+                        </span>
+                        <span class="chain-node" :class="{off: !seg.active}">{{ seg.to }}</span>
+                      </template>
+                    </div>
+                    <span v-else class="chain-empty">—</span>
+                  </template>
+                  <template v-else-if="column.key==='warn'">
                     <span :class="record.warn==='高库存预警'?'sa-warn-high':(record.warn==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.warn }}</span>
                   </template>
                   <template v-else-if="column.key==='availWarn'">
                     <span :class="record.availWarn==='高库存预警'?'sa-warn-high':(record.availWarn==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.availWarn }}</span>
                   </template>
                   <template v-else-if="column.key==='tag'">
-                    <span :class="record.tag==='呆滞'?'sa-tag-dull':(record.tag==='部分呆滞'?'sa-tag-part':'sa-tag-normal')">{{ record.tag }}</span>
+                    <span :class="record.tag==='分仓呆滞'?'sa-tag-dull':(record.tag==='分仓过剩'?'sa-tag-part':'sa-tag-normal')">{{ record.tag }}</span>
                   </template>
                 </template>
               </a-table>
             </section>
+          </template>
+
+          <!-- ============ 报表 · 全网级库存短缺与过量预警 ============ -->
+          <template v-else-if="activeMenu==='net-stock-alert'">
+            <div class="toolbar-row">
+              <span class="svc-page-title">全网级库存短缺与过量预警</span>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="naExport">⬇ 导出</a-button>
+              </div>
+            </div>
+
+            <a-tabs v-model:activeKey="naNetTab" type="card" style="margin-bottom:12px;">
+              <a-tab-pane v-for="n in naNetworks" :key="n" :tab="n + ' 仓网'"/>
+            </a-tabs>
+
+            <section class="card">
+              <div class="filter-row">
+                <div class="filter-items" style="gap:10px 16px">
+                  <div class="f-item"><span class="f-label">采购组织</span><a-select v-model:value="naFilters.org" placeholder="全部" style="width:100px" allow-clear :options="saOrgOptions"/></div>
+                  <div class="f-item"><span class="f-label">配件号</span><a-textarea v-model:value="naFilters.part" placeholder="批量：换行 / 逗号 / 分号 / Tab" :auto-size="{ minRows:1, maxRows:1 }" style="width:222px"/><span v-if="naPartCount" class="rpt-mini" style="margin-left:0">已录入 {{ naPartCount }}</span></div>
+                  <div class="f-item"><span class="f-label">最新替代件号</span><a-textarea v-model:value="naFilters.latest" placeholder="批量：换行 / 逗号 / 分号 / Tab" :auto-size="{ minRows:1, maxRows:1 }" style="width:222px"/><span v-if="naLatestCount" class="rpt-mini" style="margin-left:0">已录入 {{ naLatestCount }}</span></div>
+                  <div class="f-item"><span class="f-label">车型</span><a-select v-model:value="naFilters.veh" placeholder="全部" style="width:96px" allow-clear :options="saVehOptions"/></div>
+                  <div class="f-item"><span class="f-label">仓库</span><a-select v-model:value="naFilters.wh" placeholder="全部" style="width:96px" allow-clear :options="naWhOptions"/></div>
+                  <div class="f-item"><span class="f-label">预期库存预警</span><a-select v-model:value="naFilters.warn" placeholder="全部" style="width:134px" allow-clear :options="saWarnOptions"/></div>
+                  <div class="f-item"><span class="f-label">可用预警</span><a-select v-model:value="naFilters.availWarn" placeholder="全部" style="width:134px" allow-clear :options="saWarnOptions"/></div>
+                  <div class="f-item"><span class="f-label">库存标签</span><a-select v-model:value="naFilters.tag" placeholder="全部" style="width:100px" allow-clear :options="naTagOptions"/></div>
+                  <div class="f-item"><span class="f-label">标签说明</span><a-select v-model:value="naFilters.tagNote" placeholder="全部" style="width:220px" allow-clear :options="naTagNoteOptions"/></div>
+                  <div class="f-item"><span class="f-label">是否呆滞</span><a-select v-model:value="naFilters.isDull" placeholder="全部" style="width:88px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">呆滞数量 ≥</span><a-input-number v-model:value="naFilters.dullMin" :min="0" :precision="0" placeholder="不限" style="width:92px"/></div>
+                  <div class="f-item"><span class="f-label">是否过剩</span><a-select v-model:value="naFilters.isExcess" placeholder="全部" style="width:88px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">过剩数量 ≥</span><a-input-number v-model:value="naFilters.excessMin" :min="0" :precision="0" placeholder="不限" style="width:92px"/></div>
+                  <div class="f-item"><span class="f-label">是否有活动</span><a-select v-model:value="naFilters.activity" placeholder="全部" style="width:88px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">36个月内新件</span><a-select v-model:value="naFilters.isNew36" placeholder="全部" style="width:112px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">是否一次买断</span><a-select v-model:value="naFilters.isAtb" placeholder="全部" style="width:112px" allow-clear :options="saActivityOptions"/></div>
+                  <div class="f-item"><span class="f-label">替代是否超过一年</span><a-select v-model:value="naFilters.over" placeholder="全部" style="width:128px" allow-clear :options="naOverOptions"/></div>
+                </div>
+                <div class="filter-actions">
+                  <a-button type="primary" @click="naQuery">查询</a-button>
+                  <a-button @click="naReset">重置</a-button>
+                  <span class="act" title="全屏" @click="toggleFull">⛶</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <a-table size="small" bordered :columns="naColumns" :data-source="naViewRows" :pagination="naPage" row-key="rk" :scroll="{x:7429}">
+                <template #bodyCell="{column,record}">
+                  <template v-if="column.key==='naWarn'">
+                    <span :class="record.f55==='高库存预警'?'sa-warn-high':(record.f55==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f55 }}</span>
+                  </template>
+                  <template v-else-if="column.key==='naChain'">
+                    <div v-if="naChainSegs(record).length" class="chain-wrap">
+                      <template v-for="(seg,idx) in naChainSegs(record)" :key="'na-seg-'+idx">
+                        <span v-if="idx===0" class="chain-node" :class="{off: !seg.active}">{{ seg.from }}</span>
+                        <span class="chain-arrow">
+                          <svg width="26" height="10" viewBox="0 0 26 10">
+                            <line x1="0" y1="5" x2="19" y2="5" stroke-width="1.5"
+                              :stroke="seg.active ? '#52c41a' : '#bfbfbf'"
+                              :stroke-dasharray="seg.active ? 'none' : '3 2'"/>
+                            <polyline points="19,1.5 24.5,5 19,8.5" fill="none" stroke-width="1.5"
+                              stroke-linecap="round" stroke-linejoin="round"
+                              :stroke="seg.active ? '#52c41a' : '#bfbfbf'"/>
+                          </svg>
+                        </span>
+                        <span class="chain-node" :class="{off: !seg.active}">{{ seg.to }}</span>
+                      </template>
+                    </div>
+                    <span v-else class="chain-empty">—</span>
+                  </template>
+                  <template v-else-if="column.key==='naAvailWarn'">
+                    <span :class="record.f56==='高库存预警'?'sa-warn-high':(record.f56==='低库存预警'?'sa-warn-low':'sa-warn-normal')">{{ record.f56 }}</span>
+                  </template>
+                  <template v-else-if="column.key==='naTag'">
+                    <span :class="record.f52==='呆滞'?'sa-tag-dull':(record.f52==='过剩'?'sa-tag-part':'sa-tag-normal')">{{ record.f52 }}</span>
+                  </template>
+                  <template v-else-if="column.key==='naOp'">
+                    <span class="link-btn" @click="naOpenTrend(record)">查看趋势图</span>
+                  </template>
+                </template>
+              </a-table>
+            </section>
+
+            <a-modal v-model:open="naTrendOpen" title="查看趋势图·全网级库存短缺与过量预警" :width="720" :footer="null" centered destroy-on-close>
+              <template v-if="naTrendRow">
+                <a-descriptions bordered size="small" :column="2" style="margin-bottom:16px;">
+                  <a-descriptions-item label="配件号">{{ naTrendRow.f3 }}</a-descriptions-item>
+                  <a-descriptions-item label="配件名称">{{ naTrendRow.f5 }}</a-descriptions-item>
+                  <a-descriptions-item label="仓库">{{ naTrendRow.f1 }}</a-descriptions-item>
+                  <a-descriptions-item label="过去10年需求合计">{{ naTrendTotal(naTrendRow) }}</a-descriptions-item>
+                </a-descriptions>
+              </template>
+              <div id="naTrendChart" class="rpt-chart" style="height:320px;"></div>
+              <div class="jlrs-modal-footer"><a-button type="primary" @click="naTrendOpen=false">关闭</a-button></div>
+            </a-modal>
           </template>
 
           <!-- ============ 需求预测 / 参考零件需求预测（参考件预测流程） ============ -->
@@ -5835,6 +5952,8 @@ mark {
             <a-descriptions-item label="计划数量">{{ preDetailRow.plan_qty }}</a-descriptions-item>
           </template>
         </a-descriptions>
+        <a-alert v-if="preDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数，后续扣减库存、分摊差额均基于该整数计算。" />
         <a-table :columns="preDetailCols" :data-source="preDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -5854,6 +5973,8 @@ mark {
           <a-descriptions-item label="区间需求合计">{{ atbDetailRow.life_demand }}</a-descriptions-item>
           <a-descriptions-item label="取整差额">{{ atbDetailRow.plan_qty - atbDetailRow.net_demand }}</a-descriptions-item>
         </a-descriptions>
+        <a-alert v-if="atbDetailRow.calcSparse" type="info" show-icon style="margin-bottom:10px;"
+          message="汇总值小于 20 的稀疏件未执行圆整：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数，后续扣减库存、按 MOQ 取整并分摊差额均基于该整数计算。" />
         <a-table :columns="atbDetailCols" :data-source="atbDetailRows" row-key="label" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }"><span>{{ record[column.dataIndex] }}</span></template>
         </a-table>
@@ -6650,7 +6771,11 @@ function makeChainSegments(...codes){
     const cond = rnd()<0.75 ? 'ZSSA' : 'ZSSS';
     const from = codes[i] || codes[0];
     const to = codes[i+1] || codes[0];
-    segs.push({ from, to, condition_type: cond, condition_label: cond==='ZSSA'?'已激活':'未激活' });
+    /* Supersession.Valid From（替换关系.生效日期）：演示数据覆盖超过一年与未超过一年 */
+    const validFrom = rnd()<0.6
+      ? (rint(2021,2025) + '-' + pad2(rint(1,12)) + '-' + pad2(rint(1,28)))
+      : ('2026-' + pad2(rint(1,10)) + '-' + pad2(rint(1,28)));
+    segs.push({ from, to, condition_type: cond, condition_label: cond==='ZSSA'?'已激活':'未激活', valid_from: validFrom });
   }
   return segs;
 }
@@ -6676,6 +6801,13 @@ partPool.forEach(p=>{
 function partHasValidContract(code){
   const list = contractByPart[code] || [];
   return list.some(c=> c.date_of_document <= CONTRACT_TODAY && (!c.valid_to || c.valid_to >= CONTRACT_TODAY));
+}
+/* 替代是否超过一年：当前时间（设计稿演示基准日 CONTRACT_TODAY） − 替代时间 ＞ 365 天 → 是，否则 → 否 */
+function isReplaceOverOneYear(validFrom){
+  if(!validFrom) return '';
+  const [y,m,d] = validFrom.split('-').map(Number);
+  const [ty,tm,td] = CONTRACT_TODAY.split('-').map(Number);
+  return (new Date(ty, tm-1, td) - new Date(y, m-1, d)) > 365 * 86400000 ? '是' : '否';
 }
 {
   /* 先按 2~4 个件组装出完整的替代链，再为链上每个零件各生成一行，
@@ -6705,11 +6837,14 @@ function partHasValidContract(code){
       const latest = chain[k];
       /* 最新可采购件：取激活链链尾（即本行最新配件号）判断有效合同；无有效合同则为空，不向上回溯 */
       const purchasable = partHasValidContract(latest) ? latest : '';
+      const validFrom = segments[Math.min(ni, segments.length - 1)].valid_from;
       seq++;
       replaceData.push({
         id: 'R' + seq,
         material_code: node,
         new_material_code: latest,
+        valid_from: validFrom,
+        is_over_one_year: isReplaceOverOneYear(validFrom),
         material_chain_segments: segments,
         latest_purchasable_material_code: purchasable,
         manual_purchasable_material_code: manual,
@@ -6936,19 +7071,22 @@ const partSupplierDef = {
   data: partSupplierData,
 };
 const replaceDef = {
-  isExtension:false, detailTitle:'替代链', idField:'material_code', scrollX:1480, noExport:true,
+  isExtension:false, detailTitle:'替代链', idField:'material_code', scrollX:1760, noExport:true,
   columns:[
     {title:'配件号', key:'material_code', dataIndex:'material_code', width:145, fixed:'left', render:'link', sorter:(a,b)=>a.material_code.localeCompare(b.material_code)},
     {title:'最新配件号', key:'new_material_code', dataIndex:'new_material_code', width:145, sorter:(a,b)=>a.new_material_code.localeCompare(b.new_material_code)},
     {title:'物料替代链', key:'material_chain', dataIndex:'material_chain_segments', width:560, render:'chain'},
     {title:'最新可采购件', key:'latest_purchasable_material_code', dataIndex:'latest_purchasable_material_code', width:150},
     {title:'人工调整可采购件', key:'manual_purchasable_material_code', dataIndex:'manual_purchasable_material_code', width:165},
+    {title:'替代时间', key:'valid_from', dataIndex:'valid_from', width:130, sorter:(a,b)=>String(a.valid_from).localeCompare(String(b.valid_from))},
+    {title:'替代是否超过一年', key:'is_over_one_year', dataIndex:'is_over_one_year', width:150, render:'tag', colorMap:{'是':'orange','否':'default'}, sorter:(a,b)=>String(a.is_over_one_year).localeCompare(String(b.is_over_one_year))},
     {title:'更新时间', key:'update_time', dataIndex:'update_time', width:165, sorter:(a,b)=>a.update_time.localeCompare(b.update_time)},
     {title:'操作', key:'action', width:80, fixed:'right'},
   ],
   filters:[
     {key:'code', label:'配件号', type:'input', field:'material_code', placeholder:'配件号'},
     {key:'newcode', label:'最新配件号', type:'input', field:'new_material_code', placeholder:'最新配件号'},
+    {key:'overyear', label:'替代是否超过一年', type:'select', field:'is_over_one_year', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
   ],
   detailExtra:[
     {key:'creator', title:'创建人', dataIndex:'creator_name'},
@@ -7008,6 +7146,13 @@ const dealerExtDef = {
 /* ================= 需求预测模块（迭代3）模拟数据与页面定义 ================= */
 const fcABCs = ['A','B','C','D','E'];
 const fcPlanners = ['张明','李强','王芳','赵磊','陈晨','周颖'];
+// 采购组织：取配件主数据.采购组织去重值（PRD 2.4.3）
+const fcPurchOrgs = ['CJLR','JLRC'];
+function fcPurchOrg(code){
+  const t = String(code || ''); let h = 5381;
+  for(let i=0;i<t.length;i++) h = ((h*33) ^ t.charCodeAt(i)) >>> 0;
+  return fcPurchOrgs[h % fcPurchOrgs.length];
+}
 const fcVehicles = ['L460','L461','L551','L550','L663','X761','X760','X260'];
 const fcAbcColorMap = { A:'red', B:'orange', C:'gold', D:'blue', E:'default' };
 const fcDelivPlanners = ['孙磊','钱峰','吴敏','郑华','冯磊','许静'];
@@ -7052,7 +7197,7 @@ fcUATLongSeed.forEach(function(r,i){
   const sparse = total < 10;
   const rec = { id:'FCL'+(i+1), data_date:d, part_code:code, part_name:name,
     base:base||'-', planner:planner||'-', deliveryPlanner:pick(fcDelivPlanners),
-    vehicle:vehicle||'-', stopped:stopped||'否', abc:abc||'-', sparse,
+    vehicle:vehicle||'-', stopped:stopped||'否', abc:abc||'-', sparse, purch_org:fcPurchOrg(code),
     y1:fct[0], y2:fct[1], y3:fct[2], y4:fct[3], y5:fct[4], y6:fct[5], y7:fct[6], y8:fct[7], y9:fct[8], y10:fct[9],
     total_prediction:total, expected_stock:stock, risk_stock:risk,
     hist, fct, trendAxis:fcLongTrendYears, trendSplit:fcLongTrendSplit, trendUnit:'年',
@@ -7253,6 +7398,7 @@ const fcLongFilters = [
   ...fcUATLongFilters,
   { key:'adjusted', label:'是否调整', type:'select', field:'adjusted', options:[{value:'是',label:'是'},{value:'否',label:'否'}] },
   { key:'rounded', label:'是否取整', type:'select', field:'rounded', options:[{value:'是',label:'是'},{value:'否',label:'否'}] },
+  { key:'purch_org', label:'采购组织', type:'select', field:'purch_org', options:fcPurchOrgs.map(v=>({ value:v, label:v })) },
 ];
 /* 调整原因：人工调整预测值后必填（调整过的行未填时保存拦截，并给出行号 / 配件号） */
 const fcReasonCol = { title:'调整原因 *', key:'adj_reason', dataIndex:'adj_reason', width:170, render:'edittext' };
@@ -8096,14 +8242,45 @@ function fcPreCalc(raw, stock, moq, toIdx){
 }
 // 预计划（供应商数据同步用）：由长周期预测报表审批通过的配件生成，不实际生成计划
 const fcPrePlanData = Vue.reactive([]);
+// 详情弹窗「原始预测值」＝人工调整前的系统原始预测值（取 _orig 快照；无快照时回退 calcOrig / 当前值）
+function fcPlanOrig(src, toIdx){
+  const s = (src && (src._orig || src.calcOrig)) || src || {};
+  const o = {};
+  fcLongKeys.forEach(function(k,i){
+    // 汇总值 < 20 的稀疏件未执行圆整：原始预测值保留 2 位小数，不强制取整
+    o[k] = (toIdx !== undefined && i > toIdx) ? 0 : Math.max(0, Math.round((Number(s[k])||0)*100)/100);
+  });
+  return o;
+}
+// 稀疏件（汇总值 < 20）演示序列：原始预测值保留小数；调整后预测值为圆整后（或人工调整后）的整数
+const FC_SPARSE_DEC = [
+  [1.20, 0.80, 1.50, 0.60, 2.40, 1.30, 0.40, 0.70, 0.50, 0.30], // 合计 9.70 < 20
+  [2.30, 1.60, 1.10, 0.90, 0.70, 0.50, 0.40, 0.30, 0.20, 0.10], // 合计 8.10 < 20
+  [0.60, 0.90, 1.40, 1.80, 1.20, 0.70, 0.50, 0.30, 0.20, 0.10], // 合计 7.70 < 20
+];
+function fcSparseSeries(idx){ return (FC_SPARSE_DEC[idx % FC_SPARSE_DEC.length] || []).slice(); }
+function fcSparsePlanBase(dec){ return dec.map(function(v){ return Math.ceil(Number(v)||0); }); }
+function fcSeriesObj(arr){ const o = {}; fcLongKeys.forEach(function(k,i){ o[k] = Number(arr[i]) || 0; }); return o; }
 // 样例数据（设计稿演示）：十年预测 + 预期库存 + 计划数量，字段口径与「生成预计划」一致
 (function buildFcPrePlan(){
   for(let i=0;i<12;i++){
     const src = fcLongData[i % fcLongData.length];
-    const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(src[k])||0)));
+    const sparseIdx = [0, 3, 7].indexOf(i);
+    let raw, calcOrig, calcRaw;
+    if(sparseIdx >= 0){
+      // 汇总值 < 20 的稀疏件：原始预测值保留小数；调整后预测值为圆整后的整数
+      const dec = fcSparseSeries(sparseIdx);
+      calcOrig = fcSeriesObj(dec);
+      raw = fcSeriesObj(fcSparsePlanBase(dec));
+      calcRaw = raw;
+    } else {
+      raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(src[k])||0)));
+      calcOrig = fcPlanOrig(src);
+      calcRaw = raw;
+    }
     const life = fcLongKeys.reduce((a,k)=> a+raw[k],0);
-    const stock = Math.round(rnd()*Math.max(1,life)*0.45);
-    const moq = [20,50,80,100][i%4];
+    const stock = i%6===4 ? 0 : Math.round(rnd()*Math.max(1,life)*0.45);
+    const moq = i%6===1 ? 1 : [20,50,80,100][i%4];
     const c = fcPreCalc(raw, stock, moq);
     fcPrePlanData.push(Object.assign({
       id:'PRE'+(i+1), data_date:'2026-10-'+String(10+i%18).padStart(2,'0'),
@@ -8112,8 +8289,11 @@ const fcPrePlanData = Vue.reactive([]);
       eop_year:src.eop_year || fcEopYear(src.part_code, src.stopped),
       life_demand:life, expected_stock:stock,
       open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
-      deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-      calcRaw:raw, calcStep:c.step,
+      deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty,
+      calc_strategy: c.calc_strategy,
+      purch_org: src.purch_org || fcPurchOrg(src.part_code),
+      intercept_cond: '', fallback_note: '',
+      calcOrig: calcOrig, calcRaw:calcRaw, calcPlanBase:raw, calcSparse:sparseIdx>=0, calcStep:c.step,
       supplier:(supplierData[i % supplierData.length]||{}).supplier_name || '—',
       bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
       reg_date:'2026-11-'+String(10+i%18).padStart(2,'0'), reg_reason:'供应商同步登记',
@@ -8135,9 +8315,12 @@ const poAtbData = Vue.reactive([]);
     const src = fcBuyoutData[i % fcBuyoutData.length];
     const eopYear = src.eop_year;
     const toIdx = poAtbBuyoutToIdx(eopYear);
-    // 全生命周期累计需求＝买断区间内的预测需求合计（区间外年份不计入）
+    const sparseIdx = [0, 4, 9].indexOf(i);
+    const dec = sparseIdx >= 0 ? fcSparseSeries(sparseIdx) : null;
+    const intBase = dec ? fcSparsePlanBase(dec) : fcLongKeys.map(function(k){ return Math.max(0, Math.round(Number(src[k])||0)); });
+    // 全生命周期累计需求＝买断区间内的预测需求合计（区间外年份不计入；小数按生成计划取整后计）
     let life = 0;
-    for(let k=0;k<=toIdx;k++) life += Number(src['y'+(k+1)]) || 0;
+    for(let k=0;k<=toIdx;k++) life += Number(intBase[k]) || 0;
     life = Math.round(life);
     const stock = Math.round(rnd() * Math.max(1, life) * 0.55);
     const net = Math.max(0, life - stock);
@@ -8148,8 +8331,8 @@ const poAtbData = Vue.reactive([]);
     fcLongKeys.forEach(function(k){ alloc[k] = 0; });
     let left = stock; const nonzero = [];
     fcLongKeys.forEach(function(k, ki){
-      // 列表「第 X 年预测值」＝一次买断预测原始值，逐年均有值（买断区间外的年份同样展示）
-      const fv = Math.max(0, Math.round(Number(src[k])||0));
+      // 列表「第 X 年预测值」＝生成计划取整后的整数预测值，逐年均有值（买断区间外的年份同样展示）
+      const fv = Math.max(0, Number(intBase[ki]) || 0);
       yearCells[k] = fv;
       if(ki > toIdx){ raw[k] = 0; step[k] = 0; return; }
       raw[k] = fv;
@@ -8167,7 +8350,7 @@ const poAtbData = Vue.reactive([]);
       expected_stock:stock, life_demand:life, net_demand:net, moq,
       plan_qty:plan, adjust_qty:plan, adjust_reason:'',
       eop_year:eopYear, buyout_interval:poAtbBuyoutInterval(eopYear), buyout_year:toIdx + 1,
-      toIdx:toIdx, calcRaw:raw, calcStep:step, calcAlloc:alloc, calcFinal:final,
+      toIdx:toIdx, calcOrig: fcPlanOrig(dec ? fcSeriesObj(dec) : src, toIdx), calcRaw: dec ? fcPlanOrig(fcSeriesObj(fcSparsePlanBase(dec)), toIdx) : raw, calcPlanBase:raw, calcSparse:!!dec, calcStep:step, calcAlloc:alloc, calcFinal:final,
       eop_flag:eopYear <= FC_CUR_YEAR ? '是' : '否', bill_status:poRegStatuses[i % 4],
       approve_remark:'', approver:'', approve_time:'—',
       planner:src.planner,
@@ -8531,7 +8714,7 @@ const app = createApp({
     const collapsed = ref(false);
     const menuKeyword = ref('');
     const openGroups = reactive({ base:true, history:true, strategy:true, report:true });
-    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','rpt-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly','stock-alert',
+    const VALID_KEYS = ['strategy-purchase','strategy-service','strategy-stocking','strategy-transfer','strategy-increase','strategy-cycle','strategy-risk','strategy-riskRule','strategy-fallback','strategy-result','strategy-result-po','strategy-result-sto','mat-master','mat-ext','rpt-ext','wh-abc','wh-master','dealer','dms-dealer','dealer-ext','supplier','supplier-ext','part-supplier','replace','plan-hier-3','gp-params','svc-dash','all-time-buy-report','domestic-supply-report','acc-monthly','acc-weekly','stock-alert','net-stock-alert',
       'fc-new','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best','fc-backtest',
       'activity-register','data-sense-task','order-monitor',
       'part-group','po-regular','po-history','po-export','sto-week','sto-export','sto-summary','sto-next',
@@ -8658,7 +8841,8 @@ const app = createApp({
       { type:'item', key:'domestic-supply-report', parent:'report', title:'国产供应件报表', icon:'📦' },
       { type:'item', key:'acc-monthly', parent:'report', title:'月度预测准确率', icon:'📈' },
       { type:'item', key:'acc-weekly', parent:'report', title:'周度预测准确率', icon:'📉' },
-      { type:'item', key:'stock-alert', parent:'report', title:'库存短缺与过量预警', icon:'⚠️' },
+      { type:'item', key:'stock-alert', parent:'report', title:'分仓级库存短缺与过量预警', icon:'⚠️' },
+      { type:'item', key:'net-stock-alert', parent:'report', title:'全网级库存短缺与过量预警', icon:'⚠️' },
     ];
     /* 注意：genericKeys 每增一个 key，必须同步在 pageDefs 中提供定义，否则 setup 初始化 genFilters 时会抛错导致白屏 */
     const genericKeys = ['mat-master','mat-ext','rpt-ext','wh-master','dealer-ext','supplier','supplier-ext','part-supplier','replace','replace-ext','fc-long','fc-long-history','fc-buyout','fc-regular','fc-regular-history','fc-wh-regular','fc-wh-regular-history','fc-best',
@@ -8807,24 +8991,40 @@ const app = createApp({
       fcLongLogOpen.value = true;
     }
     /* 预计划：仅同步供应商数据，不实际生成计划，写入 fcPrePlanData
-       生成范围拆为「生成预计划」（须勾选、仅生成选中）与「全量生成预计划」（无需勾选、生成全部已审批），与全量审批同构 */
+       生成范围同「批量圆整」（PRD 2.3.2.2 / 2.4.2）：有勾选→仅勾选零件，无勾选→当前页签+查询条件下全部已审批零件 */
     const fcPreOpen = ref(false);
     const fcPreDone = ref(false);
     const fcLongPreAll = ref(false); // true=全量生成预计划（全部已审批）；false=仅生成勾选零件
     const fcLongApprovedRows = computed(()=> fcLongData.filter(r=> r.app_status==='审批通过'));
+    const fcPreBatchTargets = computed(()=>{
+      const src = fcLongSel.value.length ? fcLongSelRows.value : (pageDefs['fc-long'] ? genFiltered.value : []);
+      return src.filter(r=> r.app_status==='审批通过');
+    });
     const fcPreTargets = computed(()=> fcLongPreAll.value
       ? fcLongApprovedRows.value
       : fcLongSelRows.value.filter(r=> r.app_status==='审批通过'));
     const fcPreDesc = computed(()=> fcLongPreAll.value
       ? ('无需勾选，将对全部已审批的 '+fcPreTargets.value.length+' 个配件生成预计划')
       : ('已选择 '+fcPreTargets.value.length+' 个配件（须均已审批通过）'));
-    /* 生成预计划弹窗明细：配件 × 10 年预测值，末列合计、末行汇总，与 All Time Buy 计划生成弹窗口径一致 */
+    /* 生成预计划（PRD 2.3.2.2）：不做拦截校验直接生成，不留痕；
+       取不到 MOQ 按 1、预测未圆整按批量圆整规则圆整 */
+    function fcPreFallback(r){
+      const code = String(r.part_code || ''); let h = 7;
+      for(let i=0;i<code.length;i++) h = (h*31 + code.charCodeAt(i)) % 100003;
+      const moqMissing = (h % 9 === 4 || h % 9 === 0);
+      const unrounded = (h % 4 === 1);
+      const notes = [];
+      if(moqMissing) notes.push('MOQ 未维护，按 1 处理');
+      if(unrounded) notes.push('预测未圆整，按批量圆整规则取整');
+      return { moqMissing:moqMissing, unrounded:unrounded, note: notes.join('；') };
+    }
+    /* 生成预计划弹窗明细：配件 × 10 年预测值，末列合计、末行汇总（不再罗列拦截条件） */
     const fcPreGenCols = computed(()=>{
       const cols = [
         { title:'配件号', dataIndex:'part_code', width:150, fixed:'left' },
-        { title:'配件名称', dataIndex:'part_name', width:240, ellipsis:true, fixed:'left' },
-        { title:'停产时间', dataIndex:'eop_year', width:100, align:'center' },
-        { title:'买断区间', dataIndex:'buyout_interval', width:120 },
+        { title:'配件名称', dataIndex:'part_name', width:220, ellipsis:true, fixed:'left' },
+        { title:'停产时间', dataIndex:'eop_year', width:96, align:'center' },
+        { title:'买断区间', dataIndex:'buyout_interval', width:110 },
       ];
       fcBuyoutYears.forEach(function(y){
         cols.push({ title:y, dataIndex:'y'+(fcBuyoutYears.indexOf(y)+1), width:68, align:'right' });
@@ -8836,6 +9036,11 @@ const app = createApp({
       const row = { id:r.id, part_code:r.part_code, part_name:r.part_name,
         eop_year:r.eop_year || fcEopYear(r.part_code, r.stopped) };
       row.buyout_interval = poAtbBuyoutInterval(row.eop_year);
+      const fb = fcPreFallback(r);
+      row.hit = !!fb.note;
+      row.moqMissing = fb.moqMissing;
+      row.unrounded = fb.unrounded;
+      row.fbNote = fb.note;
       let total = 0;
       fcLongKeys.forEach(function(k){
         const v = Math.max(0, Math.round(Number(r[k])||0));
@@ -8844,10 +9049,12 @@ const app = createApp({
       row.total = total;
       return row;
     }));
+    const fcPreHitCount = computed(()=> fcPreGenSelRows.value.filter(function(r){ return r.hit; }).length);
+    const fcPreIgnoreMsg = computed(()=> fcPreDesc.value + '。生成时将同时产出两份预计划：① 按 10 年全周期生成的预计划；② 按 EOP 年份买断生成的预计划（买断区间为计划生成当年 ~ 停产年+9）。下方按配件维度逐年展示 10 年预测值，末列为 10 年预测合计；预计划无需拦截校验，直接生成，仅用于供应商数据同步，不实际生成采购 / 调拨计划。');
     const fcPreGenRows = computed(()=>{
       const rows = fcPreGenSelRows.value;
       if(!rows.length) return [];
-      const t = { id:'__PRE_TOTAL__', part_code:'合计', part_name:'共 '+rows.length+' 个配件', eop_year:'', buyout_interval:'' };
+      const t = { id:'__PRE_TOTAL__', part_code:'合计', part_name:'共 '+rows.length+' 个配件', eop_year:'', buyout_interval:'', fbNote:'' };
       let grand = 0;
       fcLongKeys.forEach(function(k){
         let s = 0; rows.forEach(function(r){ s += Number(r[k])||0; });
@@ -8856,29 +9063,40 @@ const app = createApp({
       t.total = grand;
       return rows.concat([t]);
     });
-    function fcPreGenRowClass(rec){ return rec.id === '__PRE_TOTAL__' ? 'fc-bridge-total-row' : ''; }
+    function fcPreGenRowClass(rec){
+      if(rec.id === '__PRE_TOTAL__') return 'fc-bridge-total-row';
+      return '';
+    }
     function fcPreGenerate(){
       const sel = fcPreTargets.value;
       if(!sel.length){ antd.message.warning(fcLongPreAll.value?'暂无已审批通过的配件可生成预计划':'请先勾选已审批通过的配件生成预计划'); return; }
       fcPrePlanData.length = 0;
       let sum = 0;
       sel.forEach(function(r,idx){
-        const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(r[k])||0)));
+        const fb = fcPreFallback(r);
+        const orig = fcPlanOrig(r);
+        const dec = fcLongKeys.some(k=> !Number.isInteger(Number(orig[k])||0));
+        const raw = {}; fcLongKeys.forEach(k=> raw[k] = Math.max(0, Math.round(Number(orig[k])||0)));
         const total = fcLongKeys.reduce((a,k)=> a+raw[k],0);
         sum += total;
         const stock = Math.round(rnd()*Math.max(1,total)*0.45);
-        const moq = [20,50,80,100][idx%4];
+        const moq = fb.moqMissing ? 1 : [20,50,80,100][idx%4];
         const c = fcPreCalc(raw, stock, moq);
+        const strategy = c.calc_strategy;
+        const supplierName = (supplierData[idx % supplierData.length]||{}).supplier_name || '—';
         fcPrePlanData.push(Object.assign({
           id:'PRE'+Date.now()+'_'+idx, data_date:polNow().slice(0,10),
           part_code:r.part_code, part_name:r.part_name, base:r.base,
-          planner:r.planner, abc:r.abc, stopped:r.stopped,
+          planner: r.planner, abc:r.abc, stopped:r.stopped,
           eop_year:r.eop_year || fcEopYear(r.part_code, r.stopped),
+          purch_org: r.purch_org || fcPurchOrg(r.part_code),
           life_demand:total, expected_stock:stock,
           open_po_qty:c.open_po_qty, available_qty:c.available_qty, asn_qty:c.asn_qty, in_transit_qty:c.in_transit_qty, bo_qty:c.bo_qty,
-          deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:c.calc_strategy,
-          calcRaw:raw, calcStep:c.step,
-          supplier:(supplierData[idx % supplierData.length]||{}).supplier_name || '—',
+          deducted_qty:c.deducted_qty, moq:moq, plan_qty:c.plan_qty, diff_qty:c.diff_qty, calc_strategy:strategy,
+          intercept_cond: '',
+          fallback_note: '',
+          calcOrig: orig, calcRaw: raw, calcPlanBase:raw, calcSparse:dec, calcStep:c.step,
+          supplier:supplierName,
           bill_status:'—', remark:'预计划·由长周期预测审批通过后生成',
           reg_date:'', reg_reason:'',
         }, c.final));
@@ -9081,7 +9299,8 @@ const app = createApp({
       const n = isEop ? Math.min(10, r.toIdx + 1) : 10;
       const line = function(label, obj){ const o = {label:label, total:0}; for(let i=0;i<n;i++){ const v = Number((obj||{})[fcLongKeys[i]])||0; o['y'+(i+1)] = v; o.total += v; } return o; };
       const rows = [
-        line('原始预测值', r.calcRaw),
+        line('原始预测值', r.calcOrig || r.calcRaw),
+        line('调整后预测值', r.calcRaw),
         line('扣减库存后', r.calcStep),
       ];
       const alloc = {}; fcLongKeys.forEach(function(k,i){ alloc[k] = (Number(r['y'+(i+1)])||0) - (Number((r.calcStep||{})[k])||0); });
@@ -9111,7 +9330,8 @@ const app = createApp({
         return o;
       };
       return [
-        line('原始预测值', r.calcRaw),
+        line('原始预测值', r.calcOrig || r.calcRaw),
+        line('调整后预测值', r.calcRaw),
         line('扣减库存后', r.calcStep),
         line('取整差额分摊', r.calcAlloc),
         line('All Time Buy 各年计划值', r.calcFinal),
@@ -11444,6 +11664,7 @@ const app = createApp({
           { key:'planner', label:'计划员', type:'select', w:110, options:fcPlanners },
           { key:'abc', label:'ABC分类', type:'select', w:110, options:fcABCs },
           { key:'supplier', label:'供应商', type:'input', w:140 },
+          { key:'purch_org', label:'采购组织', type:'select', w:120, options:fcPurchOrgs },
           { key:'reg_date', label:'登记日期', type:'daterange', w:240 },
         ],
         columns:[
@@ -11518,13 +11739,15 @@ const app = createApp({
       if(prePlanMode.value !== 'eop') return fcPrePlanData;
       return fcPrePlanData.map(function(r){
         const toIdx = poAtbBuyoutToIdx(r.eop_year);
-        const raw = {}; fcLongKeys.forEach(function(k){ raw[k] = Math.max(0, Math.round(Number((r.calcRaw||{})[k])||0)); });
+        const base = r.calcPlanBase || r.calcRaw || {};
+        const raw = {}; fcLongKeys.forEach(function(k,i){ raw[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0; });
         const c = fcPreCalc(raw, r.expected_stock, r.moq, toIdx);
         let life = 0; fcLongKeys.forEach(function(k,i){ if(i<=toIdx) life += raw[k]; });
+        const adj = {}; fcLongKeys.forEach(function(k,i){ adj[k] = i<=toIdx ? Math.max(0, Math.round(Number(base[k])||0)) : 0; });
         return Object.assign({}, r, {
           toIdx:toIdx, eop_year:r.eop_year, buyout_interval:poAtbBuyoutInterval(r.eop_year),
           life_demand:life, deducted_qty:c.deducted_qty, plan_qty:c.plan_qty, diff_qty:c.diff_qty,
-          calc_strategy:c.calc_strategy, calcRaw:raw, calcStep:c.step,
+          calc_strategy:c.calc_strategy, calcOrig: fcPlanOrig(r, toIdx), calcRaw:adj, calcPlanBase:raw, calcStep:c.step,
         }, c.final);
       });
     });
@@ -11562,8 +11785,13 @@ const app = createApp({
           const rv = r[fl.key];
           if(fl.type==='daterange'){
             const span = Array.isArray(v) ? v : [];
-            if(!span.length || !span[0] || !span[1]) return true;
-            return String(rv||'') >= span[0] && String(rv||'') <= span[1];
+            const s0 = span[0] || '', s1 = span[1] || '';
+            if(!s0 && !s1) return true;
+            const sv = rv === undefined || rv === null ? '' : String(rv);
+            if(!sv) return false; // 未登记（登记日期为空）不命中任何日期范围
+            if(s0 && sv < s0) return false;
+            if(s1 && sv > s1) return false;
+            return true;
           }
           if(rv===undefined || rv===null) return false;
           if(poPlanBatchKeys.includes(fl.key)) return matchBatchQuery(rv, v);
@@ -13048,99 +13276,144 @@ const app = createApp({
     function dsrSummaryRowClass(r){ return r&&r.isTotal ? 'dsr-sum-row' : ''; }
 
 
-    /* ================= 报表 · 库存短缺与过量预警（演示数据，仅 UI 展示） ================= */
-    const saDataDate = '2026-12-04';
-    const saRows = [
-      { rk:'s1', date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', latest:'LR062542', veh:'L550', cat1:'制动系统', cat2:'摩擦片', wh:'CJV1', abc:'A', openPo:10, avail:50, inTransit:50, bo:10, expStock:100, overQty:0, d12:20, d36:30, fcNext:0, target:100, orderPoint:75, maxLine:200, minLine:150, fallback:'', adjReason:'', avg3:10, expMonths:10, expDays:300, availMonths:5, availDays:150, fastQty:60, fastDate:'2026/12/18', pipeDate:'2027/07/25', boDate:'2027/02/25', fc10y:1000, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
-      { rk:'s2', date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', latest:'LR071495', veh:'L550', cat1:'底盘', cat2:'减振器', wh:'CJDC', abc:'A', openPo:120, avail:380, inTransit:90, bo:20, expStock:570, overQty:170, d12:210, d36:300, fcNext:60, target:300, orderPoint:200, maxLine:400, minLine:150, fallback:'', adjReason:'', avg3:70, expMonths:8.14, expDays:244.29, availMonths:5.43, availDays:162.86, fastQty:100, fastDate:'2026/12/20', pipeDate:'2027/03/10', boDate:'2027/01/15', fc10y:2100, isDull:0, partDullQty:0, isPartDull:0, hasActivity:1, warn:'高库存预警', availWarn:'高库存预警', tag:'正常', tagNote:'活动期间不判定过量' },
-      { rk:'s3', date:'2026-12-04', org:'JLR', code:'LR019883', name:'火花塞（单支）', latest:'LR019884', veh:'X760', cat1:'发动机', cat2:'点火', wh:'CN00', abc:'C', openPo:0, avail:120, inTransit:0, bo:0, expStock:120, overQty:0, d12:0, d36:45, fcNext:0, target:60, orderPoint:40, maxLine:150, minLine:50, fallback:'', adjReason:'C 类兜底', avg3:0, expMonths:999, expDays:29970, availMonths:999, availDays:29970, fastQty:0, fastDate:'2108/10/18', pipeDate:'2108/10/18', boDate:'2108/10/18', fc10y:300, isDull:0, partDullQty:30, isPartDull:1, hasActivity:0, warn:'预期库存正常', availWarn:'预期库存正常', tag:'部分呆滞', tagNote:'12 个月无需求、36 个月有需求' },
-      { rk:'s4', date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', latest:'LR011124', veh:'L462', cat1:'发动机', cat2:'滤清器', wh:'CJDC', abc:'A', openPo:40, avail:20, inTransit:30, bo:60, expStock:30, overQty:0, d12:180, d36:260, fcNext:50, target:220, orderPoint:150, maxLine:400, minLine:120, fallback:'', adjReason:'', avg3:60, expMonths:0.5, expDays:15, availMonths:0.33, availDays:10, fastQty:80, fastDate:'2026/12/12', pipeDate:'2027/01/20', boDate:'2027/01/08', fc10y:1800, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
-      { rk:'s5', date:'2026-12-04', org:'JLR', code:'LR095742', name:'燃油泵总成', latest:'LR095743', veh:'X760', cat1:'燃油', cat2:'泵', wh:'CJV0', abc:'B', openPo:20, avail:600, inTransit:10, bo:5, expStock:625, overQty:325, d12:0, d36:0, fcNext:0, target:150, orderPoint:100, maxLine:300, minLine:80, fallback:'', adjReason:'', avg3:0, expMonths:999, expDays:29970, availMonths:999, availDays:29970, fastQty:30, fastDate:'2026/12/25', pipeDate:'2027/05/01', boDate:'2108/10/18', fc10y:0, isDull:1, partDullQty:0, isPartDull:0, hasActivity:0, warn:'高库存预警', availWarn:'高库存预警', tag:'呆滞', tagNote:'12/36 个月均无需求' },
-      { rk:'s6', date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', latest:'LR000002', veh:'L550', cat1:'空调', cat2:'滤清器', wh:'CJV1', abc:'B', openPo:80, avail:210, inTransit:40, bo:15, expStock:315, overQty:15, d12:150, d36:240, fcNext:30, target:260, orderPoint:180, maxLine:300, minLine:100, fallback:'', adjReason:'', avg3:50, expMonths:6.3, expDays:189, availMonths:4.2, availDays:126, fastQty:70, fastDate:'2026/12/16', pipeDate:'2027/02/28', boDate:'2027/01/30', fc10y:1500, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'高库存预警', availWarn:'预期库存正常', tag:'正常', tagNote:'正常' },
-      { rk:'s7', date:'2026-12-04', org:'JLR', code:'LR014376', name:'发电机传动带', latest:'LR014377', veh:'X761', cat1:'发动机', cat2:'传动', wh:'CN02', abc:'C', openPo:30, avail:95, inTransit:20, bo:10, expStock:135, overQty:0, d12:60, d36:90, fcNext:15, target:110, orderPoint:70, maxLine:200, minLine:60, fallback:'', adjReason:'', avg3:20, expMonths:6.75, expDays:202.5, availMonths:4.75, availDays:142.5, fastQty:40, fastDate:'2026/12/22', pipeDate:'2027/04/12', boDate:'2027/02/28', fc10y:600, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'预期库存正常', availWarn:'预期库存正常', tag:'正常', tagNote:'正常' },
-      { rk:'s8', date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', latest:'LR098764', veh:'L551', cat1:'车身', cat2:'雨刮', wh:'CJV3', abc:'B', openPo:0, avail:35, inTransit:0, bo:25, expStock:10, overQty:0, d12:120, d36:200, fcNext:20, target:140, orderPoint:90, maxLine:250, minLine:70, fallback:'', adjReason:'', avg3:40, expMonths:0.25, expDays:7.5, availMonths:0.88, availDays:26.25, fastQty:50, fastDate:'2026/12/10', pipeDate:'2027/01/05', boDate:'2027/01/02', fc10y:900, isDull:0, partDullQty:0, isPartDull:0, hasActivity:0, warn:'低库存预警', availWarn:'低库存预警', tag:'正常', tagNote:'正常' },
-    ];
-    const saColumns = [
-      { title:'销售组织', dataIndex:'org', width:95 },
-      { title:'配件号', dataIndex:'code', key:'code', width:125 },
-      { title:'配件名称（en）', dataIndex:'name', width:160 },
-      { title:'最新替代件号', dataIndex:'latest', width:125 },
-      { title:'车型', dataIndex:'veh', width:85 },
-      { title:'一级分类', dataIndex:'cat1', width:100 },
-      { title:'二级分类', dataIndex:'cat2', width:100 },
-      { title:'仓库', dataIndex:'wh', width:85 },
-      { title:'分仓ABC分类', dataIndex:'abc', width:115 },
-      { title:'open_po数量', dataIndex:'openPo', width:115, align:'right' },
-      { title:'可用库存数量', dataIndex:'avail', width:125, align:'right' },
-      { title:'库间在途数量', dataIndex:'inTransit', width:125, align:'right' },
-      { title:'缺货数量', dataIndex:'bo', width:105, align:'right' },
-      { title:'预期库存数量', dataIndex:'expStock', width:125, align:'right' },
-      { title:'库存过量数量', dataIndex:'overQty', key:'over', width:125, align:'right', sorter:(a,b)=>a.overQty-b.overQty, defaultSortOrder:'descend' },
-      { title:'过去12个月需求', dataIndex:'d12', width:135, align:'right' },
-      { title:'过去36个月需求', dataIndex:'d36', width:135, align:'right' },
-      { title:'预测数量（下个自然月）', dataIndex:'fcNext', width:170, align:'right' },
-      { title:'目标库存', dataIndex:'target', width:100, align:'right' },
-      { title:'订购点', dataIndex:'orderPoint', width:90, align:'right' },
-      { title:'最高风控线', dataIndex:'maxLine', width:110, align:'right' },
-      { title:'最低风控线', dataIndex:'minLine', width:110, align:'right' },
-      { title:'兜底值', dataIndex:'fallback', width:90 },
-      { title:'调整原因', dataIndex:'adjReason', width:110 },
-      { title:'过去3个月均值', dataIndex:'avg3', width:135, align:'right' },
-      { title:'预期库存月数', dataIndex:'expMonths', width:125, align:'right' },
-      { title:'预期库存天数', dataIndex:'expDays', width:125, align:'right' },
-      { title:'可用月数', dataIndex:'availMonths', width:100, align:'right' },
-      { title:'可用天数', dataIndex:'availDays', width:100, align:'right' },
-      { title:'预计最快到货数量', dataIndex:'fastQty', width:145, align:'right' },
-      { title:'预计最快到货日期', dataIndex:'fastDate', width:145 },
-      { title:'pipeline_bo_forecast_date', dataIndex:'pipeDate', width:195 },
-      { title:'bo_forecast_date', dataIndex:'boDate', width:150 },
-      { title:'10年预测总量', dataIndex:'fc10y', width:120, align:'right' },
-      { title:'是否呆滞', dataIndex:'isDull', width:100, align:'right' },
-      { title:'部分呆滞数量', dataIndex:'partDullQty', width:125, align:'right' },
-      { title:'是否部分呆滞', dataIndex:'isPartDull', width:125, align:'right' },
-      { title:'是否有活动', dataIndex:'hasActivity', width:105, align:'right' },
-      { title:'预期库存预警', dataIndex:'warn', key:'warn', width:125 },
-      { title:'可用预警', dataIndex:'availWarn', key:'availWarn', width:115 },
-      { title:'库存标签', dataIndex:'tag', key:'tag', width:105 },
-      { title:'标签说明', dataIndex:'tagNote', width:180 },
-      { title:'数据日期', dataIndex:'date', width:105 },
-    ];
-    const saDateOptions = [{value:'2026-12-04',label:'2026-12-04（最新）'},{value:'2026-12-03',label:'2026-12-03'},{value:'2026-12-02',label:'2026-12-02'}];
-    const saOrgOptions = saOrgOptionsFn();
-    function saOrgOptionsFn(){ return ['CJLR','JLR','GLR'].map(v=>({value:v,label:v})); }
+    /* ================= 报表 · 分仓级库存短缺与过量预警（演示数据，仅 UI 展示） ================= */
+    const saDataDate = '2026/12/04';
+    const SA_LATEST_DATE = '2026-12-04';
+    const saRows = [{"rk": "s1", "date": "2026/12/04", "org": "CJLR", "wh": "CJV1", "code": "LR062541", "name": "前制动摩擦片", "latest": "LR062541", "veh": "L550", "cat1": "制动系统", "cat2": "摩擦片", "abc": "A", "openPo": 10, "avail": 50, "inTransit": 50, "bo": 10, "expStock": 100, "avg3": 10, "avg6": 9, "avg12": 8, "weightedAvg": 9.3, "latestWeighted": 9.3, "expMonths": 10.75, "expDays": 322.58, "availMonths": 5.38, "availDays": 161.29, "fastDate": "2026/12/18", "fastQty": 60, "d12": 96, "d36": 300, "target": 100, "orderPoint": 75, "maxLine": 200, "minLine": 150, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "预期库存正常", "availWarn": "低库存预警", "w1": 12, "w2": 14, "w3": 10, "w4": 16, "w5": 13, "w6": 15, "w7": 11, "w8": 12, "w9": 12, "w10": 14, "w11": 11, "w12": 16, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s2", "date": "2026/12/04", "org": "CJLR", "wh": "CJDC", "code": "LR071494", "name": "前减振器总成", "latest": "LR071494", "veh": "L550", "cat1": "底盘", "cat2": "减振器", "abc": "A", "openPo": 120, "avail": 380, "inTransit": 90, "bo": 20, "expStock": 570, "avg3": 70, "avg6": 70, "avg12": 70, "weightedAvg": 70.0, "latestWeighted": 70.0, "expMonths": 8.14, "expDays": 244.29, "availMonths": 5.43, "availDays": 162.86, "fastDate": "2026/12/20", "fastQty": 100, "d12": 840, "d36": 2500, "target": 600, "orderPoint": 450, "maxLine": 700, "minLine": 500, "adjReason": "", "activity_flag": "是", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "预期库存正常", "availWarn": "低库存预警", "w1": 68, "w2": 72, "w3": 66, "w4": 74, "w5": 70, "w6": 76, "w7": 68, "w8": 70, "w9": 72, "w10": 68, "w11": 74, "w12": 70, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s3", "date": "2026/12/04", "org": "JLR", "wh": "CN00", "code": "LR019883", "name": "火花塞（单支）", "latest": "LR019883", "veh": "X760", "cat1": "发动机", "cat2": "点火", "abc": "C", "openPo": 0, "avail": 120, "inTransit": 0, "bo": 0, "expStock": 120, "avg3": 0, "avg6": 0, "avg12": 0, "weightedAvg": 0.0, "latestWeighted": 0, "expMonths": -1, "expDays": -1, "availMonths": -1, "availDays": -1, "fastDate": "2108/10/18", "fastQty": 0, "d12": 0, "d36": 45, "target": 60, "orderPoint": 40, "maxLine": 150, "minLine": 50, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "高库存预警", "availWarn": "高库存预警", "w1": 0, "w2": 0, "w3": 0, "w4": 0, "w5": 0, "w6": 0, "w7": 0, "w8": 0, "w9": 0, "w10": 0, "w11": 0, "w12": 0, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s4", "date": "2026/12/04", "org": "CJLR", "wh": "CJDC", "code": "LR011123", "name": "机油滤清器总成", "latest": "LR011124", "veh": "L462", "cat1": "发动机", "cat2": "滤清器", "abc": "A", "openPo": 40, "avail": 300, "inTransit": 30, "bo": 20, "expStock": 350, "avg3": 12, "avg6": 12, "avg12": 12, "weightedAvg": 12.0, "latestWeighted": 10.0, "expMonths": 29.17, "expDays": 875.0, "availMonths": 25.0, "availDays": 750.0, "fastDate": "2026/12/12", "fastQty": 80, "d12": 180, "d36": 260, "target": 220, "orderPoint": 150, "maxLine": 400, "minLine": 120, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "是", "excessQty": 120, "tag": "分仓过剩", "tagNote": "被替代，替代超过1年", "warn": "高库存预警", "availWarn": "高库存预警", "w1": 11, "w2": 13, "w3": 12, "w4": 14, "w5": 11, "w6": 13, "w7": 12, "w8": 14, "w9": 11, "w10": 13, "w11": 12, "w12": 14, "validFrom": "2024/03/02", "overOneYear": "是", "chain": "LR011123 → LR011124 → LR011125", "chainOff": [1]}, {"rk": "s5", "date": "2026/12/04", "org": "JLR", "wh": "CJV0", "code": "LR095742", "name": "燃油泵总成", "latest": "LR095743", "veh": "X760", "cat1": "燃油", "cat2": "泵", "abc": "B", "openPo": 20, "avail": 600, "inTransit": 10, "bo": 5, "expStock": 625, "avg3": 0, "avg6": 0, "avg12": 0, "weightedAvg": 0.0, "latestWeighted": 8.5, "expMonths": -1, "expDays": -1, "availMonths": -1, "availDays": -1, "fastDate": "2026/12/25", "fastQty": 30, "d12": 0, "d36": 0, "target": 150, "orderPoint": 100, "maxLine": 300, "minLine": 80, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "是", "isDull": "是", "dullQty": 600, "isExcess": "否", "excessQty": 0, "tag": "分仓呆滞", "tagNote": "被替代，替代未超过1年", "warn": "高库存预警", "availWarn": "高库存预警", "w1": 0, "w2": 0, "w3": 0, "w4": 0, "w5": 0, "w6": 0, "w7": 0, "w8": 0, "w9": 0, "w10": 0, "w11": 0, "w12": 0, "validFrom": "2026/09/01", "overOneYear": "否", "chain": "LR095742 → LR095743", "chainOff": []}, {"rk": "s6", "date": "2026/12/04", "org": "CJLR", "wh": "CJV1", "code": "02C2P25272", "name": "空调滤清器总成", "latest": "02C2P25272", "veh": "L550", "cat1": "空调", "cat2": "滤清器", "abc": "B", "openPo": 80, "avail": 210, "inTransit": 40, "bo": 15, "expStock": 315, "avg3": 50, "avg6": 50, "avg12": 50, "weightedAvg": 50.0, "latestWeighted": 50.0, "expMonths": 6.3, "expDays": 189.0, "availMonths": 4.2, "availDays": 126.0, "fastDate": "2026/12/16", "fastQty": 70, "d12": 600, "d36": 1500, "target": 400, "orderPoint": 300, "maxLine": 450, "minLine": 320, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "预期库存正常", "availWarn": "低库存预警", "w1": 48, "w2": 52, "w3": 46, "w4": 54, "w5": 50, "w6": 56, "w7": 48, "w8": 50, "w9": 52, "w10": 48, "w11": 54, "w12": 50, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s7", "date": "2026/12/04", "org": "JLR", "wh": "CN02", "code": "LR014376", "name": "发电机传动带", "latest": "LR014377", "veh": "X761", "cat1": "发动机", "cat2": "传动", "abc": "C", "openPo": 30, "avail": 95, "inTransit": 20, "bo": 10, "expStock": 135, "avg3": 20, "avg6": 20, "avg12": 20, "weightedAvg": 20.0, "latestWeighted": 18.0, "expMonths": 6.75, "expDays": 202.5, "availMonths": 4.75, "availDays": 142.5, "fastDate": "2026/12/22", "fastQty": 40, "d12": 240, "d36": 720, "target": 180, "orderPoint": 110, "maxLine": 220, "minLine": 60, "adjReason": "", "activity_flag": "否", "isNew36": "是", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "预期库存正常", "availWarn": "低库存预警", "w1": 19, "w2": 21, "w3": 20, "w4": 22, "w5": 19, "w6": 21, "w7": 20, "w8": 22, "w9": 19, "w10": 21, "w11": 20, "w12": 22, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s8", "date": "2026/12/04", "org": "CJLR", "wh": "CJV3", "code": "LR098763", "name": "雨刮片总成", "latest": "LR098763", "veh": "L551", "cat1": "车身", "cat2": "雨刮", "abc": "B", "openPo": 0, "avail": 35, "inTransit": 0, "bo": 25, "expStock": 10, "avg3": 40, "avg6": 40, "avg12": 40, "weightedAvg": 40.0, "latestWeighted": 40.0, "expMonths": 0.25, "expDays": 7.5, "availMonths": 0.88, "availDays": 26.25, "fastDate": "2026/12/10", "fastQty": 50, "d12": 480, "d36": 1200, "target": 140, "orderPoint": 90, "maxLine": 250, "minLine": 70, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "是", "isDull": "否", "dullQty": 0, "isExcess": "否", "excessQty": 0, "tag": "正常", "tagNote": "正常", "warn": "低库存预警", "availWarn": "低库存预警", "w1": 38, "w2": 42, "w3": 40, "w4": 44, "w5": 38, "w6": 42, "w7": 40, "w8": 44, "w9": 38, "w10": 42, "w11": 40, "w12": 44, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}, {"rk": "s9", "date": "2026/12/04", "org": "CJLR", "wh": "CJV1", "code": "LR011123", "name": "机油滤清器总成", "latest": "LR011124", "veh": "L462", "cat1": "发动机", "cat2": "滤清器", "abc": "A", "openPo": 40, "avail": 600, "inTransit": 30, "bo": 20, "expStock": 650, "avg3": 10, "avg6": 10, "avg12": 10, "weightedAvg": 10.0, "latestWeighted": 10, "expMonths": 65.0, "expDays": 1950.0, "availMonths": 60.0, "availDays": 1800.0, "fastDate": "2026/12/12", "fastQty": 80, "d12": 120, "d36": 440, "target": 220, "orderPoint": 150, "maxLine": 400, "minLine": 120, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "是", "excessQty": 480, "tag": "分仓过剩", "tagNote": "需求下降", "warn": "高库存预警", "availWarn": "高库存预警", "w1": 10, "w2": 10, "w3": 10, "w4": 10, "w5": 10, "w6": 10, "w7": 10, "w8": 10, "w9": 10, "w10": 10, "w11": 10, "w12": 10, "validFrom": "2024/03/02", "overOneYear": "是", "chain": "LR011123 → LR011124", "chainOff": []}, {"rk": "s10", "date": "2026/12/04", "org": "CJLR", "wh": "CJV2", "code": "LR098763", "name": "雨刮片总成", "latest": "LR098763", "veh": "L551", "cat1": "车身", "cat2": "雨刮", "abc": "B", "openPo": 0, "avail": 200, "inTransit": 0, "bo": 0, "expStock": 200, "avg3": 8, "avg6": 8, "avg12": 8, "weightedAvg": 8.0, "latestWeighted": 8, "expMonths": 25.0, "expDays": 750.0, "availMonths": 25.0, "availDays": 750.0, "fastDate": "2026/12/10", "fastQty": 0, "d12": 96, "d36": 266, "target": 140, "orderPoint": 90, "maxLine": 250, "minLine": 70, "adjReason": "", "activity_flag": "否", "isNew36": "否", "isAtb": "否", "isDull": "否", "dullQty": 0, "isExcess": "是", "excessQty": 104, "tag": "分仓过剩", "tagNote": "最小采购量限制", "warn": "高库存预警", "availWarn": "高库存预警", "w1": 8, "w2": 8, "w3": 8, "w4": 8, "w5": 8, "w6": 8, "w7": 8, "w8": 8, "w9": 8, "w10": 8, "w11": 8, "w12": 8, "validFrom": "", "overOneYear": "", "chain": "", "chainOff": []}];
+    const saColumns = [{"title": "数据日期", "dataIndex": "date", "width": 105, "fixed": "left"}, {"title": "销售组织", "dataIndex": "org", "width": 88, "fixed": "left"}, {"title": "仓库", "dataIndex": "wh", "width": 84, "fixed": "left"}, {"title": "配件号", "dataIndex": "code", "width": 122, "fixed": "left", "key": "code"}, {"title": "配件名称", "dataIndex": "name", "width": 160}, {"title": "最新替代件号", "dataIndex": "latest", "width": 122}, {"title": "替代时间", "dataIndex": "validFrom", "width": 110}, {"title": "替代是否超过一年", "dataIndex": "overOneYear", "width": 125}, {"title": "替代链条展示", "dataIndex": "chain", "key": "saChain", "width": 560}, {"title": "车型", "dataIndex": "veh", "width": 78}, {"title": "一级分类", "dataIndex": "cat1", "width": 96}, {"title": "二级分类", "dataIndex": "cat2", "width": 94}, {"title": "分仓ABC分类", "dataIndex": "abc", "width": 112}, {"title": "open_po数量", "dataIndex": "openPo", "width": 112, "align": "right"}, {"title": "可用库存数量", "dataIndex": "avail", "width": 118, "align": "right"}, {"title": "库间在途数量", "dataIndex": "inTransit", "width": 118, "align": "right"}, {"title": "缺货数量", "dataIndex": "bo", "width": 96, "align": "right"}, {"title": "预期库存数量", "dataIndex": "expStock", "width": 118, "align": "right"}, {"title": "过去3个月月均销量", "dataIndex": "avg3", "width": 128, "align": "right"}, {"title": "过去6个月月均销量", "dataIndex": "avg6", "width": 128, "align": "right"}, {"title": "过去12个月月均销量", "dataIndex": "avg12", "width": 132, "align": "right"}, {"title": "过去1年加权月均销量", "dataIndex": "weightedAvg", "width": 146, "align": "right"}, {"title": "最新配件的过去1年加权月均销量", "dataIndex": "latestWeighted", "width": 200, "align": "right"}, {"title": "预期库存月数", "dataIndex": "expMonths", "width": 118, "align": "right"}, {"title": "预期库存天数", "dataIndex": "expDays", "width": 118, "align": "right"}, {"title": "可用月数", "dataIndex": "availMonths", "width": 112, "align": "right"}, {"title": "可用天数", "dataIndex": "availDays", "width": 112, "align": "right"}, {"title": "预计最快到货日期", "dataIndex": "fastDate", "width": 132}, {"title": "预计最快到货数量", "dataIndex": "fastQty", "width": 126, "align": "right"}, {"title": "过去12个月需求", "dataIndex": "d12", "width": 130, "align": "right"}, {"title": "过去36个月需求", "dataIndex": "d36", "width": 130, "align": "right"}, {"title": "最新件目标库存", "dataIndex": "target", "width": 132, "align": "right"}, {"title": "最新件订购点", "dataIndex": "orderPoint", "width": 112, "align": "right"}, {"title": "最新件最高风控线", "dataIndex": "maxLine", "width": 132, "align": "right"}, {"title": "最新件最低风控线", "dataIndex": "minLine", "width": 132, "align": "right"}, {"title": "调整原因", "dataIndex": "adjReason", "width": 110}, {"title": "是否有活动", "dataIndex": "activity_flag", "width": 96, "align": "right"}, {"title": "36个月内新件", "dataIndex": "isNew36", "width": 112, "align": "right"}, {"title": "是否一次买断", "dataIndex": "isAtb", "width": 112, "align": "right"}, {"title": "是否呆滞", "dataIndex": "isDull", "width": 88, "align": "right"}, {"title": "呆滞数量", "dataIndex": "dullQty", "width": 102, "align": "right"}, {"title": "是否过剩", "dataIndex": "isExcess", "width": 88, "align": "right"}, {"title": "过剩数量", "dataIndex": "excessQty", "width": 112, "align": "right", "key": "over", "sorter": (a,b)=>a.excessQty-b.excessQty, "defaultSortOrder": "descend"}, {"title": "库存标签", "dataIndex": "tag", "width": 102, "key": "tag"}, {"title": "标签说明", "dataIndex": "tagNote", "width": 176}, {"title": "预期库存预警", "dataIndex": "warn", "width": 126, "align": "right", "key": "warn"}, {"title": "可用预警", "dataIndex": "availWarn", "width": 126, "align": "right", "key": "availWarn"}, {"title": "未来第1周预测", "dataIndex": "w1", "width": 116, "align": "right"}, {"title": "未来第2周预测", "dataIndex": "w2", "width": 116, "align": "right"}, {"title": "未来第3周预测", "dataIndex": "w3", "width": 116, "align": "right"}, {"title": "未来第4周预测", "dataIndex": "w4", "width": 116, "align": "right"}, {"title": "未来第5周预测", "dataIndex": "w5", "width": 116, "align": "right"}, {"title": "未来第6周预测", "dataIndex": "w6", "width": 116, "align": "right"}, {"title": "未来第7周预测", "dataIndex": "w7", "width": 116, "align": "right"}, {"title": "未来第8周预测", "dataIndex": "w8", "width": 116, "align": "right"}, {"title": "未来第9周预测", "dataIndex": "w9", "width": 116, "align": "right"}, {"title": "未来第10周预测", "dataIndex": "w10", "width": 116, "align": "right"}, {"title": "未来第11周预测", "dataIndex": "w11", "width": 116, "align": "right"}, {"title": "未来第12周预测", "dataIndex": "w12", "width": 116, "align": "right"}];
+    const saOrgOptions = ['CJLR','JLR','GLR'].map(v=>({value:v,label:v}));
     const saWhOptions = ['CJV1','CJDC','CN00','CN01','CN02','CJV0','CJV2','CJV3'].map(v=>({value:v,label:v}));
-    const saWarnOptions = [{value:'高库存预警',label:'高库存预警'},{value:'低库存预警',label:'低库存预警'},{value:'预期库存正常',label:'预期库存正常'}];
-    const saTagOptions = [{value:'正常',label:'正常'},{value:'呆滞',label:'呆滞'},{value:'部分呆滞',label:'部分呆滞'}];
-    const saFilters = reactive({date:undefined,org:undefined,part:'',wh:undefined,warn:undefined,tag:undefined});
+    const saVehOptions = ['L550','L462','X760','X761','L551'].map(v=>({value:v,label:v}));
+    const saCat1Options = ['制动系统','底盘','发动机','燃油','空调','车身'].map(v=>({value:v,label:v}));
+    const saCat2Options = ['摩擦片','减振器','点火','滤清器','泵','传动','雨刮'].map(v=>({value:v,label:v}));
+    const saAbcOptions = ['A','B','C'].map(v=>({value:v,label:v}));
+    const saActivityOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
+    const saWarnOptions = [{value:'高库存预警',label:'高库存预警'},{value:'低库存预警',label:'低库存预警'},{value:'预期库存正常',label:'预期库存正常'},{value:'低销量低库存',label:'低销量低库存'}];
+    const saTagOptions = [{value:'正常',label:'正常'},{value:'分仓呆滞',label:'分仓呆滞'},{value:'分仓过剩',label:'分仓过剩'}];
+    const saTagNoteOptions = [{value:'被替代，替代超过1年',label:'被替代，替代超过1年'},{value:'被替代，替代未超过1年',label:'被替代，替代未超过1年'},{value:'未被替代',label:'未被替代'},{value:'需求下降',label:'需求下降'},{value:'最小采购量限制',label:'最小采购量限制'},{value:'正常',label:'正常'}];
+
+    const saFilters = reactive({org:undefined,part:'',latest:'',veh:undefined,cat1:undefined,cat2:undefined,wh:undefined,abc:undefined,warn:undefined,availWarn:undefined,tag:undefined,isDull:undefined,isExcess:undefined,activity:undefined,excessMin:undefined,dullMin:undefined,tagNote:undefined,isNew36:undefined,isAtb:undefined,overOneYear:undefined});
     function saSplitParts(t){ return String(t||'').split(/[\n,，;；\t]+/).map(s=>s.trim()).filter(Boolean); }
+    const saPartCount = computed(()=>saSplitParts(saFilters.part).length);
+    const saLatestCount = computed(()=>saSplitParts(saFilters.latest).length);
     const saViewRows = computed(()=>{
       const parts=saSplitParts(saFilters.part);
+      const latestParts=saSplitParts(saFilters.latest);
       return saRows.filter(r=>{
-        if(saFilters.date && r.date!==saFilters.date) return false;
         if(saFilters.org && r.org!==saFilters.org) return false;
+        if(saFilters.veh && r.veh!==saFilters.veh) return false;
+        if(saFilters.cat1 && r.cat1!==saFilters.cat1) return false;
+        if(saFilters.cat2 && r.cat2!==saFilters.cat2) return false;
         if(saFilters.wh && r.wh!==saFilters.wh) return false;
+        if(saFilters.abc && r.abc!==saFilters.abc) return false;
         if(saFilters.warn && r.warn!==saFilters.warn) return false;
+        if(saFilters.availWarn && r.availWarn!==saFilters.availWarn) return false;
         if(saFilters.tag && r.tag!==saFilters.tag) return false;
+        if(saFilters.activity!==undefined && saFilters.activity!==null && saFilters.activity!=='' && r.activity_flag!==saFilters.activity) return false;
+        if(saFilters.dullMin!==undefined && saFilters.dullMin!==null && saFilters.dullMin!=='' && Number(r.dullQty)<Number(saFilters.dullMin)) return false; if(saFilters.excessMin!==undefined && saFilters.excessMin!==null && saFilters.excessMin!=='' && Number(r.excessQty)<Number(saFilters.excessMin)) return false; if(saFilters.isNew36!==undefined && saFilters.isNew36!==null && saFilters.isNew36!=='' && r.isNew36!==saFilters.isNew36) return false; if(saFilters.isAtb!==undefined && saFilters.isAtb!==null && saFilters.isAtb!=='' && r.isAtb!==saFilters.isAtb) return false;
         if(parts.length && !parts.includes(r.code)) return false;
+        if(latestParts.length && !latestParts.includes(r.latest)) return false;
+        if(saFilters.isDull!==undefined && saFilters.isDull!==null && saFilters.isDull!=='' && r.isDull!==saFilters.isDull) return false;
+        if(saFilters.isExcess!==undefined && saFilters.isExcess!==null && saFilters.isExcess!=='' && r.isExcess!==saFilters.isExcess) return false;
+        if(saFilters.tagNote && r.tagNote!==saFilters.tagNote) return false;
+        if(saFilters.overOneYear && r.overOneYear!==saFilters.overOneYear) return false;
         return true;
-      }).sort((a,b)=>b.overQty-a.overQty);
+      }).sort((a,b)=>(b.excessQty-a.excessQty)||a.code.localeCompare(b.code));
     });
     const saStat = computed(()=>{
       const rows=saViewRows.value;
+      const uniq=fn=>new Set(rows.filter(fn).map(r=>r.code)).size;
       return {
-        short: rows.filter(r=>r.warn==='低库存预警').length,
-        over: rows.filter(r=>r.warn==='高库存预警').length,
-        dull: rows.filter(r=>r.tag==='呆滞').length,
-        part: rows.filter(r=>r.tag==='部分呆滞').length,
+        short: uniq(r=>r.warn==='低库存预警'),
+        over: uniq(r=>r.warn==='高库存预警'),
+        dull: uniq(r=>r.tag==='分仓呆滞'),
+        part: uniq(r=>r.tag==='分仓过剩'),
       };
     });
     function saQuery(){ msg('查询完成，命中 '+saViewRows.value.length+' 行（设计稿示意）','success'); }
-    function saReset(){ saFilters.date=undefined; saFilters.org=undefined; saFilters.part=''; saFilters.wh=undefined; saFilters.warn=undefined; saFilters.tag=undefined; msg('筛选条件已重置','success'); }
-    function saExport(){ msg('已导出 '+saViewRows.value.length+' 行库存短缺与过量预警明细（设计稿示意）','success'); }
-    function saRowClass(r){ return r.warn==='高库存预警' ? 'rpt-row-critical' : ''; }
+    function saReset(){ saFilters.org=undefined; saFilters.part=''; saFilters.latest=''; saFilters.veh=undefined; saFilters.cat1=undefined; saFilters.cat2=undefined; saFilters.wh=undefined; saFilters.abc=undefined; saFilters.warn=undefined; saFilters.availWarn=undefined; saFilters.tag=undefined; saFilters.isDull=undefined; saFilters.isExcess=undefined; saFilters.activity=undefined; saFilters.excessMin=undefined; saFilters.dullMin=undefined; saFilters.tagNote=undefined; saFilters.isNew36=undefined; saFilters.isAtb=undefined; saFilters.overOneYear=undefined; msg('筛选条件已重置','success'); }
+    function saExport(){ msg('已导出 '+saViewRows.value.length+' 行、59 列分仓级库存短缺与过量预警明细（设计稿示意）','success'); }
+    /* ================= 报表 · 全网级库存短缺与过量预警（59 列，3 仓网 tab：CJLR / JLR / JLRC） ================= */
+    const naNetworks = ['CJLR','JLR','JLRC'];
+    const naNetTab = ref('CJLR');
+    const naRows = [{"rk":"n1","f0":"2026/07/04","f1":"CJLR","f2":"CJLR","f3":"LR062541","f4":"W712632S300","f5":"密封环","f6":"2024-03-02","f7":"是","f8":"LR015276 → LR072618 → LR062541","f9":"LR062541","f10":"L550","f11":"—","f12":1280,"f13":10.0,"f14":9.0,"f15":8.0,"f16":9.3,"f17":118,"f18":125,"f19":120,"f20":132,"f21":115,"f22":128,"f23":121,"f24":119,"f25":112,"f26":110,"f27":800,"f28":150,"f29":40,"f30":460,"f31":50,"f32":10,"f33":540,"f34":48.12,"f35":1443.59,"f36":40.01,"f37":1200.25,"f38":"2026/07/20","f39":40,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"是","f51":310,"f52":"过剩","f53":"未被替代","f54":"取消订单管控、PO review、采购计划复盘","f55":"高库存预警","f56":"高库存预警","f57":0.45,"f58":0.0},{"rk":"n2","f0":"2026/07/04","f1":"CJLR","f2":"CJLR","f3":"LR071494","f4":"5H2219G437CA","f5":"车身密封贴片","f6":"","f7":"","f8":"LR071494","f9":"LR071494","f10":"L538","f11":"—","f12":1280,"f13":0.0,"f14":0.0,"f15":0.0,"f16":0.0,"f17":0,"f18":0,"f19":0,"f20":0,"f21":0,"f22":0,"f23":0,"f24":0,"f25":0,"f26":0,"f27":0,"f28":0,"f29":0,"f30":100,"f31":10,"f32":0,"f33":110,"f34":-1,"f35":-1,"f36":-1,"f37":-1,"f38":"","f39":0,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"否","f46":"否","f47":50,"f48":"是","f49":100,"f50":"否","f51":0,"f52":"呆滞","f53":"未被替代","f54":"促销、内售、报废","f55":"低库存预警","f56":"低库存预警","f57":0.27,"f58":27.0},{"rk":"n3","f0":"2026/07/04","f1":"CJLR","f2":"CJLR","f3":"LR093317","f4":"9B3317C254AB","f5":"空调滤清器","f6":"2025-09-10","f7":"否","f8":"LR093317 → LR098763","f9":"LR098763","f10":"X760","f11":"—","f12":1280,"f13":6.0,"f14":5.0,"f15":4.0,"f16":5.3,"f17":45,"f18":50,"f19":42,"f20":55,"f21":40,"f22":52,"f23":48,"f24":46,"f25":51,"f26":51,"f27":300,"f28":180,"f29":10,"f30":320,"f31":20,"f32":0,"f33":350,"f34":42.5,"f35":1275.0,"f36":38.87,"f37":1166.1,"f38":"2026/07/20","f39":10,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"是","f51":140,"f52":"过剩","f53":"需求下降","f54":"取消订单管控、PO review、采购计划复盘","f55":"高库存预警","f56":"高库存预警","f57":0.18,"f58":0.0},{"rk":"n4","f0":"2026/07/04","f1":"JLR","f2":"JLR","f3":"LR018842","f4":"8H2291D437AA","f5":"前减振器","f6":"2023-11-08","f7":"是","f8":"LR018842","f9":"LR018842","f10":"L462","f11":"—","f12":1280,"f13":12.0,"f14":11.0,"f15":10.0,"f16":11.3,"f17":95,"f18":100,"f19":90,"f20":105,"f21":88,"f22":102,"f23":96,"f24":94,"f25":91,"f26":89,"f27":600,"f28":260,"f29":25,"f30":120,"f31":15,"f32":5,"f33":155,"f34":8.42,"f35":252.6,"f36":6.53,"f37":195.9,"f38":"2026/07/20","f39":25,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"否","f51":0,"f52":"正常","f53":"正常","f54":"无","f55":"预期库存正常","f56":"预期库存正常","f57":0.62,"f58":0.0},{"rk":"n5","f0":"2026/07/04","f1":"JLR","f2":"JLR","f3":"LR028470","f4":"8H2291D437AB","f5":"空气滤清器滤芯","f6":"","f7":"","f8":"LR028470","f9":"LR028470","f10":"L550","f11":"—","f12":1280,"f13":4.0,"f14":4.0,"f15":4.0,"f16":4.0,"f17":40,"f18":42,"f19":41,"f20":38,"f21":40,"f22":39,"f23":41,"f24":40,"f25":38,"f26":40,"f27":400,"f28":140,"f29":8,"f30":30,"f31":5,"f32":0,"f33":43,"f34":48.12,"f35":1443.59,"f36":40.01,"f37":1200.25,"f38":"2026/07/20","f39":8,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"是","f51":0,"f52":"过剩","f53":"最小采购量限制","f54":"取消订单管控、PO review、采购计划复盘","f55":"高库存预警","f56":"低库存预警","f57":0.21,"f58":0.0},{"rk":"n6","f0":"2026/07/04","f1":"JLR","f2":"JLR","f3":"LR014376","f4":"9B3317C254AC","f5":"发电机传动带","f6":"2023-06-15","f7":"是","f8":"LR014376 → LR086644","f9":"LR086644","f10":"X760","f11":"—","f12":1280,"f13":0.0,"f14":0.5,"f15":1.0,"f16":0.35,"f17":10,"f18":8,"f19":6,"f20":4,"f21":2,"f22":0,"f23":0,"f24":0,"f25":0,"f26":0,"f27":0,"f28":0,"f29":0,"f30":80,"f31":0,"f32":0,"f33":80,"f34":-1,"f35":-1,"f36":-1,"f37":-1,"f38":"","f39":0,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"否","f46":"否","f47":50,"f48":"是","f49":80,"f50":"否","f51":0,"f52":"呆滞","f53":"被替代，替代超过1年","f54":"促销、内售、报废","f55":"高库存预警","f56":"高库存预警","f57":0.15,"f58":12.0},{"rk":"n7","f0":"2026/07/04","f1":"JLRC","f2":"JLR","f3":"LR011123","f4":"7H2291D437AA","f5":"机油滤清器总成","f6":"","f7":"","f8":"LR011123","f9":"LR011123","f10":"L551","f11":"—","f12":1280,"f13":15.0,"f14":14.0,"f15":13.0,"f16":14.3,"f17":140,"f18":145,"f19":138,"f20":150,"f21":142,"f22":148,"f23":139,"f24":141,"f25":137,"f26":135,"f27":1000,"f28":450,"f29":20,"f30":180,"f31":12,"f32":3,"f33":209,"f34":12.1,"f35":363.0,"f36":11.06,"f37":331.8,"f38":"2026/07/20","f39":20,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"否","f51":0,"f52":"正常","f53":"正常","f54":"无","f55":"预期库存正常","f56":"预期库存正常","f57":0.33,"f58":0.0},{"rk":"n8","f0":"2026/07/04","f1":"JLRC","f2":"JLR","f3":"LR031664","f4":"5H2219G437CB","f5":"后制动摩擦片","f6":"2026-03-20","f7":"否","f8":"LR031664 → LR061638","f9":"LR061638","f10":"L663","f11":"—","f12":1280,"f13":7.0,"f14":6.5,"f15":6.0,"f16":6.65,"f17":60,"f18":62,"f19":58,"f20":65,"f21":61,"f22":59,"f23":63,"f24":60,"f25":57,"f26":58,"f27":500,"f28":200,"f29":12,"f30":240,"f31":8,"f32":2,"f33":258,"f34":38.8,"f35":1163.91,"f36":36.09,"f37":1082.71,"f38":"2026/07/20","f39":12,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"是","f46":"否","f47":50,"f48":"否","f49":0,"f50":"是","f51":40,"f52":"过剩","f53":"被替代，替代未超过1年","f54":"取消订单管控、PO review、采购计划复盘","f55":"高库存预警","f56":"高库存预警","f57":0.52,"f58":0.0},{"rk":"n9","f0":"2026/07/04","f1":"JLRC","f2":"JLR","f3":"LR050812","f4":"8H2291D437CD","f5":"前大灯总成（右）","f6":"2022-05-12","f7":"是","f8":"LR050812","f9":"LR050812","f10":"X260L","f11":"—","f12":1280,"f13":0.0,"f14":0.0,"f15":0.0,"f16":0.0,"f17":5,"f18":3,"f19":2,"f20":0,"f21":0,"f22":0,"f23":0,"f24":0,"f25":0,"f26":0,"f27":0,"f28":0,"f29":0,"f30":60,"f31":0,"f32":0,"f33":60,"f34":-1,"f35":-1,"f36":-1,"f37":-1,"f38":"","f39":0,"f40":300,"f41":200,"f42":600,"f43":100,"f44":"否","f45":"否","f46":"否","f47":50,"f48":"是","f49":60,"f50":"否","f51":0,"f52":"呆滞","f53":"被替代，替代超过1年","f54":"促销、内售、报废","f55":"高库存预警","f56":"高库存预警","f57":1.2,"f58":72.0}];
+    const naColumns = [{"title":"数据日期","dataIndex":"f0","width":105,"fixed":"left"},{"title":"仓网","dataIndex":"f1","width":84,"fixed":"left"},{"title":"采购组织","dataIndex":"f2","width":88,"fixed":"left"},{"title":"配件号","dataIndex":"f3","width":122,"fixed":"left"},{"title":"通用件号","dataIndex":"f4","width":124},{"title":"配件名称","dataIndex":"f5","width":155},{"title":"替代时间","dataIndex":"f6","width":110},{"title":"替代是否超过一年","dataIndex":"f7","width":125},{"title":"替代链条展示","dataIndex":"f8","key":"naChain","width":560},{"title":"最新替代件号","dataIndex":"f9","width":122},{"title":"车型","dataIndex":"f10","width":78},{"title":"停产时间","dataIndex":"f11","width":90},{"title":"有效保有量","dataIndex":"f12","width":100,"align":"right"},{"title":"过去3个月月均销量","dataIndex":"f13","width":116,"align":"right"},{"title":"过去6个月月均销量","dataIndex":"f14","width":116,"align":"right"},{"title":"过去12个月月均销量","dataIndex":"f15","width":116,"align":"right"},{"title":"过去1年加权月均销量","dataIndex":"f16","width":125,"align":"right"},{"title":"过去第1年需求","dataIndex":"f17","width":116,"align":"right"},{"title":"过去第2年需求","dataIndex":"f18","width":116,"align":"right"},{"title":"过去第3年需求","dataIndex":"f19","width":116,"align":"right"},{"title":"过去第4年需求","dataIndex":"f20","width":116,"align":"right"},{"title":"过去第5年需求","dataIndex":"f21","width":116,"align":"right"},{"title":"过去第6年需求","dataIndex":"f22","width":116,"align":"right"},{"title":"过去第7年需求","dataIndex":"f23","width":116,"align":"right"},{"title":"过去第8年需求","dataIndex":"f24","width":116,"align":"right"},{"title":"过去第9年需求","dataIndex":"f25","width":116,"align":"right"},{"title":"过去第10年需求","dataIndex":"f26","width":116,"align":"right"},{"title":"未来10年总需求","dataIndex":"f27","width":116,"align":"right"},{"title":"过去36个月需求","dataIndex":"f28","width":116,"align":"right"},{"title":"全网未交订单数量","dataIndex":"f29","width":116,"align":"right"},{"title":"全网可用库存数量","dataIndex":"f30","width":116,"align":"right"},{"title":"全网库间在途数量","dataIndex":"f31","width":116,"align":"right"},{"title":"全网缺货数量","dataIndex":"f32","width":116,"align":"right"},{"title":"全网预期库存数量","dataIndex":"f33","width":116,"align":"right"},{"title":"预期库存月数","dataIndex":"f34","width":116,"align":"right"},{"title":"预期库存天数","dataIndex":"f35","width":116,"align":"right"},{"title":"可用月数","dataIndex":"f36","width":116,"align":"right"},{"title":"可用天数","dataIndex":"f37","width":116,"align":"right"},{"title":"预计最快到货日期","dataIndex":"f38","width":116},{"title":"预计最快到货数量","dataIndex":"f39","width":116,"align":"right"},{"title":"最新件目标库存","dataIndex":"f40","width":116,"align":"right"},{"title":"最新件订购点","dataIndex":"f41","width":116,"align":"right"},{"title":"最新件最高风控线","dataIndex":"f42","width":116,"align":"right"},{"title":"最新件最低风控线","dataIndex":"f43","width":116,"align":"right"},{"title":"是否有活动","dataIndex":"f44","width":116},{"title":"36个月内新件","dataIndex":"f45","width":116},{"title":"是否一次买断","dataIndex":"f46","width":116},{"title":"最小订购量","dataIndex":"f47","width":116,"align":"right"},{"title":"是否呆滞","dataIndex":"f48","width":116},{"title":"呆滞数量","dataIndex":"f49","width":116,"align":"right"},{"title":"是否过剩","dataIndex":"f50","width":116},{"title":"过剩数量","dataIndex":"f51","width":116,"align":"right"},{"title":"库存标签","dataIndex":"f52","width":100,"key":"naTag"},{"title":"标签说明","dataIndex":"f53","width":185},{"title":"建议行动","dataIndex":"f54","width":210},{"title":"预期库存预警","dataIndex":"f55","width":118,"key":"naWarn"},{"title":"可用预警","dataIndex":"f56","width":118,"key":"naAvailWarn"},{"title":"入库单价","dataIndex":"f57","width":90,"align":"right"},{"title":"呆滞库存金额","dataIndex":"f58","width":112,"align":"right"},{"title":"操作","key":"naOp","width":100,"fixed":"right"}];
+    const naWhOptions = ['CJDC','GB09','CN00'].map(v=>({value:v,label:v}));
+    const naTagOptions = [{value:'正常',label:'正常'},{value:'呆滞',label:'呆滞'},{value:'过剩',label:'过剩'}];
+    const naTagNoteOptions = [{"value": "被替代，替代超过1年", "label": "被替代，替代超过1年"}, {"value": "被替代，替代未超过1年", "label": "被替代，替代未超过1年"}, {"value": "未被替代", "label": "未被替代"}, {"value": "需求下降", "label": "需求下降"}, {"value": "最小采购量限制", "label": "最小采购量限制"}, {"value": "正常", "label": "正常"}, {"value": "X540未量产", "label": "X540未量产"}];
+    const naOverOptions = [{value:'是',label:'是'},{value:'否',label:'否'}];
+    const naFilters = reactive({org:undefined,part:'',latest:'',veh:undefined,wh:undefined,warn:undefined,availWarn:undefined,tag:undefined,tagNote:undefined,isDull:undefined,dullMin:undefined,isExcess:undefined,excessMin:undefined,activity:undefined,isNew36:undefined,isAtb:undefined,over:undefined});
+    function naSplitParts(t){ return String(t||'').split(/[\n,，;；\t]+/).map(s=>s.trim()).filter(Boolean); }
+    const naPartCount = computed(()=>naSplitParts(naFilters.part).length);
+    const naLatestCount = computed(()=>naSplitParts(naFilters.latest).length);
+    const naViewRows = computed(()=>{
+      const parts=naSplitParts(naFilters.part);
+      const latestParts=naSplitParts(naFilters.latest);
+      return naRows.filter(r=>{
+        if(r.f1!==naNetTab.value) return false;
+        if(naFilters.org && r.f2!==naFilters.org) return false;
+        if(naFilters.veh && r.f10!==naFilters.veh) return false;
+        if(naFilters.wh && naWhMap[naNetTab.value]!==naFilters.wh) return false;
+        if(naFilters.warn && r.f55!==naFilters.warn) return false;
+        if(naFilters.availWarn && r.f56!==naFilters.availWarn) return false;
+        if(naFilters.tag && r.f52!==naFilters.tag) return false;
+        if(naFilters.tagNote && r.f53!==naFilters.tagNote) return false;
+        if(naFilters.isDull!==undefined && naFilters.isDull!==null && naFilters.isDull!=='' && r.f48!==naFilters.isDull) return false;
+        if(naFilters.isExcess!==undefined && naFilters.isExcess!==null && naFilters.isExcess!=='' && r.f50!==naFilters.isExcess) return false;
+        if(naFilters.activity!==undefined && naFilters.activity!==null && naFilters.activity!=='' && r.f44!==naFilters.activity) return false;
+        if(naFilters.isNew36!==undefined && naFilters.isNew36!==null && naFilters.isNew36!=='' && r.f45!==naFilters.isNew36) return false;
+        if(naFilters.isAtb!==undefined && naFilters.isAtb!==null && naFilters.isAtb!=='' && r.f46!==naFilters.isAtb) return false;
+        if(naFilters.over!==undefined && naFilters.over!==null && naFilters.over!=='' && r.f7!==naFilters.over) return false;
+        if(naFilters.dullMin!==undefined && naFilters.dullMin!==null && naFilters.dullMin!=='' && Number(r.f49)<Number(naFilters.dullMin)) return false;
+        if(naFilters.excessMin!==undefined && naFilters.excessMin!==null && naFilters.excessMin!=='' && Number(r.f51)<Number(naFilters.excessMin)) return false;
+        if(parts.length && !parts.includes(r.f3)) return false;
+        if(latestParts.length && !latestParts.includes(r.f9)) return false;
+        return true;
+      });
+    });
+    function chainSegs(text, off){
+      const parts = String(text||'').split(/\s*→\s*/).map(x=>x.trim()).filter(Boolean);
+      const segs = [];
+      for(let i=0;i<parts.length-1;i++) segs.push({from:parts[i], to:parts[i+1], active:!(off||[]).includes(i)});
+      return segs;
+    }
+    function naChainSegs(rec){ return chainSegs(rec.f8, rec.chainOff); }
+    function saChainSegs(rec){ return chainSegs(rec.chain, rec.chainOff); }
+    naRows.forEach(r=>{ if(r.rk==='n3' || r.rk==='n6') r.chainOff=[0]; });
+    const naWhMap = {CJLR:'CJDC',JLR:'GB09',JLRC:'CN00'};
+    function naQuery(){ msg('查询完成，命中 '+naViewRows.value.length+' 行（设计稿示意）','success'); }
+    function naReset(){ naFilters.org=undefined; naFilters.part=''; naFilters.latest=''; naFilters.veh=undefined; naFilters.wh=undefined; naFilters.warn=undefined; naFilters.availWarn=undefined; naFilters.tag=undefined; naFilters.tagNote=undefined; naFilters.isDull=undefined; naFilters.dullMin=undefined; naFilters.isExcess=undefined; naFilters.excessMin=undefined; naFilters.activity=undefined; naFilters.isNew36=undefined; naFilters.isAtb=undefined; naFilters.over=undefined; msg('筛选条件已重置','success'); }
+    function naExport(){ msg('已导出 '+naNetTab.value+' 仓网 '+naViewRows.value.length+' 行、59 列全网级库存短缺与过量预警明细（设计稿示意）','success'); }
+    watch(naNetTab, ()=>{ naPage.current = 1; naFilters.wh = undefined; });
+    const naPage = reactive({current:1,size:15});
+
+    const naTrendOpen = ref(false);
+    const naTrendRow = ref(null);
+    let naTrendChart = null;
+    function naTrendYears(){ return Array.from({length:10},(_,i)=>String(2016+i)); }
+    function naTrendData(rec){ return naTrendYears().map((y,i)=>Number(rec['f'+(17+i)]||0)); }
+    function naTrendTotal(rec){ return naTrendData(rec).reduce((a,b)=>a+b,0); }
+    function naTrendOption(rec){
+      return {
+        color:['#3A7CA5'],
+        tooltip:{ trigger:'axis', valueFormatter:v=> v==null ? '-' : v },
+        grid:{ left:56, right:24, top:28, bottom:44 },
+        xAxis:{ type:'category', data:naTrendYears(), boundaryGap:false, axisLabel:{ fontSize:11, color:'#595959' }, axisLine:{ lineStyle:{ color:'#d9d9d9' } } },
+        yAxis:{ type:'value', name:'需求', nameTextStyle:{ fontSize:11, color:'#595959' }, splitLine:{ lineStyle:{ color:'#eef1f5' } }, axisLabel:{ fontSize:11, color:'#595959' } },
+        series:[{ type:'line', smooth:false, symbol:'circle', symbolSize:7, data:naTrendData(rec), lineStyle:{ width:2.5, color:'#3A7CA5' }, itemStyle:{ color:'#E08347' }, areaStyle:{ color:'rgba(58,124,165,0.08)' } }]
+      };
+    }
+    function naInitTrendChart(tries){
+      if(!naTrendOpen.value || !naTrendRow.value) return;
+      const el = document.getElementById('naTrendChart');
+      if(!el || el.clientWidth<=0){ if((tries||0)<15) setTimeout(()=>naInitTrendChart((tries||0)+1),60); return; }
+      try{ if(naTrendChart) naTrendChart.dispose(); naTrendChart = echarts.init(el); naTrendChart.setOption(naTrendOption(naTrendRow.value)); }catch(e){}
+    }
+    function naOpenTrend(record){ naTrendRow.value = record; naTrendOpen.value = true; setTimeout(()=>naInitTrendChart(0),140); }
+    watch(naTrendOpen, v=>{ if(!v && naTrendChart){ try{ naTrendChart.dispose(); }catch(e){} naTrendChart = null; } });
 
 
-    /* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
+/* ================= 报表 · 预测准确率（月度 / 周度，演示数据） ================= */
     const ACC_PARTS = [
       { code:'28105123504', name:'前制动片总成', org:'CJLR', fcst:3860, act:2940 },
       { code:'02C2P25272', name:'空调滤清器总成', org:'CJLR', fcst:2140, act:1980 },
@@ -13809,14 +14082,23 @@ const app = createApp({
     const fcBatchSelIds = computed(()=> isFcBuyoutOnly.value ? fcBuyoutSel.value : fcLongSel.value);
     const fcBatchData = computed(()=> isFcBuyoutOnly.value ? fcBuyoutData : fcLongData);
     const fcLongBatchM = reactive({ open:false, strategy:'sparse', validUntil: dayjs().add(12,'month').format('YYYY-MM-DD') });
-    /* 批量圆整范围固定为「当前勾选的行」（范围切换入口已按用户要求下线） */
-    const fcLongBatchTargets = computed(()=> fcBatchData.value.filter(r=> fcBatchSelIds.value.indexOf(r.id) >= 0));
+    /* 批量圆整范围（PRD 2.4.2）：
+       ① 有勾选零件 → 仅对勾选的零件执行；
+       ② 无勾选零件 → 当前页签 + 当前查询条件（已点「搜索」生效）过滤后的全部零件，不受分页与当前页影响 */
+    const fcBatchHasSel = computed(()=> fcBatchSelIds.value.length > 0);
+    const fcLongBatchTargets = computed(()=>{
+      if(fcBatchHasSel.value) return fcBatchData.value.filter(r=> fcBatchSelIds.value.indexOf(r.id) >= 0);
+      return pageDefs[activeMenu.value] ? genFiltered.value : [];
+    });
+    const fcBatchBtnTitle = computed(()=> fcLongBatchTargets.value.length === 0
+      ? '当前查询条件下无可圆整零件'
+      : (fcBatchHasSel.value ? ('仅对已勾选的 ' + fcBatchSelIds.value.length + ' 个零件执行批量圆整') : '未勾选零件：对当前查询条件下全部零件执行批量圆整'));
     /* 稀疏件圆整策略：将 10 年按 334 拆分为 3 段（1-3 / 4-6 / 7-10 年），
        每段汇总后按年份依次轮询分布；同时写入调整原因与调整有效期 */
     function fcLongBatchApply(){
       const targets = fcLongBatchTargets.value;
       if(!targets.length){
-        antd.message.warning('请先勾选需要调整的配件');
+        antd.message.warning('当前查询条件下无可圆整零件');
         return;
       }
       // 圆整前置校验：批量圆整仅可作用于结果含小数的配件；若所选配件结果均已为整数（无需圆整），则报错提示
@@ -13826,7 +14108,7 @@ const app = createApp({
         if(!hasDec) intParts.push(r.part_code);
       });
       if(intParts.length){
-        antd.message.warning('所选配件结果已为整数、无需圆整：' + intParts.slice(0,8).join('、') + (intParts.length > 8 ? ' 等 ' + intParts.length + ' 个' : '') + '。请仅选择结果含小数的配件');
+        antd.message.warning('以下配件结果已为整数、无需圆整：' + intParts.slice(0,8).join('、') + (intParts.length > 8 ? ' 等 ' + intParts.length + ' 个' : '') + '。请仅选择结果含小数的配件');
         return;
       }
       if(!fcLongBatchM.validUntil){ antd.message.warning('请选择截至日期'); return; }
@@ -14361,9 +14643,9 @@ const app = createApp({
       let total = 0;
       fcLongKeys.forEach(function(k, ki){
         if(ki > toIdx){ row[k] = '—'; return; }
-        const v = Number(r[k]) || 0; row[k] = v; total += v;
+        const v = Math.max(0, Math.round(Number(r[k]) || 0)); row[k] = v; total += v;
       });
-      row.total = Math.round(total * 100) / 100;
+      row.total = Math.round(total);
       return row;
     }));
     const fcGenPlanAtbRows = computed(()=>{
@@ -14374,10 +14656,10 @@ const app = createApp({
       fcLongKeys.forEach(function(k){
         let s = 0, cnt = 0;
         rows.forEach(function(r){ const v = Number(r[k]); if(!isNaN(v)){ s += v; cnt++; } });
-        t[k] = cnt ? Math.round(s * 100) / 100 : '—';
+        t[k] = cnt ? Math.round(s) : '—';
         grand += s;
       });
-      t.total = Math.round(grand * 100) / 100;
+      t.total = Math.round(grand);
       return rows.concat([t]);
     });
     function fcGenPlanConfirm(){
@@ -14439,11 +14721,11 @@ const app = createApp({
         let total = 0;
         fcBridgeActiveYears.value.forEach(function(y){
           const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
-          const v = Number(r[k]) || 0;
+          const v = Math.max(0, Math.round(Number(r[k]) || 0));
           row[k] = v;
           total += v;
         });
-        row.total = Math.round(total * 100) / 100;
+        row.total = Math.round(total);
         return row;
       });
     });
@@ -14456,10 +14738,10 @@ const app = createApp({
         const k = 'y' + (fcBuyoutYears.indexOf(y) + 1);
         let s = 0;
         rows.forEach(function(r){ s += Number(r[k]) || 0; });
-        t[k] = Math.round(s * 100) / 100;
+        t[k] = Math.round(s);
         grand += s;
       });
-      t.total = Math.round(grand * 100) / 100;
+      t.total = Math.round(grand);
       return t;
     });
     const fcBridgeDetailRows = computed(()=>{
@@ -15357,8 +15639,8 @@ const app = createApp({
       fcLongTab, fcLongApproveOpen, fcLongApproveAll, fcLongApproveRemark, fcLongApproveErr,
       fcLongSelRows, fcLongSelApproved, fcLongApproveTargets, fcLongApproveDesc, fcLongApproveConfirm,
       fcLongLogOpen, fcLongLogRows, fcLongLogTitle, fcLongOpenLog, fcLongLog,
-      fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreDesc,
-      fcPreGenCols, fcPreGenRows, fcPreGenRowClass,
+      fcPreOpen, fcPreDone, fcPreGenerate, fcPrePlanData, fcLongPreAll, fcLongApprovedRows, fcPreTargets, fcPreBatchTargets, fcPreDesc,
+      fcPreGenCols, fcPreGenRows, fcPreGenRowClass, fcPreIgnoreMsg,
       genEditOpen, genEditRow, genEditTarget, matExtOpenAdd, rptExtOpenAdd, purchaseCatOptions, genImportOpen, genTagColor,
       psSaveGenEdit,
       genDoSearch, genResetFilters, genToggleFav, genToggleCol, openGenEdit, saveGenEdit, doGenImport, genExportCsv, fcExportAllModels, fcExportWhModels, fcExportAllLongModels,
@@ -15397,8 +15679,10 @@ const app = createApp({
       dsrDataDate, dsrTab, dsrRows, dsrDetailRows, dsrFilters, dsrColumns, dsrSummaryRows, dsrSummaryDisplay, dsrSummaryTotal, dsrSummaryColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions, dsrLevelOptions, dsrQuery,
       dsrExport, dsrExportDetail, dsrExportSummary, dsrReset, dsrRowClass, dsrSummaryRowClass,
       dsrKeyLevel, dsrLevelClass, dsrAgeClass, dsrDelayClass, dsrBoClass,
-      saDataDate, saRows, saColumns, saDateOptions, saOrgOptions, saWhOptions, saWarnOptions, saTagOptions,
-      saFilters, saViewRows, saStat, saQuery, saReset, saExport, saRowClass,
+      saDataDate, saRows, saColumns, saOrgOptions, saWhOptions, saVehOptions, saCat1Options, saCat2Options, saAbcOptions, saActivityOptions, saWarnOptions, saTagOptions, saTagNoteOptions, saPartCount, saLatestCount,
+      saFilters, saViewRows, saStat, saQuery, saReset, saExport, saChainSegs,
+      naRows, naColumns, naWhOptions, naTagOptions, naTagNoteOptions, naPartCount, naLatestCount, naNetworks, naNetTab, naPage, naOverOptions,
+      naFilters, naViewRows, naQuery, naReset, naExport, naTrendOpen, naTrendRow, naOpenTrend, naTrendTotal, naChainSegs,
       accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,
       accWeekFilters, accWeekStatOptions, accWeekColumns, accWeekViewRows, accWeekSummary, accWeekReset, accWeekPrev, accWeekLatestVer,
       accBenchmark, accPassLine, accStatMin, accBenchOptions,
@@ -15414,7 +15698,7 @@ const app = createApp({
       fcBuyoutYears, fcBridgeYear, fcBridgeYearsN, fcBridgeYearRange, fcBridgeDone, fcBridgeData, fcBridgeDetailCols, fcBridgeDetailRows, fcBridgeScrollX,
       fcBridgeDetailRowClass, fcBridgeGenSum, fcBridgeCols, fcBridgeGenerate, fcBridgeAllRounded, fcLongFctYears,
       fcLongTotal, fcLongYearVal, isFcLong, fcLongSel, fcLongBatchM, fcLongBatchApply, genRowSelection, whSel, whBatchSet, onSwitchToggle,
-      fcLongBatchTargets,
+      fcLongBatchTargets, fcBatchHasSel, fcBatchBtnTitle,
       poIssueSel, poIssueSelected, poIssueCanApprove, poIssueCanReject,
       poIssueApproveOpen, poIssueApproveRemark, poIssueApproveErr, poIssueApproveConfirm,
       poIssueRejectOpen, poIssueRejectRemark, poIssueRejectErr, poIssueRejectConfirm,
