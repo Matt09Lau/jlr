@@ -1,0 +1,51 @@
+import { chromium } from 'playwright-core';
+import { pathToFileURL } from 'url';
+const H='/Users/apple/Documents/数策/捷豹路虎/jlr/前端设计稿/JLR_主数据前端设计稿.html';
+const OUT='/Users/apple/Documents/数策/捷豹路虎/output/';
+const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--allow-file-access-from-files']});
+const p=await b.newPage({viewport:{width:2400,height:950},deviceScaleFactor:1.5});
+const errs=[]; p.on('pageerror',e=>{errs.push(e.message); console.log('PAGEERROR:',e.message);});
+await p.addInitScript(()=>{try{sessionStorage.setItem('jlrs_sso_authed','1')}catch(e){}});
+await p.goto(pathToFileURL(H).href+'#rpt-ext',{waitUntil:'load'});
+await p.reload({waitUntil:'load'});
+await p.waitForTimeout(1800);
+// open first row edit
+await p.locator('.ant-table tbody tr.ant-table-row').first().locator('.link-btn',{hasText:'编辑'}).click();
+await p.waitForTimeout(600);
+const m='.ant-modal-wrap:visible ';
+console.log('MODAL_TITLE:', await p.locator(m+'.ant-modal-title').innerText());
+console.log('FOLLOW_TEXTAREA:', await p.locator(m+'textarea').count());
+console.log('FOLLOW_BOX_LEFTOVER:', await p.locator(m+'.fsv-follow-box, '+m+'.fsv-follow-add, '+m+'.fsv-follow-row').count());
+console.log('ORIGINAL_FOLLOW:', JSON.stringify(await p.locator(m+'textarea').first().inputValue()));
+const newText='2026-12-23 已协调供应商加急处理\n2026-12-22 首次反馈交期延后';
+await p.locator(m+'textarea').first().fill(newText);
+await p.locator(m+'button.ant-btn-primary',{hasText:/保\s*存/}).click();
+await p.waitForTimeout(600);
+console.log('SAVED_FOLLOW:', JSON.stringify(await p.locator('.ant-table tbody tr.ant-table-row').first().locator('.fsv-follow-list').first().innerText()));
+// reopen to verify subsequent editing
+await p.locator('.ant-table tbody tr.ant-table-row').first().locator('.link-btn',{hasText:'编辑'}).click();
+await p.waitForTimeout(500);
+console.log('REOPEN_FOLLOW:', JSON.stringify(await p.locator(m+'textarea').first().inputValue()));
+await p.screenshot({path:OUT+'rptext-plain-modal-20261223.png'});
+await p.locator(m+'.ant-modal-close').click();
+await p.waitForTimeout(400);
+// DSR summary
+await p.goto(pathToFileURL(H).href+'#domestic-supply-report',{waitUntil:'load'});
+await p.reload({waitUntil:'load'});
+await p.waitForTimeout(1800);
+const pane='.ant-tabs-tabpane-active ';
+console.log('DETAIL_ROWS:', await p.locator(pane+'tbody tr.ant-table-row').count());
+await p.locator('.ant-tabs-tab',{hasText:'汇总表'}).click();
+await p.waitForTimeout(1200);
+console.log('SUM_COLS:', await p.locator(pane+'thead th').count());
+console.log('SUM_ROWS:', await p.locator(pane+'tbody tr.ant-table-row').count());
+console.log('SUM_TOTAL_ROW:', await p.locator(pane+'tbody tr.dsr-sum-row').count());
+console.log('SUM_CAPTION:', await p.evaluate(()=>[...document.querySelectorAll('.ant-tabs-tabpane-active .rpt-mini')].map(e=>e.innerText)));
+const sumInfo=await p.evaluate(()=>{
+  const rows=[...document.querySelectorAll('.ant-tabs-tabpane-active tbody tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>td.innerText.trim()));
+  return rows.map(r=>({sup:r[0],regBo:r[5],regMaxAge:r[6],reg3g:r[7],regRegion:r[8],regCrc400:r[9],regSub:r[10],mtoBo:r[11],mtoMaxAge:r[12],mtoSub:r[13]}));
+});
+console.log('SUM_DATA:', JSON.stringify(sumInfo,null,1));
+await p.screenshot({path:OUT+'dsr-summary-dedup-20261223.png'});
+console.log('PAGEERRORS:', errs.length);
+await b.close();

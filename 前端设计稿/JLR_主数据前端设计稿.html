@@ -623,6 +623,10 @@ mark {
   .ext-simple .ant-form-item{margin-bottom:12px;}
   .ext-simple .ant-form-item .ant-form-item-label{padding-bottom:4px;}
   .ext-simple .ant-form-item .ant-form-item-label>label{color:#45536a;font-size:13px;}
+  .fsv-sec-title{font-weight:600;color:rgba(0,0,0,.85);margin:2px 0 4px;padding-left:8px;border-left:3px solid #1677ff;line-height:1.3;}
+  .fsv-follow-list{display:flex;flex-direction:column;gap:2px;}
+  .fsv-follow-line{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:18px;color:#45536a;}
+  .fsv-follow-dot{flex:none;width:5px;height:5px;border-radius:50%;background:#1677ff;margin-top:6px;}
   .jlrs-act-reg{border:1px solid #e8e8e8;border-radius:6px;padding:12px 14px;background:#fafafa;}
   .jlrs-act-reg-title{font-weight:600;margin-bottom:10px;color:#1f2d3d;font-size:13px;}
   .jlrs-act-qty{color:#c0392b;font-weight:700;font-size:14px;}
@@ -706,6 +710,48 @@ mark {
   .rpt-legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle;}
   .rpt-mini{font-size:11px;color:#8c8c8c;font-weight:400;margin-left:6px;}
   .rpt-row-critical > td{background:#fff1f0 !important;}
+  /* 国产供应件报表：分级风险着色（行底色=关键缺货广度；单元格色=各风险维度） */
+  .rpt-row-high > td{background:#fff1f0 !important;}   /* 严重：关键缺货 ≥6 */
+  .rpt-row-mid  > td{background:#fff7e6 !important;}   /* 较高：关键缺货 3–5 */
+  .rpt-row-low  > td{background:#fffbe6 !important;}   /* 关注：关键缺货 1–2 */
+  .dsr-rk{display:inline-block;min-width:26px;text-align:center;border-radius:4px;padding:0 6px;font-weight:700;line-height:20px;}
+  .dsr-rk.sev{color:#cf1322;background:#fff1f0;}
+  .dsr-rk.high{color:#d46b08;background:#fff7e6;}
+  .dsr-rk.mid{color:#d48806;background:#fffbe6;}
+  .dsr-rk.none{color:#bfbfbf;}
+  .dsr-lv{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;white-space:nowrap;line-height:20px;}
+  .dsr-lv.danger{color:#cf1322;background:#fff1f0;border:1px solid #ffccc7;}
+  .dsr-lv.warn{color:#d46b08;background:#fff7e6;border:1px solid #ffd591;}
+  .dsr-lv.safe{color:#389e0d;background:#f6ffed;border:1px solid #b7eb8f;}
+  .dsr-lv.na{color:#bfbfbf;}
+  .dsr-num.sev{color:#cf1322;font-weight:700;}
+  .dsr-num.high{color:#d46b08;font-weight:600;}
+  .dsr-num.mid{color:#d48806;}
+  .dsr-num.none{color:rgba(0,0,0,.65);}
+  .dsr-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11px;color:#8c8c8c;margin-bottom:10px;line-height:1.6;}
+  .dsr-legend .lg{display:inline-flex;align-items:center;gap:4px;}
+  .dsr-legend .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;}
+  .dsr-legend .lg-label{color:#595959;font-weight:600;}
+  /* 国产供应件报表：按列分组铺底色（对齐 All time buy 跟踪报表：蓝=基础信息 / 青=库存与销量 / 红=BO 缺货 / 橙=PO 采购在途与延期 / 绿=跟进处置） */
+  .ant-table-thead th.dsr-th-base,.ant-table-tbody>tr>td.dsr-c-base{background:#f0f6ff !important;}
+  .ant-table-thead th.dsr-th-stock,.ant-table-tbody>tr>td.dsr-c-stock{background:#eefaf9 !important;}
+  .ant-table-thead th.dsr-th-bo,.ant-table-tbody>tr>td.dsr-c-bo{background:#fff2f1 !important;}
+  .ant-table-thead th.dsr-th-po,.ant-table-tbody>tr>td.dsr-c-po{background:#fff7e6 !important;}
+  .ant-table-thead th.dsr-th-exec,.ant-table-tbody>tr>td.dsr-c-exec{background:#f1f9ea !important;}
+  .ant-table-thead th.dsr-th-base{color:#0958d9 !important;font-weight:600;}
+  .ant-table-thead th.dsr-th-stock{color:#08979c !important;font-weight:600;}
+  .ant-table-thead th.dsr-th-bo{color:#cf1322 !important;font-weight:600;}
+  .ant-table-thead th.dsr-th-po{color:#d46b08 !important;font-weight:600;}
+  .ant-table-thead th.dsr-th-exec{color:#389e0d !important;font-weight:600;}
+  .ant-table-thead th.dsr-th-base,.ant-table-thead th.dsr-th-stock,
+  .ant-table-thead th.dsr-th-bo,.ant-table-thead th.dsr-th-po,
+  .ant-table-thead th.dsr-th-exec{border-bottom-width:2px !important;}
+  .ant-table-thead th.dsr-th-base{border-bottom-color:#0958d9 !important;}
+  .ant-table-thead th.dsr-th-stock{border-bottom-color:#08979c !important;}
+  .ant-table-thead th.dsr-th-bo{border-bottom-color:#cf1322 !important;}
+  .ant-table-thead th.dsr-th-po{border-bottom-color:#d46b08 !important;}
+  .ant-table-thead th.dsr-th-exec{border-bottom-color:#389e0d !important;}
+  .ant-table-tbody>tr.dsr-sum-row>td{background:#fafafa !important;font-weight:600;border-top:2px solid #d9d9d9 !important;}
 </style>
 <link rel="stylesheet" href="inventory-strategy.css?v=20261119-ui2">
 </head>
@@ -3235,6 +3281,15 @@ mark {
                   <template v-else-if="column.render==='bestmodel'">
                     <a-tag color="green" style="margin:0;">{{ record.best_model }}</a-tag>
                   </template>
+                  <!-- 报表扩展信息：最新跟进措施纯文本多行，按行展示 -->
+                  <template v-else-if="column.render==='multiline'">
+                    <div v-if="record[column.dataIndex]" class="fsv-follow-list">
+                      <div v-for="(line,li) in String(record[column.dataIndex]).split('\n')" :key="li" class="fsv-follow-line">
+                        <span class="fsv-follow-dot"></span><span>{{ line }}</span>
+                      </div>
+                    </div>
+                    <span v-else style="color:rgba(0,0,0,.25)">—</span>
+                  </template>
                   <template v-else-if="column.key==='action' || column.key==='op'">
                     <!-- 长周期预测报表：行内编辑（编辑→保存/取消）+ 详情 + 操作日志 -->
                     <template v-if="activeMenu==='fc-long'">
@@ -4293,6 +4348,7 @@ mark {
                       </div>
                     </div>
                     <div class="filter-actions">
+                      <a-button type="primary" @click="atbQuery">查询</a-button>
                       <a-button @click="atbResetFilters">重置</a-button>
                       <span class="act" title="全屏" @click="toggleFull">⛶</span>
                     </div>
@@ -4356,6 +4412,7 @@ mark {
                       </div>
                     </div>
                     <div class="filter-actions">
+                      <a-button type="primary" @click="atbSumQuery">查询</a-button>
                       <a-button @click="atbSumReset">重置</a-button>
                     </div>
                   </div>
@@ -4394,58 +4451,95 @@ mark {
               <span class="svc-page-title">国产供应件报表</span>
               <span class="rpt-mini" style="margin-left:8px">数据截止 {{ dsrDataDate }}（每日 06:00 刷新）</span>
               <span class="rpt-mini" style="margin-left:8px">主数据范围：配件主数据（采购组织=CJLR，非取消的配件；被取消：最新配件号 00000 开头）</span>
-              <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-                <span class="rpt-mini">导出为 2 个 sheet 页签：明细 / 按供应商汇总</span>
-                <a-button type="primary" title="导出 Excel：Sheet1「国产供应件明细」（36 列，对应 3.2 序号 1–36）+ Sheet2「按供应商汇总表」（12 列）" @click="dsrExport">⬇ 导出</a-button>
+              <div style="margin-left:auto">
+                <a-button type="primary" @click="dsrExport">⬇ 导出</a-button>
               </div>
             </div>
 
-            <section class="card">
-              <div class="filter-row">
-                <div class="filter-items">
-                  <div class="f-item"><span class="f-label">数据日期</span><a-select default-value="2026-12-04" style="width:150px" :options="dsrDateOptions"/></div>
-                  <div class="f-item"><span class="f-label">销售组织</span><a-select placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
-                  <div class="f-item"><span class="f-label">供应商</span><a-input placeholder="代码 / 名称" style="width:170px" allow-clear/></div>
-                  <div class="f-item"><span class="f-label">配件号</span><a-textarea placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:210px"/></div>
-                  <div class="f-item"><span class="f-label">SPLEC_STATUS</span><a-select placeholder="请选择" style="width:130px" allow-clear :options="dsrStatusOptions"/></div>
-                  <div class="f-item"><span class="f-label">关键缺货</span><a-select placeholder="请选择" style="width:110px" allow-clear :options="dsrYesNoOptions"/></div>
-                  <div class="f-item"><span class="f-label">仓库编码</span><a-textarea placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:180px"/></div>
-                </div>
-                <div class="filter-actions">
-                  <a-button @click="dsrReset">重置</a-button>
-                  <span class="act" title="全屏" @click="toggleFull">⛶</span>
-                </div>
-              </div>
-            </section>
-
             <a-tabs v-model:activeKey="dsrTab" size="small" type="card" style="margin-bottom:12px;">
               <a-tab-pane key="detail" tab="明细表">
+                <!-- 明细表查询条件（独立，不与汇总表共用） -->
+                <section class="card">
+                  <div class="filter-row">
+                    <div class="filter-items">
+                      <div class="f-item"><span class="f-label">数据日期</span><a-select v-model:value="dsrFilters.date" style="width:150px" :options="dsrDateOptions"/></div>
+                      <div class="f-item"><span class="f-label">销售组织</span><a-select v-model:value="dsrFilters.org" placeholder="全部" style="width:120px" allow-clear :options="dsrOrgOptions"/></div>
+                      <div class="f-item"><span class="f-label">配件号</span><a-textarea v-model:value="dsrFilters.parts" placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:200px"/></div>
+                      <div class="f-item"><span class="f-label">是否最新配件</span><a-select v-model:value="dsrFilters.isLatest" placeholder="请选择" style="width:120px" allow-clear :options="dsrYesNoOptions"/></div>
+                      <div class="f-item"><span class="f-label">收货仓库</span><a-textarea v-model:value="dsrFilters.wh" placeholder="批量：逗号 / 换行分隔" :auto-size="{ minRows:1, maxRows:3 }" style="width:190px"/></div>
+                      <div class="f-item"><span class="f-label">库存水平</span><a-select v-model:value="dsrFilters.level" mode="multiple" placeholder="可多选" style="width:300px" allow-clear :options="dsrLevelOptions"/></div>
+                      <div class="f-item"><span class="f-label">是否ETA</span><a-select v-model:value="dsrFilters.eta" placeholder="请选择" style="width:120px" allow-clear :options="dsrYesNoOptions"/></div>
+                      <div class="f-item"><span class="f-label">近 1 年加权MAD</span><a-input-number v-model:value="dsrFilters.madMin" :min="0" :precision="2" placeholder="最小值" style="width:90px"/><span style="color:#8c8c8c;">~</span><a-input-number v-model:value="dsrFilters.madMax" :min="0" :precision="2" placeholder="最大值" style="width:90px"/></div>
+                      <div class="f-item"><span class="f-label">库存深度（月）</span><a-input-number v-model:value="dsrFilters.depthMin" :min="0" :precision="2" placeholder="最小值" style="width:90px"/><span style="color:#8c8c8c;">~</span><a-input-number v-model:value="dsrFilters.depthMax" :min="0" :precision="2" placeholder="最大值" style="width:90px"/></div>
+                    </div>
+                    <div class="filter-actions">
+                      <a-button type="primary" @click="dsrQuery">查询</a-button>
+                      <a-button @click="dsrReset">重置</a-button>
+                      <span class="act" title="全屏" @click="toggleFull">⛶</span>
+                    </div>
+                  </div>
+                </section>
                 <section class="card">
                   <div style="display:flex;align-items:center;margin-bottom:10px">
                     <span style="font-weight:600">国产供应件明细</span>
-                    <span class="rpt-mini" style="margin-left:8px">36 个字段（对应 3.2 序号 1–36）· 关键缺货行数 = MAX(3G / R / Region / CRC Meeting / CRC 400) · 示例 10 行 / 全量 1,286 行</span>
-                    <span class="rpt-mini" style="margin-left:auto">排序：关键缺货行数 ↓ → 最大 BO Age ↓ → 延期 open po ↓ → 可用库存 ↑</span>
+                    <span class="rpt-mini" style="margin-left:8px">40 个字段 · 严重缺货行数小计 = SUM(3G / R / Region / CRC Meeting / CRC 400) · 示例 {{ dsrDetailRows.length }} 行 / 全量 1,286 行</span>
+                    <span class="rpt-mini" style="margin-left:auto">排序：严重缺货行数小计 ↓ → BO qty ↓ → 近 1 年加权MAD ↓ → 库存深度 ↑</span>
                   </div>
-                  <a-table size="small" bordered :columns="dsrColumns" :data-source="dsrRows" :pagination="false"
-                    :scroll="{x:4330}" row-key="code" :row-class-name="dsrRowClass" :locale="{emptyText:'暂无供应件数据'}">
+                  <a-table size="small" bordered :columns="dsrColumns" :data-source="dsrDetailRows" :pagination="false"
+                    :scroll="{x:5230}" row-key="code" :locale="{emptyText:'暂无供应件数据'}">
                     <template #bodyCell="{column,record}">
-                      <template v-if="column.key==='key'">
-                        <b v-if="record.keyLines>0" style="color:#cf1322">{{ record.keyLines }}</b>
-                        <span v-else style="color:rgba(0,0,0,.35)">0</span>
+                      <template v-if="column.key==='sub'">
+                        <span class="dsr-rk" :class="dsrKeyLevel(record.subLines)">{{ record.subLines }}</span>
+                      </template>
+                      <template v-else-if="column.dataIndex==='level'">
+                        <span class="dsr-lv" :class="dsrLevelClass(record.level)">{{ record.level||'—' }}</span>
+                      </template>
+                      <template v-else-if="column.dataIndex==='maxAge'">
+                        <span class="dsr-num" :class="dsrAgeClass(record.maxAge)">{{ record.maxAge }}</span>
+                      </template>
+                      <template v-else-if="column.dataIndex==='delayPo'">
+                        <span class="dsr-num" :class="dsrDelayClass(record.delayPo,record.openPo)">{{ record.delayPo }}</span>
                       </template>
                     </template>
                   </a-table>
                 </section>
               </a-tab-pane>
               <a-tab-pane key="summary" tab="汇总表">
+                <!-- 汇总表查询条件（独立，不与明细表共用） -->
+                <section class="card">
+                  <div class="filter-row">
+                    <div class="filter-items">
+                      <div class="f-item"><span class="f-label">数据日期</span><a-select default-value="2026-12-04" style="width:150px" :options="dsrDateOptions"/></div>
+                      <div class="f-item"><span class="f-label">供应商代码</span><a-input placeholder="请输入供应商代码" style="width:180px" allow-clear/></div>
+                      <div class="f-item"><span class="f-label">供应商名称</span><a-input placeholder="请输入供应商名称" style="width:190px" allow-clear/></div>
+                    </div>
+                    <div class="filter-actions">
+                      <a-button type="primary" @click="dsrQuery">查询</a-button>
+                      <a-button @click="dsrReset">重置</a-button>
+                      <span class="act" title="全屏" @click="toggleFull">⛶</span>
+                    </div>
+                  </div>
+                </section>
                 <section class="card">
                   <div style="display:flex;align-items:center;margin-bottom:10px">
                     <span style="font-weight:600">国产供应件汇总表（按供应商）</span>
-                    <span class="rpt-mini" style="margin-left:8px">按供应商代码 + 名称汇总 · 常规件 / 定制件分列统计 · 12 列 · 示例 {{ dsrSummaryRows.length }} 个供应商</span>
-                    <span class="rpt-mini" style="margin-left:auto">口径：常规件 BO = 预期库存.bo_qty（3.2 序号 18）；定制件 BO = Back Order Open MTO.Order qty；合计 = 常规件 + 定制件</span>
+                    <span class="rpt-mini" style="margin-left:8px">按供应商分组 · 同一配件仅取首行 · 14 列 · TOP{{ dsrSummaryRows.length }} + 汇总行</span>
+                    <span class="rpt-mini" style="margin-left:auto">筛选：是否有ETA=否 · Owner=采购 · 最大 BO Age＞7；按 3.4 取 TOP5；合计 / 最大值</span>
                   </div>
-                  <a-table size="small" bordered :columns="dsrSummaryColumns" :data-source="dsrSummaryRows" :pagination="false"
-                    :scroll="{x:1760}" row-key="supCode" :locale="{emptyText:'暂无汇总数据'}"/>
+                  <a-table size="small" bordered :columns="dsrSummaryColumns" :data-source="dsrSummaryDisplay" :pagination="false"
+                    :scroll="{x:2330}" row-key="supCode" :row-class-name="dsrSummaryRowClass" :locale="{emptyText:'暂无汇总数据'}">
+                    <template #bodyCell="{column,record}">
+                      <template v-if="['regBo','mtoBo'].includes(column.dataIndex)">
+                        <span class="dsr-num" :class="dsrBoClass(record[column.dataIndex])">{{ record[column.dataIndex] }}</span>
+                      </template>
+                      <template v-else-if="['regMaxAge','mtoMaxAge'].includes(column.dataIndex)">
+                        <span class="dsr-num" :class="dsrAgeClass(record[column.dataIndex])">{{ record[column.dataIndex] }}</span>
+                      </template>
+                      <template v-else-if="['regSub','mtoSub'].includes(column.dataIndex)">
+                        <span class="dsr-rk" :class="dsrKeyLevel(record[column.dataIndex])">{{ record[column.dataIndex] }}</span>
+                      </template>
+                    </template>
+                  </a-table>
                 </section>
               </a-tab-pane>
             </a-tabs>
@@ -5777,6 +5871,14 @@ mark {
             <span v-else-if="c.render==='block'">{{ genDetailRow[c.dataIndex]==='X' ? '已冻结' : '正常' }}</span>
             <span v-else-if="c.render==='partlink'">{{ genDetailRow[c.csvField || c.dataIndex] }}<a v-if="hasTrend(genDetailRow)" style="margin-left:8px;" @click.stop="openTrendModal(genDetailRow)">查看趋势图</a></span>
             <span v-else-if="c.render==='longtotal'">{{ fcLongTotal(genDetailRow) }}</span>
+            <div v-else-if="c.render==='multiline'" class="fsv-follow-list" style="margin:0;">
+              <template v-if="genDetailRow[c.dataIndex]">
+                <div v-for="(line,li) in String(genDetailRow[c.dataIndex]).split('\n')" :key="li" class="fsv-follow-line">
+                  <span class="fsv-follow-dot"></span><span>{{ line }}</span>
+                </div>
+              </template>
+              <span v-else style="color:rgba(0,0,0,.25)">—</span>
+            </div>
             <span v-else>{{ genDetailRow[c.csvField || c.dataIndex] }}</span>
           </a-descriptions-item>
           <!-- 配件组管理：联合 MOQ 分组在详情补充展示阈值数量（只读，取 moq_qty） -->
@@ -5832,6 +5934,14 @@ mark {
               </template>
             </span>
             <span v-else-if="c.render==='longtotal'">{{ fcLongTotal(genDetailRow) }}</span>
+            <div v-else-if="c.render==='multiline'" class="fsv-follow-list" style="margin:0;">
+              <template v-if="genDetailRow[c.dataIndex]">
+                <div v-for="(line,li) in String(genDetailRow[c.dataIndex]).split('\n')" :key="li" class="fsv-follow-line">
+                  <span class="fsv-follow-dot"></span><span>{{ line }}</span>
+                </div>
+              </template>
+              <span v-else style="color:rgba(0,0,0,.25)">—</span>
+            </div>
             <span v-else>{{ genDetailRow[c.csvField || c.dataIndex] }}</span>
           </a-descriptions-item>
           <a-descriptions-item v-for="c in (activeDef.detailExtra||[])" :key="c.key" :label="c.title">{{ genDetailRow[c.dataIndex] || '—' }}</a-descriptions-item>
@@ -5910,18 +6020,30 @@ mark {
       <template v-else-if="activeMenu==='rpt-ext' && genEditRow">
         <a-form class="ext-simple" layout="vertical">
           <a-row :gutter="16">
+            <a-col :span="24" class="fsv-sec-title">基础信息</a-col>
             <a-col :span="12"><a-form-item label="配件号" :required="!genEditTarget"><a-input :value="genEditRow.material_code" :disabled="!!genEditTarget" placeholder="请输入配件号" @update:value="v=>genEditRow.material_code=v"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="配件名称"><a-input :value="genEditRow.material_name" disabled/></a-form-item></a-col>
-            <a-col :span="24"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="Owner（备用字段1）"><a-select v-model:value="genEditRow.ext_1" :options="[{value:'采购',label:'采购'},{value:'JH',label:'JH'},{value:'MPL',label:'MPL'}]" placeholder="请选择 Owner" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="问题类型（备用字段2）"><a-select v-model:value="genEditRow.ext_2" :options="[{value:'物流问题',label:'物流问题'},{value:'产能不足',label:'产能不足'},{value:'需求波动',label:'需求波动'},{value:'质量召回',label:'质量召回'}]" placeholder="请选择问题类型" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="是否ETA"><a-select v-model:value="genEditRow.eta_flag" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="ETA日期（备用字段4）"><a-date-picker v-model:value="genEditRow.ext_4" value-format="YYYY-MM-DD" placeholder="请选择 ETA 日期" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="12"><a-form-item label="待交货数量（备用字段5）"><a-input-number v-model:value="genEditRow.ext_5" :min="0" :precision="0" placeholder="请输入待交货数量" style="width:100%"/></a-form-item></a-col>
+            <a-col :span="24">
+              <a-form-item label="最新跟进措施（备用字段3）">
+                <a-textarea v-model:value="genEditRow.ext_3" :rows="4" :maxlength="500" placeholder="支持多行输入，可直接编辑维护跟进内容"/>
+              </a-form-item>
+            </a-col>
+            <a-col :span="24" class="fsv-sec-title">其他人工维护字段</a-col>
+            <a-col :span="12"><a-form-item label="Runout Qualification"><a-textarea v-model:value="genEditRow.runout_qualification" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="断供 / 停产资格判定说明"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Action"><a-textarea v-model:value="genEditRow.action_text" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="当前采取的处理动作"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Follow-ups"><a-textarea v-model:value="genEditRow.followups" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="后续跟进事项"/></a-form-item></a-col>
-            <a-col :span="12"><a-form-item label="是否ETA"><a-select v-model:value="genEditRow.eta_flag" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="2 订单管控"><a-textarea v-model:value="genEditRow.order_control" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="订单管控措施记录"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="Root cause"><a-textarea v-model:value="genEditRow.root_cause" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="问题根因"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="3 转进口"><a-select v-model:value="genEditRow.to_import" :options="[{value:'是',label:'是'},{value:'否',label:'否'}]" placeholder="请选择" allow-clear style="width:100%"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="4 替代方案"><a-textarea v-model:value="genEditRow.alternative" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="替代件 / 替代方案说明"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="5 调价"><a-textarea v-model:value="genEditRow.price_adjust" :maxlength="200" :auto-size="{minRows:1,maxRows:4}" placeholder="调价相关说明"/></a-form-item></a-col>
-            <a-col :span="12" v-for="k in 10" :key="'ext'+k"><a-form-item :label="'备用字段' + k"><a-textarea v-model:value="genEditRow['ext_'+k]" :maxlength="200" :auto-size="{minRows:1,maxRows:2}" placeholder="预留字段，供后续扩展"/></a-form-item></a-col>
+            <a-col :span="24" class="fsv-sec-title">备用字段（6–10）</a-col>
+            <a-col :span="12" v-for="k in [6,7,8,9,10]" :key="'ext'+k"><a-form-item :label="'备用字段' + k"><a-textarea v-model:value="genEditRow['ext_'+k]" :maxlength="200" :auto-size="{minRows:1,maxRows:2}" placeholder="预留字段，供后续扩展"/></a-form-item></a-col>
             <a-col :span="12"><a-form-item label="数据同步时间"><a-input :value="genEditRow.sync_data_time" disabled/></a-form-item></a-col>
           </a-row>
         </a-form>
@@ -6369,7 +6491,12 @@ partPool.forEach((p, idx)=>{
     runout_qualification: pick(['','','2 年内切换国产','停产前清库']),
     action_text: pick(['','监控库存','催料','无需动作']),
     followups: pick(['','月度复盘','已发供应商']),
-    eta_flag: pick(['','是','否']),
+    eta_flag: idx%3===0 ? '是' : (rnd()<0.5 ? '否' : ''),
+    ext_1: pick(['采购','采购','','JH','MPL']),
+    ext_2: pick(['','物流问题','产能不足','需求波动','质量召回']),
+    ext_3: idx%4===0 ? '' : (idx%4===1 ? '2026-12-04 已安排加急空运，预计 12/26 到货\n2026-12-02 已向供应商催货' : idx%4===2 ? '2026-12-03 供应商扩产中，12/28 恢复供货' : '2026-12-04 与计划部门复核需求，下周调整预测\n2026-12-01 已确认预测口径'),
+    ext_4: idx%3===0 ? ('2026-12-' + pad2(24 + (idx%5))) : '',
+    ext_5: pick(['','60','95','120']),
     order_control: pick(['','已锁单','']),
     root_cause: pick(['','供应商产能','需求波动']),
     to_import: pick(['','是','否']),
@@ -6704,11 +6831,20 @@ const matExtFilters = [
   {key:'batch', label:'一次性买断批次', type:'select', field:'atb_batch', options:['JA EOP','LR EOP','SHMC','P4 EOP'].map(v=>({value:v,label:v}))},
   {key:'validatb', label:'有效ATB', type:'select', field:'valid_atb', options:[{value:'是',label:'是'},{value:'否',label:'否'}]},
 ];
-/* 报表扩展信息（本次单独新增页面）：按配件号维护报表中的人工扩展信息，9 个人工字段 + 10 个预留字段（批次/有效ATB 在配件扩展属性维护） */
+/* 报表扩展信息（2026-12-23 按 3.2 字段映射更新）：
+   备用字段1=Owner、备用字段2=问题类型、备用字段3=最新跟进措施（纯文本多行）、备用字段4=ETA日期、备用字段5=待交货数量；
+   原有 9 个人工字段与备用字段6–10 继续保留。 */
 const rptExtColumns = [
   {title:'配件号', key:'material_code', dataIndex:'material_code', width:130, fixed:'left'},
-  ...matManualColumns.filter(c=>!['atb_batch','valid_atb'].includes(c.key)).map(c=>({...c})),
-  ...Array.from({length:10},(_,k)=>({title:'备用字段'+(k+1), key:'ext_'+(k+1), dataIndex:'ext_'+(k+1), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
+  {title:'配件名称', key:'material_name', dataIndex:'material_name', width:160, ellipsis:true},
+  {title:'Owner（备用字段1）', key:'ext_1', dataIndex:'ext_1', width:150, ellipsis:true, render:'tag', colorMap:{'采购':'blue','JH':'orange','MPL':'purple'}},
+  {title:'问题类型（备用字段2）', key:'ext_2', dataIndex:'ext_2', width:165, ellipsis:true, render:'tag', colorMap:{'物流问题':'cyan','产能不足':'orange','需求波动':'purple','质量召回':'red'}},
+  {title:'最新跟进措施（备用字段3）', key:'ext_3', dataIndex:'ext_3', width:360, render:'multiline'},
+  {title:'是否ETA', key:'eta_flag', dataIndex:'eta_flag', width:95, render:'tag', colorMap:{'是':'green','否':'default'}},
+  {title:'ETA日期（备用字段4）', key:'ext_4', dataIndex:'ext_4', width:155},
+  {title:'待交货数量（备用字段5）', key:'ext_5', dataIndex:'ext_5', width:165, align:'right'},
+  ...matManualColumns.filter(c=>!['atb_batch','valid_atb','eta_flag'].includes(c.key)).map(c=>({...c})),
+  ...Array.from({length:5},(_,k)=>({title:'备用字段'+(k+6), key:'ext_'+(k+6), dataIndex:'ext_'+(k+6), width:150, ellipsis:true, editable:true, placeholder:'预留字段，供后续扩展'})),
   {title:'数据同步时间', key:'sync_data_time', dataIndex:'sync_data_time', width:165},
   {title:'操作', key:'action', width:90, fixed:'right'},
 ];
@@ -12468,7 +12604,7 @@ const app = createApp({
         }, yearCols));
       });
     })();
-    const atbScrollX = 7300;
+    const atbScrollX = 7140;
     /* 按字段类型着色区分（单行表头，不展示分组名称、无悬停提示） */
     const ac = (g,c)=>Object.assign({ className:'atb-c-'+g, customHeaderCell:()=>({ class:'atb-th-'+g }) }, c);
     /* 滚动表头：年份加粗，标识该列年份随当前版本滚动 */
@@ -12503,7 +12639,6 @@ const app = createApp({
       ac('exec',{ title:'Stock on hand', key:'stock', dataIndex:'stock', width:120 }),
       ac('exec',{ title:'All Open PO', key:'open_po', dataIndex:'open_po', width:110 }),
       ac('exec',{ title:'ASN', key:'asn', dataIndex:'asn', width:90 }),
-      ac('exec',{ title:'中外运 Stock (Blocked)', key:'blocked', dataIndex:'blocked', width:160 }),
       ac('risk',{ title:'Runout simulation (stock)', key:'runout_stock', dataIndex:'runout_stock', width:180 }),
       ac('risk',{ title:'是否超过EOP年', key:'runout_over10', dataIndex:'runout_over10', width:140 }),
       ac('risk',{ title:'潜在呆滞库存', key:'potential_slow', dataIndex:'potential_slow', width:140 }),
@@ -12566,12 +12701,14 @@ const app = createApp({
       });
     });
     const atbPagination = Vue.reactive({ pageSize:10, showSizeChanger:true, pageSizeOptions:['10','20','50'], showTotal:(t)=>'共 '+t+' 条' });
+    function atbQuery(){ msg('查询完成：已按当前筛选条件刷新（命中 '+atbFiltered.value.length+' 条）','success'); }
     function atbResetFilters(){ atbFilters.batch=undefined; atbFilters.dataDate=atbLatestDataDate; atbFilters.ipos=''; atbFilters.name=''; atbFilters.latest=''; atbFilters.newLocal=undefined; atbFilters.route=undefined; atbFilters.local=undefined; atbFilters.valid=undefined; atbFilters.prevValid=undefined; atbFilters.risk=undefined; atbFilters.runoutStart=undefined; atbFilters.runoutEnd=undefined; atbFilters.over10=undefined; }
     function atbExport(){ msg('已导出 '+atbFiltered.value.length+' 条跟踪明细（设计稿示意）','success'); }
 
     /* 汇总表 1：按批次汇总（按数据计算日期筛选，默认最新） */
     const atbSumDate = ref(atbLatestDataDate);
     function atbSumReset(){ atbSumDate.value = atbLatestDataDate; }
+    function atbSumQuery(){ msg('查询完成：已按当前筛选条件刷新（共 '+atbBatchSummary.value.length+' 个批次）','success'); }
     const atbSumColumns = [
       { title:'批次号', key:'batch', dataIndex:'batch', width:180 },
       { title:'ATB PN', key:'pn', dataIndex:'pn', width:140 },
@@ -12700,93 +12837,215 @@ const app = createApp({
     const svcPieCenter = '1,286';
 
     /* ================= 报表 · 国产供应件报表（演示数据，仅 UI 展示） ================= */
-    /* 主数据范围：配件主数据中采购组织=CJLR 且非被取消的配件（被取消：最新配件号为 00000 开头），与飞书 3.2 序号 3 一致 */
+    /* 主数据范围：配件主数据中采购组织=CJLR 且非被取消的配件（被取消：最新配件号为 00000 开头） */
     const dsrDataDate = '2026-12-04 06:00';
     const dsrTab = ref('detail');
-    const dsrRows = [
-      { date:'2026-12-04', org:'CJLR', code:'28105123504', name:'前制动片总成', partType:'定制件', isLatest:'是', latest:'28105123504', wh:'CJDC', abc:'A', supCode:'BOSCH-SZ', supName:'博世汽车部件（苏州）', status:'1-提交', lt:'45', avg3m:'620', target:'900', avail:'180', level:'低于再订购点', bo:'420', maxAge:'96', keyLines:12, g3:'—', r:'—', region:'12', crcMeet:'8', crc400:'3', totalLines:'23', openPo:'3,120', asnPo:'2,680', delayPo:'1,140', d30:'420', d60:'380', d90:'210', d90p:'130', owner:'MPL', issue:'物流问题', follow:'已安排加急空运，预计 12/26 到货' },
-      { date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', partType:'常规件', isLatest:'是', latest:'02C2P25272', wh:'CJV1', abc:'B', supCode:'MANN-SH', supName:'曼胡默尔（上海）', status:'3-切换', lt:'38', avg3m:'310', target:'480', avail:'95', level:'低于再订购点', bo:'260', maxAge:'71', keyLines:6, g3:'6', r:'4', region:'3', crcMeet:'2', crc400:'1', totalLines:'17', openPo:'1,680', asnPo:'1,450', delayPo:'620', d30:'260', d60:'210', d90:'100', d90p:'50', owner:'MPL', issue:'产能不足', follow:'供应商扩产中，12/28 恢复供货' },
-      { date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', partType:'常规件', isLatest:'否', latest:'LR062542', wh:'CJDC', abc:'A', supCode:'BREMBO-NJ', supName:'布雷博（南京）', status:'2-审批', lt:'', avg3m:'420', target:'', avail:'260', level:'—', bo:'140', maxAge:'55', keyLines:4, g3:'4', r:'3', region:'2', crcMeet:'1', crc400:'0', totalLines:'14', openPo:'2,210', asnPo:'1,860', delayPo:'540', d30:'300', d60:'150', d90:'90', d90p:'0', owner:'MPL', issue:'需求波动', follow:'与计划部门复核需求，下周调整预测' },
-      { date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', partType:'常规件', isLatest:'是', latest:'LR071494', wh:'CN00', abc:'B', supCode:'ZF-SH', supName:'采埃孚（上海）', status:'1-提交', lt:'60', avg3m:'180', target:'320', avail:'60', level:'低于再订购点', bo:'210', maxAge:'88', keyLines:3, g3:'3', r:'2', region:'1', crcMeet:'1', crc400:'0', totalLines:'13', openPo:'1,150', asnPo:'880', delayPo:'390', d30:'180', d60:'120', d90:'50', d90p:'40', owner:'JH', issue:'物流问题', follow:'已切换备用物流商，在途 12/25 到仓' },
-      { date:'2026-12-04', org:'CJLR', code:'LR019883', name:'火花塞（单支）', partType:'常规件', isLatest:'是', latest:'LR019883', wh:'CN01', abc:'C', supCode:'NGK-SH', supName:'NGK（上海）', status:'2-审批', lt:'52', avg3m:'120', target:'200', avail:'40', level:'低于再订购点', bo:'120', maxAge:'64', keyLines:2, g3:'2', r:'1', region:'0', crcMeet:'0', crc400:'0', totalLines:'8', openPo:'640', asnPo:'420', delayPo:'260', d30:'90', d60:'80', d90:'50', d90p:'40', owner:'JH', issue:'产能不足', follow:'供应商增加班次，预计 2027/01 缓解' },
-      { date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', partType:'定制件', isLatest:'是', latest:'LR011123', wh:'CJDC', abc:'A', supCode:'MAHLE-SH', supName:'马勒（上海）', status:'3-切换', lt:'35', avg3m:'760', target:'1,100', avail:'1,320', level:'可用＞目标库存', bo:'90', maxAge:'33', keyLines:2, g3:'—', r:'—', region:'2', crcMeet:'1', crc400:'0', totalLines:'3', openPo:'3,960', asnPo:'3,420', delayPo:'410', d30:'250', d60:'160', d90:'0', d90p:'0', owner:'MPL', issue:'质量召回', follow:'质量问题整改中，定制件排产待确认' },
-      { date:'2026-12-04', org:'CJLR', code:'LR014376', name:'发电机传动带', partType:'常规件', isLatest:'否', latest:'LR014377', wh:'CN02', abc:'C', supCode:'GATES-SZ', supName:'盖茨（苏州）', status:'1-提交', lt:'', avg3m:'90', target:'', avail:'88', level:'—', bo:'30', maxAge:'22', keyLines:1, g3:'1', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'6', openPo:'700', asnPo:'660', delayPo:'90', d30:'60', d60:'30', d90:'0', d90p:'0', owner:'JH', issue:'', follow:'' },
-      { date:'2026-12-04', org:'CJLR', code:'2328123472', name:'火花塞（单支）', partType:'定制件', isLatest:'否', latest:'2328123473', wh:'CJV2', abc:'C', supCode:'DENSO-TJ', supName:'电装（天津）', status:'1-提交', lt:'', avg3m:'140', target:'', avail:'130', level:'—', bo:'25', maxAge:'18', keyLines:1, g3:'—', r:'—', region:'1', crcMeet:'0', crc400:'0', totalLines:'1', openPo:'760', asnPo:'700', delayPo:'210', d30:'120', d60:'90', d90:'0', d90p:'0', owner:'MPL', issue:'需求波动', follow:'定制件已排产，预计 12/30 交付' },
-      { date:'2026-12-04', org:'CJLR', code:'LR095742', name:'燃油泵总成', partType:'常规件', isLatest:'是', latest:'LR095742', wh:'CJV0', abc:'B', supCode:'PIERBURG-NB', supName:'皮尔博格（宁波）', status:'2-审批', lt:'55', avg3m:'75', target:'140', avail:'20', level:'低于再订购点', bo:'95', maxAge:'47', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'5', openPo:'480', asnPo:'450', delayPo:'80', d30:'50', d60:'30', d90:'0', d90p:'0', owner:'MPL', issue:'物流问题', follow:'已督促发货，等待承运商确认' },
-      { date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', partType:'常规件', isLatest:'是', latest:'LR098763', wh:'CJV3', abc:'B', supCode:'VALEO-WL', supName:'法雷奥（温岭）', status:'3-切换', lt:'30', avg3m:'240', target:'360', avail:'300', level:'目标～再订购点', bo:'12', maxAge:'12', keyLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', totalLines:'7', openPo:'1,240', asnPo:'1,180', delayPo:'120', d30:'80', d60:'40', d90:'0', d90p:'0', owner:'MPL', issue:'', follow:'' },
+    /* 同一配件在来源数据中可能出现多条（多仓库 / 多来源行），明细与汇总统一按配件号仅取首行，避免重复计入 */
+    function dsrKeepFirstByPart(rows){
+      const seen = Object.create(null);
+      return rows.filter(r=>{
+        const k = String(r.code||'').trim();
+        if(!k || seen[k]) return false;
+        seen[k] = 1; return true;
+      });
+    }
+    const dsrRawRows = [
+      { date:'2026-12-04', org:'CJLR', code:'28105123504', name:'前制动片总成', partType:'定制件', isLatest:'是', latest:'28105123504', wh:'CJDC', abc:'A', supCode:'BOSCH-SZ', supName:'博世汽车部件（苏州）', status:'1-提交', lt:'45', target:'900', avail:'180', level:'可用库存＜再订购点', mad:'33.50', depth:'5.37', bo:'420', totalLines:'20', maxAge:'96', subLines:23, g3:'—', r:'—', region:'12', crcMeet:'8', crc400:'3', openPo:'3,120', asnPo:'2,680', delayPo:'1,140', d30:'420', d60:'380', d90:'210', d90p:'130', owner:'采购', issue:'物流问题', follow:'2026-12-04 已安排加急空运，预计 12/26 到货；2026-12-02 已向供应商催货', eta:'否', etaDate:'', pendingQty:'260' },
+      { date:'2026-12-04', org:'CJLR', code:'02C2P25272', name:'空调滤清器总成', partType:'常规件', isLatest:'是', latest:'02C2P25272', wh:'CJV1', abc:'B', supCode:'MANN-SH', supName:'曼胡默尔（上海）', status:'3-切换', lt:'38', target:'480', avail:'95', level:'可用库存＜再订购点', mad:'42.80', depth:'2.22', bo:'260', totalLines:'12', maxAge:'71', subLines:16, g3:'6', r:'4', region:'3', crcMeet:'2', crc400:'1', openPo:'1,680', asnPo:'1,450', delayPo:'620', d30:'260', d60:'210', d90:'100', d90p:'50', owner:'采购', issue:'产能不足', follow:'2026-12-03 供应商扩产中，12/28 恢复供货', eta:'否', etaDate:'', pendingQty:'180' },
+      { date:'2026-12-04', org:'CJLR', code:'LR062541', name:'前制动摩擦片', partType:'常规件', isLatest:'否', latest:'LR062542', wh:'CJDC', abc:'A', supCode:'BREMBO-NJ', supName:'布雷博（南京）', status:'2-审批', lt:'', target:'', avail:'260', level:'—', mad:'', depth:'', bo:'140', totalLines:'9', maxAge:'55', subLines:10, g3:'4', r:'3', region:'2', crcMeet:'1', crc400:'0', openPo:'2,210', asnPo:'1,860', delayPo:'540', d30:'300', d60:'150', d90:'90', d90p:'0', owner:'采购', issue:'需求波动', follow:'2026-12-04 与计划部门复核需求，下周调整预测', eta:'否', etaDate:'', pendingQty:'95' },
+      { date:'2026-12-04', org:'CJLR', code:'LR071494', name:'前减振器总成', partType:'常规件', isLatest:'是', latest:'LR071494', wh:'CN00', abc:'B', supCode:'ZF-SH', supName:'采埃孚（上海）', status:'1-提交', lt:'60', target:'320', avail:'60', level:'可用库存＜再订购点', mad:'28.40', depth:'2.11', bo:'210', totalLines:'11', maxAge:'88', subLines:7, g3:'3', r:'2', region:'1', crcMeet:'1', crc400:'0', openPo:'1,150', asnPo:'880', delayPo:'390', d30:'180', d60:'120', d90:'50', d90p:'40', owner:'采购', issue:'物流问题', follow:'2026-12-04 已切换备用物流商，在途 12/25 到仓；2026-12-01 承运商确认发运', eta:'否', etaDate:'', pendingQty:'120' },
+      { date:'2026-12-04', org:'CJLR', code:'LR019883', name:'火花塞（单支）', partType:'常规件', isLatest:'是', latest:'LR019883', wh:'CN01', abc:'C', supCode:'NGK-SH', supName:'NGK（上海）', status:'2-审批', lt:'52', target:'200', avail:'40', level:'可用库存＜再订购点', mad:'18.20', depth:'2.20', bo:'120', totalLines:'8', maxAge:'64', subLines:3, g3:'2', r:'1', region:'0', crcMeet:'0', crc400:'0', openPo:'640', asnPo:'420', delayPo:'260', d30:'90', d60:'80', d90:'50', d90p:'40', owner:'采购', issue:'产能不足', follow:'2026-12-04 供应商增加班次，预计 2027/01 缓解', eta:'是', etaDate:'2026-12-28', pendingQty:'60' },
+      { date:'2026-12-04', org:'CJLR', code:'LR011123', name:'机油滤清器总成', partType:'定制件', isLatest:'是', latest:'LR011123', wh:'CJDC', abc:'A', supCode:'MAHLE-SH', supName:'马勒（上海）', status:'3-切换', lt:'35', target:'1,100', avail:'1,320', level:'可用库存＞目标库存', mad:'55.60', depth:'23.74', bo:'90', totalLines:'4', maxAge:'33', subLines:3, g3:'—', r:'—', region:'2', crcMeet:'1', crc400:'0', openPo:'3,960', asnPo:'3,420', delayPo:'410', d30:'250', d60:'160', d90:'0', d90p:'0', owner:'采购', issue:'质量召回', follow:'2026-12-04 质量问题整改中，定制件排产待确认；2026-11-30 已发整改计划', eta:'否', etaDate:'', pendingQty:'70' },
+      { date:'2026-12-04', org:'CJLR', code:'LR014376', name:'发电机传动带', partType:'常规件', isLatest:'否', latest:'LR014377', wh:'CN02', abc:'C', supCode:'GATES-SZ', supName:'盖茨（苏州）', status:'1-提交', lt:'', target:'', avail:'88', level:'—', mad:'', depth:'', bo:'30', totalLines:'6', maxAge:'22', subLines:1, g3:'1', r:'0', region:'0', crcMeet:'0', crc400:'0', openPo:'700', asnPo:'660', delayPo:'90', d30:'60', d60:'30', d90:'0', d90p:'0', owner:'JH', issue:'', follow:'', eta:'否', etaDate:'', pendingQty:'25' },
+      { date:'2026-12-04', org:'CJLR', code:'2328123472', name:'火花塞（单支）', partType:'定制件', isLatest:'否', latest:'2328123473', wh:'CJV2', abc:'C', supCode:'DENSO-TJ', supName:'电装（天津）', status:'1-提交', lt:'', target:'', avail:'130', level:'—', mad:'', depth:'', bo:'25', totalLines:'1', maxAge:'18', subLines:1, g3:'—', r:'—', region:'1', crcMeet:'0', crc400:'0', openPo:'760', asnPo:'700', delayPo:'210', d30:'120', d60:'90', d90:'0', d90p:'0', owner:'采购', issue:'需求波动', follow:'2026-12-04 定制件已排产，预计 12/30 交付', eta:'是', etaDate:'2026-12-30', pendingQty:'25' },
+      { date:'2026-12-04', org:'CJLR', code:'LR095742', name:'燃油泵总成', partType:'常规件', isLatest:'是', latest:'LR095742', wh:'CJV0', abc:'B', supCode:'PIERBURG-NB', supName:'皮尔博格（宁波）', status:'2-审批', lt:'55', target:'140', avail:'20', level:'可用库存＜再订购点', mad:'14.60', depth:'1.37', bo:'95', totalLines:'5', maxAge:'47', subLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', openPo:'480', asnPo:'450', delayPo:'80', d30:'50', d60:'30', d90:'0', d90p:'0', owner:'采购', issue:'物流问题', follow:'2026-12-03 已督促发货，等待承运商确认', eta:'否', etaDate:'', pendingQty:'45' },
+      { date:'2026-12-04', org:'CJLR', code:'LR098763', name:'雨刮片总成', partType:'常规件', isLatest:'是', latest:'LR098763', wh:'CJV3', abc:'B', supCode:'VALEO-WL', supName:'法雷奥（温岭）', status:'3-切换', lt:'30', target:'360', avail:'300', level:'目标库存≤可用库存≤再订购点', mad:'31.20', depth:'9.62', bo:'12', totalLines:'7', maxAge:'12', subLines:0, g3:'0', r:'0', region:'0', crcMeet:'0', crc400:'0', openPo:'1,240', asnPo:'1,180', delayPo:'120', d30:'80', d60:'40', d90:'0', d90p:'0', owner:'采购', issue:'', follow:'', eta:'否', etaDate:'', pendingQty:'30' },
     ];
+    /* 演示：追加一条同配件重复来源行（不同仓库、数值不同），验证仅取首行不重复计入 */
+    dsrRawRows.push(Object.assign({}, dsrRawRows[0], { wh:'CJV2', bo:'999', maxAge:'120', subLines:99, g3:'9', region:'9', crc400:'9' }));
+    const dsrRows = dsrKeepFirstByPart(dsrRawRows);
+    /* 列分组底色（对齐 All time buy 跟踪报表 ac()）：base=基础信息(蓝) / stock=库存与销量(青) / risk=缺货与延期(红) / exec=跟进处置(绿) */
+    const dsc = (g,c)=>Object.assign({ className:'dsr-c-'+g, customHeaderCell:()=>({ class:'dsr-th-'+g }) }, c);
     const dsrColumns = [
-      { title:'数据日期', dataIndex:'date', width:105 },
-      { title:'销售组织', dataIndex:'org', width:95 },
-      { title:'配件号', dataIndex:'code', key:'code', width:130 },
-      { title:'配件名称', dataIndex:'name', width:150 },
-      { title:'配件类型', dataIndex:'partType', width:90 },
-      { title:'是否最新配件', dataIndex:'isLatest', width:105 },
-      { title:'最新替代件号', dataIndex:'latest', width:125 },
-      { title:'收货仓库', dataIndex:'wh', width:100 },
-      { title:'ABC分类', dataIndex:'abc', width:90 },
-      { title:'供应商代码', dataIndex:'supCode', width:125 },
-      { title:'供应商名称', dataIndex:'supName', width:180 },
-      { title:'SPLEC_STATUS', dataIndex:'status', width:115 },
-      { title:'LT', dataIndex:'lt', width:70, align:'right' },
-      { title:'近3个月销量均值', dataIndex:'avg3m', width:135, align:'right' },
-      { title:'目标库存', dataIndex:'target', width:100, align:'right' },
-      { title:'可用库存', dataIndex:'avail', width:100, align:'right' },
-      { title:'库存水平', dataIndex:'level', width:130 },
-      { title:'BO', dataIndex:'bo', width:85, align:'right' },
-      { title:'最大BO Age', dataIndex:'maxAge', width:110, align:'right' },
-      { title:'关键缺货行数', dataIndex:'keyLines', key:'key', width:115, align:'right' },
-      { title:'3G Lines', dataIndex:'g3', width:95, align:'right' },
-      { title:'R Lines', dataIndex:'r', width:85, align:'right' },
-      { title:'Region Lines', dataIndex:'region', width:110, align:'right' },
-      { title:'CRC Meeting Lines', dataIndex:'crcMeet', width:135, align:'right' },
-      { title:'CRC 400 Lines', dataIndex:'crc400', width:120, align:'right' },
-      { title:'Total Lines', dataIndex:'totalLines', width:105, align:'right' },
-      { title:'open po', dataIndex:'openPo', width:100, align:'right' },
-      { title:'有ASN的open po', dataIndex:'asnPo', width:145, align:'right' },
-      { title:'延期open po', dataIndex:'delayPo', width:115, align:'right' },
-      { title:'延期30天以内open po', dataIndex:'d30', width:155, align:'right' },
-      { title:'延期31-60天open po', dataIndex:'d60', width:155, align:'right' },
-      { title:'延期61-90天open po', dataIndex:'d90', width:155, align:'right' },
-      { title:'延期大于90天open po', dataIndex:'d90p', width:160, align:'right' },
-      { title:'Owner', dataIndex:'owner', width:80 },
-      { title:'问题类型', dataIndex:'issue', width:100 },
-      { title:'最新跟进措施', dataIndex:'follow', width:260 },
+      dsc('base',{ title:'数据日期', dataIndex:'date', width:105 }),
+      dsc('base',{ title:'销售组织', dataIndex:'org', width:95 }),
+      dsc('base',{ title:'配件号', dataIndex:'code', key:'code', width:130 }),
+      dsc('base',{ title:'配件名称', dataIndex:'name', width:150 }),
+      dsc('base',{ title:'配件类型', dataIndex:'partType', width:90 }),
+      dsc('base',{ title:'是否最新配件', dataIndex:'isLatest', width:105 }),
+      dsc('base',{ title:'最新替代件号', dataIndex:'latest', width:125 }),
+      dsc('base',{ title:'收货仓库', dataIndex:'wh', width:100 }),
+      dsc('base',{ title:'ABC 分类', dataIndex:'abc', width:90 }),
+      dsc('base',{ title:'供应商代码', dataIndex:'supCode', width:125 }),
+      dsc('base',{ title:'供应商名称', dataIndex:'supName', width:180 }),
+      dsc('base',{ title:'SPLEC_STATUS', dataIndex:'status', width:115 }),
+      dsc('stock',{ title:'LT', dataIndex:'lt', width:70, align:'right' }),
+      dsc('stock',{ title:'目标库存', dataIndex:'target', width:100, align:'right' }),
+      dsc('stock',{ title:'可用库存', dataIndex:'avail', width:100, align:'right' }),
+      dsc('stock',{ title:'库存水平', dataIndex:'level', width:215 }),
+      dsc('stock',{ title:'近 1 年加权MAD', dataIndex:'mad', width:145, align:'right' }),
+      dsc('stock',{ title:'库存深度（月）', dataIndex:'depth', width:130, align:'right' }),
+      dsc('bo',{ title:'BO qty', dataIndex:'bo', key:'bo', width:95, align:'right' }),
+      dsc('bo',{ title:'Total Lines', dataIndex:'totalLines', width:105, align:'right' }),
+      dsc('bo',{ title:'最大 BO Age', dataIndex:'maxAge', width:115, align:'right' }),
+      dsc('bo',{ title:'严重缺货行数小计', dataIndex:'subLines', key:'sub', width:150, align:'right' }),
+      dsc('bo',{ title:'3G Lines', dataIndex:'g3', width:95, align:'right' }),
+      dsc('bo',{ title:'R Lines', dataIndex:'r', width:85, align:'right' }),
+      dsc('bo',{ title:'Region Lines', dataIndex:'region', width:110, align:'right' }),
+      dsc('bo',{ title:'CRC Meeting Lines', dataIndex:'crcMeet', width:135, align:'right' }),
+      dsc('bo',{ title:'CRC 400 Lines', dataIndex:'crc400', width:120, align:'right' }),
+      dsc('po',{ title:'所有未交付订单数量', dataIndex:'openPo', width:155, align:'right' }),
+      dsc('po',{ title:'采购在途的未交付订单数量', dataIndex:'asnPo', width:185, align:'right' }),
+      dsc('po',{ title:'延期 open po', dataIndex:'delayPo', width:115, align:'right' }),
+      dsc('po',{ title:'延期 30 天以内 open po', dataIndex:'d30', width:160, align:'right' }),
+      dsc('po',{ title:'延期 31-60 天 open po', dataIndex:'d60', width:160, align:'right' }),
+      dsc('po',{ title:'延期 61-90 天 open po', dataIndex:'d90', width:160, align:'right' }),
+      dsc('po',{ title:'延期大于 90 天 open po', dataIndex:'d90p', width:165, align:'right' }),
+      dsc('exec',{ title:'Owner', dataIndex:'owner', width:80 }),
+      dsc('exec',{ title:'问题类型', dataIndex:'issue', width:100 }),
+      dsc('exec',{ title:'最新跟进措施', dataIndex:'follow', width:300 }),
+      dsc('exec',{ title:'是否有ETA', dataIndex:'eta', width:95 }),
+      dsc('exec',{ title:'ETA日期', dataIndex:'etaDate', width:110 }),
+      dsc('exec',{ title:'待交货数量', dataIndex:'pendingQty', width:115, align:'right' }),
     ];
-    /* 国产供应件汇总表（按供应商维度）：常规件 / 定制件分列，合计 = 常规件 + 定制件；最新跟进措施按供应商取配件主数据.最新跟进措施（备注4）；导出时作为 Excel 第二个 sheet 页签 */
-    const dsrSummaryRows = [
-      { supCode:'BOSCH-SZ',   supName:'博世汽车部件（苏州）', owner:'MPL', issue:'物流问题', follow:'已安排加急空运，预计 12/26 到货', regBo:'560', totalBo:'700', regMaxAge:'96', regRegion:'5', regCrc400:'2', mtoBo:'140', mtoMaxAge:'48' },
-      { supCode:'MANN-SH',    supName:'曼胡默尔（上海）',     owner:'MPL', issue:'产能不足', follow:'供应商扩产中，12/28 恢复供货', regBo:'260', totalBo:'260', regMaxAge:'71', regRegion:'3', regCrc400:'1', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'ZF-SH',      supName:'采埃孚（上海）',       owner:'JH',  issue:'物流问题', follow:'已切换备用物流商，在途 12/25 到仓', regBo:'210', totalBo:'210', regMaxAge:'88', regRegion:'1', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'BREMBO-NJ',  supName:'布雷博（南京）',       owner:'MPL', issue:'需求波动', follow:'与计划部门复核需求，下周调整预测', regBo:'140', totalBo:'140', regMaxAge:'55', regRegion:'2', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'NGK-SH',     supName:'NGK（上海）',          owner:'JH',  issue:'产能不足', follow:'供应商增加班次，预计 2027/01 缓解', regBo:'120', totalBo:'120', regMaxAge:'64', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'PIERBURG-NB',supName:'皮尔博格（宁波）',     owner:'MPL', issue:'物流问题', follow:'已督促发货，等待承运商确认', regBo:'95',  totalBo:'95',  regMaxAge:'47', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'MAHLE-SH',   supName:'马勒（上海）',         owner:'MPL', issue:'质量召回', follow:'质量问题整改中，定制件排产待确认', regBo:'90',  totalBo:'210', regMaxAge:'33', regRegion:'1', regCrc400:'0', mtoBo:'120', mtoMaxAge:'29' },
-      { supCode:'GATES-SZ',   supName:'盖茨（苏州）',         owner:'JH',  issue:'',        follow:'', regBo:'30',  totalBo:'30',  regMaxAge:'22', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-      { supCode:'DENSO-TJ',   supName:'电装（天津）',         owner:'MPL', issue:'需求波动', follow:'定制件已排产，预计 12/30 交付', regBo:'25',  totalBo:'95',  regMaxAge:'18', regRegion:'0', regCrc400:'0', mtoBo:'70',  mtoMaxAge:'42' },
-      { supCode:'VALEO-WL',   supName:'法雷奥（温岭）',       owner:'MPL', issue:'',        follow:'', regBo:'12',  totalBo:'12',  regMaxAge:'12', regRegion:'0', regCrc400:'0', mtoBo:'0',   mtoMaxAge:'0' },
-    ];
+    /* 国产供应件汇总表（按供应商分组；每个配件仅取首行作为汇总依据，避免重复行）：
+       筛选 是否有ETA=否 · Owner=采购 · 最大 BO Age＞7 → 按配件号仅取首行 → 按供应商分组汇总常规件 / 定制件 → 按 3.4 取 TOP5；
+       问题类型 / 最新跟进措施取报表扩展信息.备用字段2 / 备用字段3（按配件号关联）；导出时作为 Excel 第二个 sheet 页签 */
+    function dsrSortRows(rows){
+      return rows.slice().sort((a,b)=> (dsrNum(b.subLines)-dsrNum(a.subLines)) || (dsrNum(b.bo)-dsrNum(a.bo)) ||
+        (dsrNum(b.mad)-dsrNum(a.mad)) || (dsrNum(a.depth)-dsrNum(b.depth)) || String(a.code).localeCompare(String(b.code)));
+    }
+    function buildDsrSummaryRows(){
+      const filtered = dsrKeepFirstByPart(dsrRows.filter(r=> r.eta==='否' && r.owner==='采购' && dsrNum(r.maxAge)>7));
+      const groups = Object.create(null);
+      filtered.forEach(r=>{
+        const k = r.supCode + '|' + r.supName;
+        if(!groups[k]) groups[k] = { supCode:r.supCode, supName:r.supName, rows:[] };
+        groups[k].rows.push(r);
+      });
+      const sum=(list,k)=>list.reduce((a,r)=>a+dsrNum(r[k]),0);
+      const max=(list,k)=>list.length?Math.max.apply(null,list.map(r=>dsrNum(r[k]))):0;
+      const avg=(list,k)=>list.length?sum(list,k)/list.length:0;
+      const out = Object.keys(groups).map(k=>{
+        const g = groups[k], rows = dsrSortRows(g.rows);
+        const reg = rows.filter(r=>r.partType==='常规件'), mto = rows.filter(r=>r.partType==='定制件');
+        const issues = [];
+        rows.forEach(r=>{ const v=String(r.issue||'').trim(); if(v && !issues.includes(v)) issues.push(v); });
+        const subTotal = sum(reg,'subLines')+sum(mto,'subLines'), boTotal = sum(reg,'bo')+sum(mto,'bo');
+        return { supCode:g.supCode, supName:g.supName,
+          mainParts:rows.slice(0,3).map(r=>(r.code+' '+r.name)).join('、'),
+          issues:issues.join('、'), follow:rows[0].follow||'',
+          regBo:String(sum(reg,'bo')), regMaxAge:String(max(reg,'maxAge')),
+          reg3g:String(sum(reg,'g3')), regRegion:String(sum(reg,'region')), regCrc400:String(sum(reg,'crc400')), regSub:String(sum(reg,'subLines')),
+          mtoBo:String(sum(mto,'bo')), mtoMaxAge:String(max(mto,'maxAge')), mtoSub:String(sum(mto,'subLines')),
+          _sort:[subTotal, boTotal, avg(rows,'mad'), avg(rows,'depth')] };
+      });
+      out.sort((a,b)=> (b._sort[0]-a._sort[0]) || (b._sort[1]-a._sort[1]) || (b._sort[2]-a._sort[2]) || (a._sort[3]-b._sort[3]) || a.supCode.localeCompare(b.supCode));
+      return out.slice(0,5).map(r=>{ delete r._sort; return r; });
+    }
+    const dsrSummaryRows = buildDsrSummaryRows();
+    /* 汇总表汇总行：合计列求和、最大值列取最大（3.3 表格「汇总行」列标注）；文本列显示「—」 */
+    const dsrSummaryTotal = computed(()=>{
+      const sum = k => dsrSummaryRows.reduce((a,r)=>a+dsrNum(r[k]),0);
+      const max = k => Math.max.apply(null, dsrSummaryRows.map(r=>dsrNum(r[k])));
+      return { supCode:'汇总行', supName:'（TOP5）', mainParts:'—', issues:'—', follow:'—', isTotal:true,
+        regBo:String(sum('regBo')), regMaxAge:String(max('regMaxAge')), reg3g:String(sum('reg3g')), regRegion:String(sum('regRegion')), regCrc400:String(sum('regCrc400')), regSub:String(sum('regSub')),
+        mtoBo:String(sum('mtoBo')), mtoMaxAge:String(max('mtoMaxAge')), mtoSub:String(sum('mtoSub')) };
+    });
+    const dsrSummaryDisplay = computed(()=> dsrSummaryRows.concat([dsrSummaryTotal.value]));
     const dsrSummaryColumns = [
-      { title:'供应商代码', dataIndex:'supCode', width:125 },
-      { title:'供应商名称', dataIndex:'supName', width:180 },
-      { title:'Owner', dataIndex:'owner', width:80 },
-      { title:'问题类型', dataIndex:'issue', width:100 },
-      { title:'最新跟进措施', dataIndex:'follow', width:260 },
-      { title:'常规件BO数量', dataIndex:'regBo', width:120, align:'right' },
-      { title:'汇总范围内BO数量合计', dataIndex:'totalBo', width:160, align:'right' },
-      { title:'常规件最大BO Age', dataIndex:'regMaxAge', width:140, align:'right' },
-      { title:'常规件Region Lines', dataIndex:'regRegion', width:150, align:'right' },
-      { title:'常规件CRC 400 Lines', dataIndex:'regCrc400', width:150, align:'right' },
-      { title:'定制件BO数量', dataIndex:'mtoBo', width:120, align:'right' },
-      { title:'定制件最大BO Age', dataIndex:'mtoMaxAge', width:140, align:'right' },
+      dsc('base',{ title:'供应商代码', dataIndex:'supCode', width:125 }),
+      dsc('base',{ title:'供应商名称', dataIndex:'supName', width:180 }),
+      dsc('base',{ title:'主要零件', dataIndex:'mainParts', width:200 }),
+      dsc('exec',{ title:'问题类型', dataIndex:'issues', width:120 }),
+      dsc('exec',{ title:'最新跟进措施', dataIndex:'follow', width:330 }),
+      dsc('bo',{ title:'常规件 BO 数量', dataIndex:'regBo', width:125, align:'right' }),
+      dsc('bo',{ title:'常规件最大 BO Age', dataIndex:'regMaxAge', width:150, align:'right' }),
+      dsc('bo',{ title:'常规件 3G Lines', dataIndex:'reg3g', width:135, align:'right' }),
+      dsc('bo',{ title:'常规件 Region Lines', dataIndex:'regRegion', width:150, align:'right' }),
+      dsc('bo',{ title:'常规件 CRC 400 Lines', dataIndex:'regCrc400', width:165, align:'right' }),
+      dsc('bo',{ title:'常规件严重缺货行数小计', dataIndex:'regSub', width:185, align:'right' }),
+      dsc('bo',{ title:'定制件 BO 数量', dataIndex:'mtoBo', width:125, align:'right' }),
+      dsc('bo',{ title:'定制件最大 BO Age', dataIndex:'mtoMaxAge', width:150, align:'right' }),
+      dsc('bo',{ title:'定制件严重缺货行数小计', dataIndex:'mtoSub', width:185, align:'right' }),
     ];
     const dsrOrgOptions = [{ value:'CJLR', label:'CJLR' }, { value:'JLR', label:'JLR' }, { value:'GLR', label:'GLR' }];
     const dsrDateOptions = [{ value:'2026-12-04', label:'2026-12-04（最新）' }, { value:'2026-12-03', label:'2026-12-03' }, { value:'2026-12-02', label:'2026-12-02' }];
     const dsrStatusOptions = [{ value:'1', label:'1-提交' }, { value:'2', label:'2-审批' }, { value:'3', label:'3-切换' }];
     const dsrYesNoOptions = [{ value:'是', label:'是' }, { value:'否', label:'否' }];
-    function dsrExport(){ msg('已导出 Excel：2 个 sheet 页签 —— Sheet1「国产供应件明细」（36 列，对应 3.2 序号 1–36，1,286 行）+ Sheet2「按供应商汇总表」（12 列，'+dsrSummaryRows.length+' 个供应商，设计稿示意）', 'success'); }
-    function dsrReset(){ msg('筛选条件已重置', 'success'); }
-    function dsrRowClass(r){ return r.keyLines > 0 ? 'rpt-row-critical' : ''; }
+    const dsrLevelOptions = [
+      { value:'可用库存＞目标库存', label:'可用库存＞目标库存' },
+      { value:'目标库存≤可用库存≤再订购点', label:'目标库存≤可用库存≤再订购点' },
+      { value:'可用库存＜再订购点', label:'可用库存＜再订购点' },
+    ];
+    function dsrExportDetail(){ msg('已导出 Excel「国产供应件明细」：40 列，1,286 行（设计稿示意）', 'success'); }
+    function dsrExportSummary(){ msg('已导出 Excel「按供应商汇总表」：14 列，TOP'+dsrSummaryRows.length+' + 汇总行（设计稿示意）', 'success'); }
+    /* 顶部统一「⬇ 导出」按钮：按当前页签导出对应 Excel（明细 / 汇总各自的导出逻辑不变） */
+    function dsrExport(){ if(dsrTab.value==='summary') dsrExportSummary(); else dsrExportDetail(); }
+    /* 明细表筛选（含近 1 年加权MAD、库存深度数值范围；空值不参与范围筛选） */
+    const dsrFilters = reactive({ date:'2026-12-04', org:undefined, parts:'', isLatest:undefined, wh:'', level:undefined, eta:undefined,
+      madMin:null, madMax:null, depthMin:null, depthMax:null });
+    const dsrApplied = reactive(Object.assign({}, dsrFilters));
+    function dsrSplitInput(t){ return String(t||'').split(/[\n,，;；\t]+/).map(s=>s.trim()).filter(Boolean); }
+    function dsrInRange(v,min,max){
+      const hasMin = min!=null && min!=='', hasMax = max!=null && max!=='';
+      if(!hasMin && !hasMax) return true;
+      const s = String(v==null?'':v).trim();
+      if(!s || s==='—') return false;
+      const n = dsrNum(s);
+      if(hasMin && n < Number(min)) return false;
+      if(hasMax && n > Number(max)) return false;
+      return true;
+    }
+    const dsrDetailRows = computed(()=>{
+      const parts=dsrSplitInput(dsrApplied.parts), whs=dsrSplitInput(dsrApplied.wh), levels=dsrApplied.level||[];
+      return dsrRows.filter(r=>{
+        if(dsrApplied.date && r.date!==dsrApplied.date) return false;
+        if(dsrApplied.org && r.org!==dsrApplied.org) return false;
+        if(parts.length && !parts.includes(r.code)) return false;
+        if(dsrApplied.isLatest && r.isLatest!==dsrApplied.isLatest) return false;
+        if(whs.length && !whs.includes(r.wh)) return false;
+        if(levels.length && !levels.includes(r.level)) return false;
+        if(dsrApplied.eta && r.eta!==dsrApplied.eta) return false;
+        if(!dsrInRange(r.mad, dsrApplied.madMin, dsrApplied.madMax)) return false;
+        if(!dsrInRange(r.depth, dsrApplied.depthMin, dsrApplied.depthMax)) return false;
+        return true;
+      });
+    });
+    function dsrQuery(){
+      Object.assign(dsrApplied, dsrFilters);
+      if(dsrTab.value==='summary'){ msg('查询完成：已按当前筛选条件刷新数据', 'success'); return; }
+      msg('查询完成：命中 '+dsrDetailRows.value.length+' 行（设计稿示意）', 'success');
+    }
+    function dsrReset(){
+      Object.assign(dsrFilters, { date:'2026-12-04', org:undefined, parts:'', isLatest:undefined, wh:'', level:undefined, eta:undefined,
+        madMin:null, madMax:null, depthMin:null, depthMax:null });
+      Object.assign(dsrApplied, dsrFilters);
+      msg('筛选条件已重置', 'success');
+    }
+    /* —— 国产供应件报表 · 分级风险着色 —— */
+    function dsrNum(v){ const n=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(n)?0:n; }
+    /* 关键缺货行数：0 正常 / 1–2 关注 / 3–5 较高 / ≥6 严重 */
+    function dsrKeyLevel(v){ const n=dsrNum(v); return n>=6?'sev':n>=3?'high':n>=1?'mid':'none'; }
+    /* 库存水平：低于再订购点=危险 / 目标~再订购=警告 / 高于目标=安全 */
+    function dsrLevelClass(v){
+      if(v==='可用库存＜再订购点') return 'danger';
+      if(v==='目标库存≤可用库存≤再订购点') return 'warn';
+      if(v==='可用库存＞目标库存') return 'safe';
+      return 'na';
+    }
+    /* 最大 BO Age：≥90 严重 / 60–89 较高 / 30–59 关注 / <30 正常 */
+    function dsrAgeClass(v){ const n=dsrNum(v); return n>=90?'sev':n>=60?'high':n>=30?'mid':'none'; }
+    /* 延期 open po 占比：≥30% 严重 / 20–30% 较高 / 10–20% 关注 / <10% 正常 */
+    function dsrDelayClass(delay,open){ const o=dsrNum(open); if(!o) return 'none'; const p=dsrNum(delay)/o*100; return p>=30?'sev':p>=20?'high':p>=10?'mid':'none'; }
+    /* 汇总表 BO 数量：≥500 严重 / 200–499 较高 / 50–199 关注 / <50 正常 */
+    function dsrBoClass(v){ const n=dsrNum(v); return n>=500?'sev':n>=200?'high':n>=50?'mid':'none'; }
+    /* 行底色：明细按关键缺货行数，汇总按 BO 数量合计 */
+    function dsrRowClass(r){
+      const lv=dsrKeyLevel(r.subLines);
+      return lv==='sev'?'rpt-row-high':lv==='high'?'rpt-row-mid':lv==='mid'?'rpt-row-low':'';
+    }
+    function dsrSummaryRowClass(r){ return r&&r.isTotal ? 'dsr-sum-row' : ''; }
 
 
     /* ================= 报表 · 库存短缺与过量预警（演示数据，仅 UI 展示） ================= */
@@ -15131,12 +15390,13 @@ const app = createApp({
       p3ImportOpen, openP3Import, p3ImportText, p3ImportPreview, p3DownloadTpl, p3BeforeUpload, p3ParseImport, p3ConfirmImport,
       svcOverallDay, svcOverallMonth, svcOverallDayTarget, svcOverallMonthTarget, svcOverallDayOk, svcOverallMonthOk,
       atbDataDate, atbColumns, atbScrollX, atbFilters, atbFiltered,
-      atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumDate, atbSumColumns, atbBatchSummary, atbSumReset, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
-      atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbResetFilters,
+      atbTab, atbBatchOptions, atbDataDateOptions, atbNewLocalOptions, atbSumDate, atbSumColumns, atbBatchSummary, atbSumReset, atbSumQuery, atbTrendColumns, atbTrendRows, atbRiskMeta, atbPrevValidOptions,
+      atbRouteOptions, atbRiskOptions, atbYesNoOptions, atbPagination, atbQuery, atbResetFilters,
       atbExport,
       svcChannels, svcWhTop, svcVehTop, svcVehByBrand, svcPartTop, svcPie, svcPieCenter, svcTrendMonths,
-      dsrDataDate, dsrTab, dsrRows, dsrColumns, dsrSummaryRows, dsrSummaryColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions,
-      dsrExport, dsrReset, dsrRowClass,
+      dsrDataDate, dsrTab, dsrRows, dsrDetailRows, dsrFilters, dsrColumns, dsrSummaryRows, dsrSummaryDisplay, dsrSummaryTotal, dsrSummaryColumns, dsrOrgOptions, dsrDateOptions, dsrStatusOptions, dsrYesNoOptions, dsrLevelOptions, dsrQuery,
+      dsrExport, dsrExportDetail, dsrExportSummary, dsrReset, dsrRowClass, dsrSummaryRowClass,
+      dsrKeyLevel, dsrLevelClass, dsrAgeClass, dsrDelayClass, dsrBoClass,
       saDataDate, saRows, saColumns, saDateOptions, saOrgOptions, saWhOptions, saWarnOptions, saTagOptions,
       saFilters, saViewRows, saStat, saQuery, saReset, saExport, saRowClass,
       accMonthFilters, accMonthStatOptions, accMonthColumns, accMonthViewRows, accMonthSummary, accMonthReset, accMonthPrev, accMonthLatestVer,

@@ -16,3 +16,8 @@ Desktop.ini
 # ===== Python 缓存 =====
 __pycache__/
 *.pyc
+
+# ===== 本地验证依赖与临时备份 =====
+node_modules/
+*.bak-*
+PRD迭代3/_shot/shot_*.mjs
